@@ -132,6 +132,47 @@ export function breakingLoadFor(
 }
 
 /**
+ * The lowest load multiple at which a part reaches 100 % of its binding rating,
+ * at steady state. This is the "limit" tick on the ramp: past it the part is
+ * outside what its maker (or this app's model) says it will take, though it
+ * may not have failed yet. Null when the ramp never gets it there.
+ */
+export function ratedLoadFor(
+  agent: ArenaBattleAgent,
+  scenario: ArenaScenario = DEFAULT_SCENARIO,
+  step = 0.02,
+): number | null {
+  const ceiling = overdriveCeiling(scenario);
+  for (let factor = 1; factor <= ceiling + 1e-9; factor += step) {
+    if (evaluateStress(agent, factor, 1, scenario).loadPercent >= 100) {
+      return Math.round(factor * 100) / 100;
+    }
+  }
+  return null;
+}
+
+/**
+ * The axis that kills this part, for the readout's unit. The physics ramps
+ * voltage and current together either way; this only decides whether the
+ * strip says "31 V" or "0.42 A". A part whose tightest rating is its voltage
+ * (a capacitor) reads in volts.
+ */
+export function breakAxisFor(agent: ArenaBattleAgent): BreakAxis {
+  const { metrics, ratings } = agent;
+  const vPct =
+    Number.isFinite(ratings.maxVoltage) && ratings.maxVoltage > 0
+      ? metrics.voltage / ratings.maxVoltage
+      : 0;
+  const iPct =
+    Number.isFinite(ratings.maxCurrent) && ratings.maxCurrent > 0
+      ? metrics.current / ratings.maxCurrent
+      : 0;
+  const pPct =
+    ratings.powerRating > 0 ? metrics.power / ratings.powerRating : 0;
+  return vPct > iPct && vPct > pPct ? "voltage" : "current";
+}
+
+/**
  * The highest load below `factor` the part survives.
  *
  * This is the "holds just under the limit" half of a preset, and it is computed

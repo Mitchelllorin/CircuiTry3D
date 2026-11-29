@@ -627,8 +627,6 @@ export default function ArenaView({
           selectedAgentId={selectedAgentId}
           onSelectAgent={setSelectedAgentId}
           onSwitchMode={(next) => setArenaMode(next)}
-          onAddComponent={swapOnBench}
-          onRandom={handleRandom}
         />
       );
     }

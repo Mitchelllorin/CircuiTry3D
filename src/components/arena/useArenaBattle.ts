@@ -36,6 +36,8 @@ type ArenaBattleState = {
   rampAt: number;
   /** No timed ramp and no auto-finish: the bench holds until you stop it. */
   freeRun: boolean;
+  /** How fast the bench clock runs: 1 is the scenario's own ramp (the Ramp's Slow), 3 its Fast. */
+  rampRate: number;
   stressFactor: number;
   highlight: ArenaBattleHighlight | null;
   failOrder: string[];
@@ -128,6 +130,7 @@ function createInitialBattleState(
     elapsedMs: 0,
     rampAt: 0,
     freeRun: false,
+    rampRate: 1,
     stressFactor: 1,
     highlight: null,
     failOrder: [],
@@ -178,7 +181,7 @@ function step(prev: ArenaBattleState): ArenaBattleState {
   // Sharing one clock, as this did, means freezing the ramp also freezes the
   // physics: nothing warms, so nothing ever fails, and free mode would be a
   // bench that cannot break anything.
-  const elapsedMs = prev.elapsedMs + TICK_MS;
+  const elapsedMs = prev.elapsedMs + TICK_MS * (prev.rampRate ?? 1);
   const rampAt = prev.freeRun ? prev.rampAt : elapsedMs;
   const stressFactor = stressFactorAt(rampAt, scenario);
   const thermalFraction = thermalFractionAt(elapsedMs);
@@ -337,7 +340,10 @@ export function useArenaBattle({ initialAgents }: UseArenaBattleOptions) {
   );
 
   useEffect(() => {
-    setState(createInitialBattleState(stableAgents, scenario));
+    setState((previous) => ({
+      ...createInitialBattleState(stableAgents, scenario),
+      rampRate: previous.rampRate,
+    }));
     // Re-arm the bench whenever the roster changes. Scenario changes are handled
     // by setScenario so a mid-thought scenario swap doesn't wipe a running test.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -370,6 +376,7 @@ export function useArenaBattle({ initialAgents }: UseArenaBattleOptions) {
       const fresh = createInitialBattleState(stableAgents, previous.scenario);
       return {
         ...fresh,
+        rampRate: previous.rampRate,
         status: "battling",
         log: capLog([
           ...fresh.log,
@@ -431,10 +438,45 @@ export function useArenaBattle({ initialAgents }: UseArenaBattleOptions) {
   }, [stableAgents]);
 
   const resetTest = useCallback(() => {
-    setState((previous) =>
-      createInitialBattleState(stableAgents, previous.scenario),
-    );
+    setState((previous) => ({
+      ...createInitialBattleState(stableAgents, previous.scenario),
+      rampRate: previous.rampRate,
+    }));
   }, [stableAgents]);
+
+  /** Slow (1) or Fast (3): the bench clock's speed. Kept across runs. */
+  const setRampRate = useCallback((rate: number) => {
+    setState((previous) => (previous.rampRate === rate ? previous : { ...previous, rampRate: rate }));
+  }, []);
+
+  /**
+   * Pause: park the load where it is and let the physics run on, so the heat
+   * keeps building. The free-run clock split is exactly that: the ramp
+   * position freezes, the bench clock does not.
+   */
+  const holdLoad = useCallback(() => {
+    setState((previous) =>
+      previous.status !== "battling" || previous.freeRun
+        ? previous
+        : { ...previous, freeRun: true, rampAt: previous.elapsedMs },
+    );
+  }, []);
+
+  /** Resume: climb on from the parked load. */
+  const releaseLoad = useCallback(() => {
+    setState((previous) =>
+      previous.status !== "battling" || !previous.freeRun
+        ? previous
+        : { ...previous, freeRun: false, elapsedMs: previous.rampAt },
+    );
+  }, []);
+
+  /** End the run where it stands (the Ramp's Battle ends at the first break). */
+  const halt = useCallback(() => {
+    setState((previous) =>
+      previous.status !== "battling" ? previous : { ...previous, status: "complete", freeRun: false },
+    );
+  }, []);
 
   const selectScenario = useCallback((id: string) => {
     setScenarioState(getScenario(id));
@@ -444,7 +486,7 @@ export function useArenaBattle({ initialAgents }: UseArenaBattleOptions) {
       }
       // Same reason as startTest: a scenario swap after a battle must re-arm
       // from the intact roster, not the burned-out one.
-      return createInitialBattleState(stableAgents, getScenario(id));
+      return { ...createInitialBattleState(stableAgents, getScenario(id)), rampRate: previous.rampRate };
     });
   }, [stableAgents]);
 
@@ -484,5 +526,11 @@ export function useArenaBattle({ initialAgents }: UseArenaBattleOptions) {
     resetTest,
     selectScenario,
     setLoad,
+    failOrder: state.failOrder,
+    rampRate: state.rampRate,
+    setRampRate,
+    holdLoad,
+    releaseLoad,
+    halt,
   };
 }

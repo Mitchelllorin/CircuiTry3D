@@ -4490,189 +4490,9 @@
   margin-block-start: 12px;
 }
 
-/* ── THE RAMP ────────────────────────────────────────────────────────────────
-   The arena's front door, and a strip rather than a panel: at most ONE THIRD of
-   the screen (33vh — 211px at 360x640), glass, on the bottom edge, so the part
-   being broken keeps the other two thirds. Readouts, the ramp, the switch, the
-   three parts closest to failing, the presets — nothing else. At the break it
-   shrinks again, because then the part and its card own the screen. */
-.arena-breakit {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 10;
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  padding: 8px calc(env(safe-area-inset-right) + 10px)
-    calc(env(safe-area-inset-bottom) + 8px) calc(env(safe-area-inset-left) + 10px);
-  max-height: 33vh;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  background: rgba(21, 28, 37, 0.8);
-  backdrop-filter: blur(14px) saturate(1.15);
-  -webkit-backdrop-filter: blur(14px) saturate(1.15);
-  border-top: 1px solid rgba(66, 84, 104, 0.8);
-  border-radius: 12px 12px 0 0;
-}
-@supports not (backdrop-filter: blur(1px)) {
-  .arena-breakit { background: rgba(21, 28, 37, 0.95); }
-}
-/* The break is the shot. The list of parts, the presets AND the ramp controls
-   step out of it — nothing in them has anything left to do once the part is
-   gone, and the card above the strip reports what they were reporting. What
-   remains is one readout row, so the strip and the card together stay inside a
-   third of the screen and the part keeps its two thirds. */
-.arena-breakit.is-broken .arena-breakit__bars,
-.arena-breakit.is-broken .arena-breakit__presets,
-.arena-breakit.is-broken .arena-breakit__ramp,
-.arena-breakit.is-broken .arena-breakit__row { display: none; }
-.arena-breakit__dash { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.arena-breakit__modes { display: flex; gap: 3px; flex: 0 0 auto; }
-.arena-breakit__mode,
-.arena-breakit__chip {
-  min-height: 30px;
-  padding: 0 8px;
-  border-radius: 8px;
-  border: 1px solid rgba(66, 84, 104, 0.9);
-  background: rgba(30, 40, 51, 0.85);
-  color: #aebccd;
-  font-size: 12px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-.arena-breakit__mode.is-on,
-.arena-breakit__chip.is-on {
-  background: #3d9ae8;
-  border-color: #3d9ae8;
-  color: #04121f;
-}
-/* One thin row of numbers, with the mode switch at its end. Not cards. */
-.arena-breakit__gauges {
-  flex: 1 1 auto;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-  min-width: 0;
-}
-.arena-breakit__gauge { display: flex; flex-direction: column; gap: 0; min-width: 0; }
-.arena-breakit__gauge span { font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: #7b8ca1; white-space: nowrap; }
-.arena-breakit__gauge b {
-  font-size: 14px;
-  line-height: 1.15;
-  color: #e8eef5;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.arena-breakit__gauge--warning b { color: #e0a03a; }
-.arena-breakit__gauge--critical b { color: #e5643f; }
-.arena-breakit__gauge--failed b { color: #ff5b3c; }
-.arena-breakit__ramp { display: flex; flex-direction: column; gap: 0; }
-.arena-breakit__ramp input { width: 100%; min-height: 26px; accent-color: #e5643f; }
-.arena-breakit__row { display: flex; gap: 6px; flex-wrap: wrap; }
-.arena-breakit__hold,
-.arena-breakit__act {
-  min-height: 40px;
-  flex: 1 1 auto;
-  padding: 0 12px;
-  border-radius: 8px;
-  border: 1px solid rgba(66, 84, 104, 0.9);
-  background: rgba(30, 40, 51, 0.85);
-  color: #e8eef5;
-  font-size: 13px;
-  font-weight: 700;
-}
-.arena-breakit__hold.is-held { border-color: #e0a03a; color: #e0a03a; }
-.arena-breakit__act { background: #e5643f; border-color: #e5643f; color: #1a0a06; }
-/* Three bars, one per part closest to failing: who, then how close. The full
-   list is one tap away and scrolls sideways rather than growing the strip. */
-.arena-breakit__bars { display: flex; align-items: center; gap: 6px; min-width: 0; }
-.arena-breakit__bars-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  gap: 6px;
-  flex: 1 1 auto;
-  min-width: 0;
-  overflow-x: auto;
-}
-.arena-breakit__bar {
-  flex: 0 0 auto;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 1px 4px;
-  min-width: 96px;
-  max-width: 124px;
-}
-.arena-breakit__bar-name {
-  min-height: 22px;
-  text-align: left;
-  background: none;
-  border: 0;
-  padding: 0;
-  color: #e8eef5;
-  font-size: 11px;
-  font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.arena-breakit__bars-more {
-  flex: 0 0 auto;
-  min-height: 34px;
-  padding: 0 8px;
-  border-radius: 8px;
-  border: 1px solid rgba(66, 84, 104, 0.9);
-  background: rgba(30, 40, 51, 0.85);
-  color: #aebccd;
-  font-size: 11px;
-  font-weight: 700;
-}
-.arena-breakit__bar-track { grid-column: 1 / -1; display: flex; gap: 2px; }
-.arena-breakit__bar-track i {
-  flex: 1;
-  height: 6px;
-  border-radius: 2px;
-  background: rgba(123, 140, 161, 0.28);
-}
-.arena-breakit__bar--safe .is-filled { background: #3fbf6e; }
-.arena-breakit__bar--stressed .is-filled { background: #e0a03a; }
-.arena-breakit__bar--warning .is-filled { background: #e08a3a; }
-.arena-breakit__bar--critical .is-filled { background: #e5643f; }
-.arena-breakit__bar--failed .is-filled { background: #ff2e1f; }
-.arena-breakit__bar-state { color: #aebccd; font-weight: 600; font-size: 11px; text-align: right; font-variant-numeric: tabular-nums; }
-.arena-breakit__bar-limit { grid-column: 1 / -1; color: #7b8ca1; font-size: 11px; font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.arena-breakit__presets { display: flex; align-items: stretch; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
-.arena-breakit__presets-label {
-  flex: 0 0 auto;
-  align-self: center;
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: #7b8ca1;
-}
-.arena-breakit__preset {
-  flex: 0 0 auto;
-  min-height: 44px;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 2px;
-  padding: 4px 10px;
-  border-radius: 8px;
-  border: 1px solid rgba(229, 100, 63, 0.7);
-  background: rgba(229, 100, 63, 0.14);
-  color: #e8eef5;
-  font-size: 13px;
-  font-weight: 600;
-  text-align: left;
-}
-.arena-breakit__preset em { font-style: normal; font-size: 11px; color: #aebccd; font-variant-numeric: tabular-nums; }
-.arena-breakit__none { margin: 0; font-size: 12px; color: #aebccd; }
+/* ── THE RAMP ──────────────────────────────────────────────────────────────
+   The strip is the family one: components/arena/ramp-strip (canonical copy in
+   _tools/ramp-strip in the Dev folder). Nothing for it here. */
 
 /* ── FAILURE CARD ───────────────────────────────────────────────────────────
    Replaces the toast that sat over the toolbar and the readout row. Fixed to
@@ -4756,3 +4576,10 @@
 }
 .arena-board__best b { font-variant-numeric: tabular-nums; color: #3fbf6e; }
 .arena-board__best em { font-style: normal; font-size: 10px; color: #7b8ca1; }
+
+/* On the Ramp the failure card (ArenaFailureCard) is the one report of a break,
+   with its own "Why it went". The scene's one-line F.U.S.E. note said the same
+   thing again and peeked out between the card and the strip. */
+.arena-view--break .arena-fuse-card {
+  display: none;
+}

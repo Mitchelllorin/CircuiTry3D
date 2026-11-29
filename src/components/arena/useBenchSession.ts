@@ -60,7 +60,7 @@ export type BenchEnvelope = {
   survived: boolean;
 };
 
-type BenchState = {
+export type BenchState = {
   agent: ArenaBattleAgent | null;
   status: ArenaBattleStatus;
   elapsedMs: number;
@@ -77,6 +77,8 @@ type BenchState = {
    * part can be parked at a number and watched until it gives up.
    */
   heldFactor: number | null;
+  /** How fast the bench clock runs: 1 is the scenario's own ramp, 3 is Fast. */
+  rampRate: number;
   /** Internal: last stressor value seen while still in the safe (nominal) zone. */
   lastSafeValue: number | null;
   log: ArenaBattleLogEntry[];
@@ -254,7 +256,7 @@ function freshAgent(agent: ArenaBattleAgent): ArenaBattleAgent {
   };
 }
 
-function createInitialState(
+export function createInitialState(
   component: ArenaBattleAgent | null,
   scenario: ArenaScenario,
   stressor: BenchStressor,
@@ -282,19 +284,20 @@ function createInitialState(
     samples: [],
     envelope: null,
     heldFactor: null,
+    rampRate: 1,
     lastSafeValue: null,
     log,
   };
 }
 
 /** Advance the bench one tick. Pure transition (safe inside setState). */
-function step(prev: BenchState): BenchState {
+export function step(prev: BenchState): BenchState {
   if (prev.status !== "battling" || !prev.agent) {
     return prev;
   }
 
   const { scenario, stressor } = prev;
-  const elapsedMs = prev.elapsedMs + TICK_MS;
+  const elapsedMs = prev.elapsedMs + TICK_MS * prev.rampRate;
   // A soak holds the rated load and lets heat build on the part's own thermal
   // constant; every other axis climbs the ramp.
   const isSoak = stressor === "time";
@@ -468,7 +471,10 @@ export function useBenchSession({
 
   // Re-arm the bench whenever the component or stressor changes.
   useEffect(() => {
-    setState(createInitialState(component, scenario, stressor));
+    setState((previous) => ({
+      ...createInitialState(component, scenario, stressor),
+      rampRate: previous.rampRate,
+    }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [component, stressor]);
 
@@ -493,6 +499,7 @@ export function useBenchSession({
       );
       return {
         ...fresh,
+        rampRate: previous.rampRate,
         status: "battling",
         log: capLog([
           ...fresh.log,
@@ -561,8 +568,16 @@ export function useBenchSession({
   }, []);
 
   const resetTest = useCallback(() => {
+    setState((previous) => ({
+      ...createInitialState(previous.agent, previous.scenario, previous.stressor),
+      rampRate: previous.rampRate,
+    }));
+  }, []);
+
+  /** Fast or slow: scales the bench clock, so the climb and the heat both speed up. */
+  const setRampRate = useCallback((rate: number) => {
     setState((previous) =>
-      createInitialState(previous.agent, previous.scenario, previous.stressor),
+      previous.rampRate === rate ? previous : { ...previous, rampRate: rate },
     );
   }, []);
 
@@ -606,6 +621,8 @@ export function useBenchSession({
     envelope: state.envelope,
     log: state.log,
     heldFactor: state.heldFactor,
+    rampRate: state.rampRate,
+    setRampRate,
     startTest,
     resetTest,
     selectScenario,

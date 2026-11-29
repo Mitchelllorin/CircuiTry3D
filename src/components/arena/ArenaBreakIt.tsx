@@ -2,145 +2,181 @@ import {
   useCallback,
   useEffect,
   useMemo,
-  useRef,
   useState,
   type CSSProperties,
 } from "react";
 import { ArenaFailureCard } from "./ArenaFailureCard";
 import { ArenaScene } from "./ArenaScene";
+import { arenaSourceFromLibrary, buildArenaAgents } from "./arenaData";
 import {
-  STRESS_BANDS,
+  breakAxisFor,
   breakingLoadFor,
   gaugeFor,
-  limitLabelFor,
-  limitSourceFor,
-  presetsFor,
+  ratedLoadFor,
   stressBandFor,
-  stressBandLabel,
 } from "./breakIt";
 import { overdriveCeiling } from "./stressTest";
-import { useBenchSession, type BenchStressor } from "./useBenchSession";
-import type { ArenaBattleAgent, FuseRiskLevel } from "./types";
-import type { ComponentAction } from "../builder/types";
-import { ARENA_PICK_PARTS, arenaActionById, libraryIdOf } from "./arenaLibrary";
-import { PartPicker, PickerRow } from "./ramp-strip/PartPicker";
+import { formatAxisValue, useBenchSession } from "./useBenchSession";
+import { useArenaBattle } from "./useArenaBattle";
+import type { ArenaBattleAgent } from "./types";
+import { ARENA_LIBRARY, ARENA_PICK_PARTS, libraryIdOf } from "./arenaLibrary";
+import {
+  RampStrip,
+  battleTicks,
+  defaultSet,
+  randomPart,
+  randomSet,
+  shortLabel,
+  type RampLevel,
+  type RampOption,
+  type RampRate,
+  type RampState,
+  type RampTick,
+} from "./ramp-strip/RampStrip";
 
 type ArenaBreakItProps = {
   roster: ArenaBattleAgent[];
   selectedAgentId: string | null;
   onSelectAgent: (id: string | null) => void;
-  /** Walk to the ordinary bench or the battle. The Ramp is the front door. */
+  /** Walk to the full bench (leaderboard, editor, supply faders) or the full battle. */
   onSwitchMode: (mode: "bench" | "battle") => void;
-  /** The family picker: a pick swaps the part on the bench. */
-  onAddComponent?: (action: ComponentAction) => void;
-  /** Random, beside the picker. */
-  onRandom?: () => void;
 };
 
-const BAND_FILL: Record<FuseRiskLevel, number> = {
-  safe: 1,
-  stressed: 2,
-  warning: 3,
-  critical: 4,
-  failed: 5,
-};
+/** One tap of the incrementer, in multiples of rated load. */
+const NUDGE = 0.05;
+/** The bench clock under each speed: the scenario's own ramp, or three times it. */
+const RATE: Record<RampRate, number> = { slow: 1, fast: 3 };
+const MODES = [
+  { id: "solo", label: "Solo" },
+  { id: "battle", label: "Battle" },
+];
+const LEVEL_RANK: RampLevel[] = ["safe", "stressed", "warning", "critical", "failed"];
+const worse = (a: RampLevel, b: RampLevel) => (LEVEL_RANK.indexOf(b) > LEVEL_RANK.indexOf(a) ? b : a);
 
-/** How many stress bars the strip shows before it has to be asked for more. */
-const BARS_SHOWN = 3;
+/** Picker rows (group, maker, part number, holds) by library id. */
+const PICK_ROW = new Map(ARENA_PICK_PARTS.map((row) => [row.id, row]));
+/** The library in the picker's order: by type, the way the picker groups it. */
+const LIBRARY_IN_ORDER = ARENA_PICK_PARTS.map((row) => ARENA_LIBRARY.find((a) => a.id === row.id)!).filter(Boolean);
 
 /**
- * THE RAMP — the arena's front door.
+ * THE RAMP — the arena's front door, on the family strip (ramp-strip/).
  *
- * The other two modes are experiments: the bench finds an envelope, the battle
- * finds a winner. This one is a demonstration with a number on it — park a part
- * at a load, hold it there, and watch it fail for the reason its datasheet says
- * it would. The gauges are the factor being ramped and the part's own margin;
- * the bars are the worst three parts in play, each limit labelled with its
- * owner; the presets are loads proven to break a part.
- *
- * The 3D workspace is the show, so this is a strip and not a panel: temptingly
- * tall — up to a third of the screen at 360×640 — glass, on the bottom edge,
- * gone at the break. Readouts first, the ramp, the switch, the parts closest to
- * failing, the presets. Nothing else.
- *
- * No maker names in here. A preset says what happens ("Overload the fuse"), and
- * the maker's name and ordering code stay on the part and on its failure card.
+ * Solo breaks one part; Battle puts two to five on the board together and the
+ * first to break ends the run. Parts come from your circuit first, then the
+ * whole library, by type; Random beside the picker picks for you. Run starts the climb at once from wherever
+ * the slider sits; the slider and − / + scrub the load mid-run and the climb
+ * carries on from there. Pause parks the load and lets the heat build. The 3D
+ * workspace is the show and the failure card reports the break, so nothing
+ * else lives on the strip. ⋯ walks to the full bench.
  */
 export function ArenaBreakIt({
   roster,
   selectedAgentId,
   onSelectAgent,
   onSwitchMode,
-  onAddComponent,
-  onRandom,
 }: ArenaBreakItProps) {
-  const component = useMemo(
-    () => roster.find((agent) => agent.id === selectedAgentId) ?? roster[0] ?? null,
-    [roster, selectedAgentId],
+  // Every component in the Arena library (arenaLibrary.ts), as a ready-built
+  // part, once per visit: the circuit you built first, then the whole catalogue
+  // by type, makers first. Parts with no failure model are on it and hold.
+  const library = useMemo(
+    () => LIBRARY_IN_ORDER.map((action, index) => buildArenaAgents([arenaSourceFromLibrary(action, index)], null)[0]),
+    [],
+  );
+  const pool = useMemo(() => [...roster, ...library], [roster, library]);
+  const byId = useMemo(() => new Map(pool.map((part) => [part.id, part])), [pool]);
+  const parts = useMemo<RampOption[]>(
+    () =>
+      pool.map((part, index) => {
+        const row = PICK_ROW.get(libraryIdOf(part.id) ?? "");
+        const fromCircuit = index < roster.length;
+        return {
+          id: part.id,
+          label: part.name,
+          group: fromCircuit ? "Your circuit" : row?.group ?? "Parts",
+          maker: row?.maker ?? (part.manufacturer || undefined),
+          partNo: row?.partNo,
+          holds: row?.holds,
+          note: row?.note,
+        };
+      }),
+    [pool, roster.length],
   );
 
-  const [stressor, setStressor] = useState<BenchStressor>("current");
-  const {
-    agent,
-    agents,
-    status,
-    stressFactor,
-    scenario,
-    startTest,
-    resetTest,
-    setLoad,
-    heldFactor,
-    holdAt,
-    releaseHold,
-  } = useBenchSession({ component, stressor });
+  const [mode, setMode] = useState<"solo" | "battle">("solo");
+  const battle = mode === "battle";
+  const [soloId, setSoloId] = useState<string | null>(null);
+  const component =
+    (soloId ? byId.get(soloId) : null) ??
+    roster.find((agent) => agent.id === selectedAgentId) ??
+    roster[0] ??
+    library[0] ??
+    null;
+  const [lineup, setLineup] = useState<string[]>([]);
+  const lineupKey = lineup.join("|");
+  const lineupAgents = useMemo(
+    () => lineupKey.split("|").map((id) => byId.get(id)).filter((a): a is ArenaBattleAgent => Boolean(a)),
+    [lineupKey, byId],
+  );
+  const axis = component ? breakAxisFor(component) : "current";
+
+  const bench = useBenchSession({ component, stressor: axis });
+  const fight = useArenaBattle({ initialAgents: lineupAgents });
 
   const [factor, setFactor] = useState(1);
   const [cardDismissed, setCardDismissed] = useState(false);
-  const [showAllBars, setShowAllBars] = useState(false);
-  const consoleRef = useRef<HTMLElement | null>(null);
   const [consoleHeight, setConsoleHeight] = useState(0);
-  const cardRef = useRef<HTMLElement | null>(null);
   const [cardHeight, setCardHeight] = useState(0);
-  const pendingPresetRef = useRef<number | null>(null);
+  const [cardEl, setCardEl] = useState<HTMLElement | null>(null);
 
+  const scenario = battle ? fight.scenario : bench.scenario;
+  const status = battle ? fight.status : bench.status;
+  const stressFactor = battle ? fight.stressFactor : bench.stressFactor;
   const running = status === "battling";
-  const [picking, setPicking] = useState(false);
-  const pickedLibraryId = libraryIdOf(component?.id);
   const ceiling = overdriveCeiling(scenario);
-  const failed = agent?.phase === "failed" ? agent : null;
-  /**
-   * Live telemetry, but only while it is live. At rest the gauge is the part
-   * evaluated at the parked factor, which is the same question asked earlier —
-   * reading the stale agent there reported the pre-run state instead.
-   */
-  const live = agent && (running || agent.phase === "failed") ? agent : null;
 
-  // The console is the floor the scene composes against — measured, not assumed.
+  // Where each part in play breaks. The track runs past the last of them, not
+  // to the bench's overdrive ceiling: a resistor that goes at 2× would
+  // otherwise use a twentieth of the slider.
+  const soloBreaksAt = useMemo(
+    () => (component ? breakingLoadFor(component, scenario) : null),
+    [component, scenario],
+  );
+  const lineupBreaks = useMemo(
+    () => lineupAgents.map((agent) => breakingLoadFor(agent, scenario)),
+    [lineupAgents, scenario],
+  );
+  const lastBreak = battle
+    ? Math.max(0, ...lineupBreaks.map((b) => b ?? 0)) || null
+    : soloBreaksAt;
+  const trackMax = lastBreak != null ? Math.min(ceiling, Math.max(2, lastBreak * 1.5)) : ceiling;
+  const span = Math.max(trackMax - 1, 1e-6);
+
+  // The Ramp's Battle ends at the first break, the same as every app's.
+  const firstOut = battle && fight.failOrder.length ? fight.failOrder[0] : null;
   useEffect(() => {
-    const element = consoleRef.current;
-    if (!element) return;
-    const report = () => setConsoleHeight(element.offsetHeight);
-    report();
-    const observer = new ResizeObserver(report);
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, []);
+    if (battle && firstOut && fight.status === "battling") fight.halt();
+  }, [battle, firstOut, fight]);
+
+  const failed = battle
+    ? (firstOut ? fight.agents.find((agent) => agent.id === firstOut) ?? null : null)
+    : bench.agent?.phase === "failed"
+      ? bench.agent
+      : null;
+  const load = running ? stressFactor : failed?.failedAtLoad ?? factor;
 
   // The failure card is a band over the scene too, so the scene composes above
-  // its MEASURED height as well as the strip's. A card the camera does not know
-  // about is a card sitting on the part, which is the bug it was built to fix.
+  // its MEASURED height as well as the strip's.
   useEffect(() => {
-    const element = cardRef.current;
-    if (!element) {
+    if (!cardEl) {
       setCardHeight(0);
       return;
     }
-    const report = () => setCardHeight(element.offsetHeight);
+    const report = () => setCardHeight(cardEl.offsetHeight);
     report();
     const observer = new ResizeObserver(report);
-    observer.observe(element);
+    observer.observe(cardEl);
     return () => observer.disconnect();
-  }, [failed?.id, cardDismissed]);
+  }, [cardEl]);
 
   const cardVisible = Boolean(failed) && !cardDismissed;
   /** The bottom of the free frame: the strip, plus the card when it is up. */
@@ -149,108 +185,105 @@ export function ArenaBreakIt({
   // A new run is a new failure to show; nothing stays dismissed across runs.
   useEffect(() => {
     setCardDismissed(false);
-  }, [status, component?.id]);
+  }, [status, component?.id, lineupKey, mode]);
 
-  // The full bar list is a look, not a mode: a run starting closes it, so the
-  // strip is back to the three parts that matter while something is cooking.
-  useEffect(() => {
-    if (running) setShowAllBars(false);
-  }, [running]);
+  const ticks = useMemo<RampTick[]>(() => {
+    if (battle) {
+      return battleTicks(
+        lineupAgents.map((agent, i) => {
+          const b = lineupBreaks[i];
+          return { id: agent.id, label: agent.name, breaksAt: b != null && b > 1 ? (b - 1) / span : null };
+        }),
+      );
+    }
+    if (!component) return [];
+    const out: RampTick[] = [];
+    const rated = ratedLoadFor(component, scenario);
+    if (rated != null && rated > 1) out.push({ at: (rated - 1) / span, kind: "limit", label: "limit" });
+    if (soloBreaksAt != null && soloBreaksAt > 1) {
+      out.push({ at: (soloBreaksAt - 1) / span, kind: "break", label: "breaks" });
+    }
+    return out;
+  }, [battle, lineupAgents, lineupBreaks, component, scenario, span, soloBreaksAt]);
 
-  const selectedGauge = useMemo(
-    () => gaugeFor(component, running ? stressFactor : factor, scenario),
-    [component, running, stressFactor, factor, scenario],
-  );
+  const level: RampLevel = useMemo(() => {
+    if (battle) {
+      if (running || failed) {
+        return fight.agents.reduce<RampLevel>((w, a) => worse(w, stressBandFor(a.severity, a.phase)), "safe");
+      }
+      return lineupAgents.reduce<RampLevel>((w, a) => worse(w, gaugeFor(a, factor, scenario)?.band ?? "safe"), "safe");
+    }
+    if (bench.agent && (running || failed)) return stressBandFor(bench.agent.severity, bench.agent.phase);
+    return gaugeFor(component, factor, scenario)?.band ?? "safe";
+  }, [battle, running, failed, fight.agents, lineupAgents, factor, scenario, bench.agent, component]);
 
-  // Every part in play, not just the one selected: the bar answers "what will
-  // this load do to the whole bench", which is the question a comparison asks.
-  const bars = useMemo(
-    () =>
-      roster.map((part) => {
-        const live = part.id === component?.id && agent ? agent : null;
-        const gauge = gaugeFor(part, running ? stressFactor : factor, scenario);
-        const band = live
-          ? stressBandFor(live.severity, live.phase)
-          : (gauge?.band ?? "safe");
-        return {
-          id: part.id,
-          name: part.name,
-          band,
-          loadPercent: live ? live.loadPercent : gauge?.loadPercent ?? 0,
-          limit: limitLabelFor(part),
-          source: limitSourceFor(part),
-        };
-      }),
-    [roster, component?.id, agent, running, stressFactor, factor, scenario],
-  );
+  const paused = battle ? fight.freeRun : bench.heldFactor != null;
+  const state: RampState = failed
+    ? "failed"
+    : status === "complete"
+      ? "done"
+      : running
+        ? paused
+          ? "paused"
+          : "running"
+        : "idle";
 
-  // Worst first, so the three on show are the three about to go. Ties break on
-  // load, which is stable, so the strip does not reshuffle as the model turns.
-  const rankedBars = useMemo(
-    () =>
-      [...bars].sort(
-        (a, b) =>
-          BAND_FILL[b.band] - BAND_FILL[a.band] || b.loadPercent - a.loadPercent,
-      ),
-    [bars],
-  );
-  const visibleBars = showAllBars ? rankedBars : rankedBars.slice(0, BARS_SHOWN);
+  const axisText = (at: number) =>
+    component
+      ? formatAxisValue(
+          (axis === "voltage" ? component.metrics.voltage : component.metrics.current) * at,
+          axis,
+        )
+      : "";
+  const standing = fight.agents.filter((agent) => agent.phase !== "failed").length;
+  const readout = battle
+    ? `${load.toFixed(2)}× · ${running ? `${standing} standing` : `${lineupAgents.length} parts`}`
+    : `${load.toFixed(2)}× · ${axisText(load)}`;
+  const result =
+    failed?.failedAtLoad != null
+      ? battle
+        ? `${shortLabel(failed.name)} first · ${failed.failedAtLoad.toFixed(2)}×`
+        : `Broke at ${failed.failedAtLoad.toFixed(2)}×`
+      : status === "complete"
+        ? "Held to the top"
+        : null;
 
-  const presets = useMemo(() => presetsFor(roster, scenario), [roster, scenario]);
-
-  const handleRamp = useCallback(
+  const setLoad = battle ? fight.setLoad : bench.setLoad;
+  const applyFactor = useCallback(
     (next: number) => {
-      setFactor(next);
-      if (running) setLoad(next);
+      const clamped = Math.min(Math.max(next, 1), trackMax);
+      setFactor(clamped);
+      if (running) setLoad(clamped);
     },
-    [running, setLoad],
+    [trackMax, running, setLoad],
   );
 
-  const handleStart = useCallback(() => {
-    setFactor(1);
-    startTest();
-  }, [startTest]);
-
-  const handleHold = useCallback(() => {
-    if (heldFactor != null) {
-      releaseHold();
-      return;
-    }
-    if (!running) {
-      startTest();
-    }
-    holdAt(factor);
-  }, [heldFactor, releaseHold, running, startTest, holdAt, factor]);
-
-  const handleReset = useCallback(() => {
-    resetTest();
+  const resetBoth = useCallback(() => {
+    bench.resetTest();
+    fight.resetTest();
     setFactor(1);
     setCardDismissed(false);
-  }, [resetTest]);
+  }, [bench, fight]);
 
-  const handlePreset = useCallback(
-    (agentId: string, loadFactor: number) => {
-      pendingPresetRef.current = loadFactor;
-      setFactor(loadFactor);
-      onSelectAgent(agentId);
-      if (component?.id === agentId) {
-        pendingPresetRef.current = null;
-        startTest();
-        holdAt(loadFactor);
-      }
-    },
-    [component?.id, onSelectAgent, startTest, holdAt],
-  );
+  // Run starts climbing immediately, from wherever the slider is parked. After
+  // a break, Run again starts over from rated load.
+  const handleRun = useCallback(() => {
+    const from = status === "ready" ? factor : 1;
+    if (status !== "ready") setFactor(1);
+    if (battle) fight.startTest();
+    else bench.startTest();
+    if (from > 1) setLoad(from);
+  }, [status, factor, battle, fight, bench, setLoad]);
 
-  // A preset tapped on a part that was not selected lands here, once the bench
-  // has re-armed around that part.
-  useEffect(() => {
-    const pending = pendingPresetRef.current;
-    if (pending == null || !component) return;
-    pendingPresetRef.current = null;
-    startTest();
-    holdAt(pending);
-  }, [component?.id, startTest, holdAt]);
+  const pickSolo = (id: string) => {
+    resetBoth();
+    setSoloId(id);
+    if (roster.some((agent) => agent.id === id)) onSelectAgent(id);
+  };
+  const pickLineup = (ids: string[]) => {
+    resetBoth();
+    setLineup(ids);
+  };
 
   return (
     <div
@@ -258,20 +291,19 @@ export function ArenaBreakIt({
         failed ? " is-failed" : ""
       }`}
       // The strip's measured height, for anything else that has to sit clear of
-      // it — the F.U.S.E. watermark in the scene is the one that used to print
-      // straight over the readouts.
+      // it — the F.U.S.E. watermark in the scene.
       style={{ "--arena-console-h": `${consoleHeight}px` } as CSSProperties}
     >
       <ArenaScene
-        agents={agents}
-        activeAgentId={component?.id ?? null}
-        highlight={null}
+        agents={battle ? fight.agents : bench.agents}
+        activeAgentId={battle ? fight.mostStressedId : component?.id ?? null}
+        highlight={battle ? fight.highlight : null}
         transitionPhase="active"
         status={status}
         stressFactor={stressFactor}
         stressMax={scenario.stressMax}
-        progress={Math.min((stressFactor - 1) / Math.max(ceiling - 1, 0.001), 1)}
-        onStartTest={handleStart}
+        progress={Math.min((stressFactor - 1) / span, 1)}
+        onStartTest={handleRun}
         onLoadChange={setLoad}
         winnerName={null}
         winnerId={null}
@@ -279,9 +311,9 @@ export function ArenaBreakIt({
         nameplates={false}
         workspaceMode
         panelOpen={false}
-        selectedAgentId={component?.id ?? null}
+        selectedAgentId={battle ? null : component?.id ?? null}
         onSelectAgent={onSelectAgent}
-        solo
+        solo={!battle}
         bottomInsetPx={deskInset}
         onExitTransitionComplete={() => undefined}
       />
@@ -290,221 +322,52 @@ export function ArenaBreakIt({
         <ArenaFailureCard
           agent={failed}
           onDismiss={() => setCardDismissed(true)}
-          onReset={handleReset}
+          onReset={resetBoth}
           bottomOffsetPx={consoleHeight}
-          innerRef={cardRef}
+          innerRef={setCardEl}
         />
       ) : null}
 
-      <section
-        ref={consoleRef}
-        className={`arena-breakit${failed ? " is-broken" : ""}`}
-        aria-label="The Ramp dashboard"
-      >
-        {/* The part on the bench and Random, the family picker (28 Nov 2026). */}
-        {onAddComponent ? (
-          <>
-            <PickerRow
-              label={component?.name ?? "Pick a part"}
-              open={picking}
-              onOpen={() => setPicking((open) => !open)}
-              onRandom={onRandom}
-              disabled={running}
-            />
-            <PartPicker
-              open={picking && !running}
-              parts={ARENA_PICK_PARTS}
-              selected={pickedLibraryId ? [pickedLibraryId] : []}
-              onPick={(id) => {
-                const action = arenaActionById(id);
-                if (!action) return;
-                // ArenaView swaps it into the part on the bench.
-                onAddComponent(action);
-              }}
-              onClose={() => setPicking(false)}
-            />
-          </>
-        ) : null}
-        {/* One readout strip with the mode switch at its end — the same shape
-            as every sibling app's dashboard. Numbers, not cards. */}
-        <div className="arena-breakit__dash">
-          <div className="arena-breakit__gauges">
-            <div className="arena-breakit__gauge">
-              <span>Load</span>
-              <b>{(running ? stressFactor : factor).toFixed(2)}×</b>
-            </div>
-            <div
-              className={`arena-breakit__gauge arena-breakit__gauge--${failed ? "failed" : selectedGauge?.band ?? "safe"}`}
-            >
-              <span>Temp</span>
-              {/* A failed part says FAILED, never the 25 °C it started at. */}
-              <b>
-                {failed
-                  ? "FAILED"
-                  : `${Math.round(live ? live.tempC : selectedGauge?.tempC ?? 0)}°C`}
-              </b>
-            </div>
-            {/* At the break the card reports the limit that was crossed, so this
-                gauge steps out and the two that remain have the width to say
-                FAILED rather than "FAILE…". */}
-            {failed ? null : (
-              <div className="arena-breakit__gauge">
-                <span>At limit</span>
-                <b>{Math.round(live ? live.loadPercent : selectedGauge?.loadPercent ?? 0)}%</b>
-              </div>
-            )}
-          </div>
-          <div role="group" aria-label="Arena mode" className="arena-breakit__modes">
-            <button
-              type="button"
-              className="arena-breakit__mode is-on"
-              aria-pressed
-              disabled
-            >
-              The Ramp
-            </button>
-            <button
-              type="button"
-              className="arena-breakit__mode"
-              onClick={() => onSwitchMode("bench")}
-            >
-              Solo
-            </button>
-            <button
-              type="button"
-              className="arena-breakit__mode"
-              onClick={() => onSwitchMode("battle")}
-            >
-              Battle
-            </button>
-          </div>
-        </div>
-
-        <label className="arena-breakit__ramp">
-          <input
-            type="range"
-            min={1}
-            max={ceiling}
-            step={0.01}
-            value={Math.min(Math.max(running ? stressFactor : factor, 1), ceiling)}
-            onChange={(event) => handleRamp(Number(event.target.value))}
-            aria-label={`Ramp ${stressor} past the part's limit`}
-          />
-        </label>
-
-        <div className="arena-breakit__row">
-          {(["current", "voltage"] as BenchStressor[]).map((axis) => (
-            <button
-              key={axis}
-              type="button"
-              className={`arena-breakit__chip${stressor === axis ? " is-on" : ""}`}
-              aria-pressed={stressor === axis}
-              disabled={running}
-              onClick={() => setStressor(axis)}
-            >
-              {axis === "current" ? "Current" : "Voltage"}
-            </button>
-          ))}
-          <button
-            type="button"
-            className={`arena-breakit__hold${heldFactor != null ? " is-held" : ""}`}
-            aria-pressed={heldFactor != null}
-            onClick={handleHold}
-          >
-            {heldFactor != null ? "Release" : "Hold"}
-          </button>
-          <button
-            type="button"
-            className="arena-breakit__act"
-            onClick={running ? handleReset : handleStart}
-          >
-            {running ? "Stop" : "Run"}
-          </button>
-          <button type="button" className="arena-breakit__act" onClick={handleReset}>
-            Reset
-          </button>
-        </div>
-
-        {/* The three parts closest to failing, each in F.U.S.E.'s five levels
-            with its limit and whose number it is. The rest are one tap away and
-            the list closes itself when a run starts. */}
-        <div className="arena-breakit__bars">
-          <ul className="arena-breakit__bars-list">
-            {visibleBars.map((bar) => (
-              <li
-                key={bar.id}
-                className={`arena-breakit__bar arena-breakit__bar--${bar.band}`}
-              >
-                <button
-                  type="button"
-                  className="arena-breakit__bar-name"
-                  onClick={() => onSelectAgent(bar.id)}
-                  aria-pressed={bar.id === component?.id}
-                >
-                  {bar.name}
-                </button>
-                <span className="arena-breakit__bar-state">
-                  {stressBandLabel(bar.band)}
-                </span>
-                <span
-                  className="arena-breakit__bar-track"
-                  aria-label={`${stressBandLabel(bar.band)}, ${Math.round(
-                    bar.loadPercent,
-                  )} percent of rating`}
-                >
-                  {STRESS_BANDS.map((band) => (
-                    <i
-                      key={band}
-                      className={
-                        BAND_FILL[band] <= BAND_FILL[bar.band] ? "is-filled" : ""
-                      }
-                    />
-                  ))}
-                </span>
-                <span className="arena-breakit__bar-limit" title={bar.limit}>
-                  {bar.limit}
-                </span>
-              </li>
-            ))}
-          </ul>
-          {bars.length > BARS_SHOWN ? (
-            <button
-              type="button"
-              className="arena-breakit__bars-more"
-              onClick={() => setShowAllBars((all) => !all)}
-              aria-expanded={showAllBars}
-            >
-              {showAllBars ? `Top ${BARS_SHOWN}` : `All ${bars.length}`}
-            </button>
-          ) : null}
-        </div>
-
-        {presets.length > 0 ? (
-          <div className="arena-breakit__presets">
-            <span className="arena-breakit__presets-label">Breaks</span>
-            {presets.map((preset) => (
-              <button
-                key={preset.id}
-                type="button"
-                className="arena-breakit__preset"
-                onClick={() => handlePreset(preset.agentId, preset.loadFactor)}
-              >
-                {preset.label}
-                <em>
-                  {preset.loadFactor.toFixed(2)}× ·{" "}
-                  {preset.safeFactor != null
-                    ? `holds to ${preset.safeFactor.toFixed(2)}×`
-                    : "over limit at 1×"}
-                </em>
-              </button>
-            ))}
-          </div>
-        ) : (
-          <p className="arena-breakit__none">
-            No part here can be broken by this ramp — add one with a rating.
-          </p>
-        )}
-      </section>
+      <RampStrip
+        modes={MODES}
+        mode={mode}
+        onMode={(id) => {
+          resetBoth();
+          if (id === "battle" && lineup.length < 2) setLineup(defaultSet(parts, component?.id, 3));
+          setMode(id === "battle" ? "battle" : "solo");
+        }}
+        parts={parts}
+        part={component?.id}
+        onPart={pickSolo}
+        picked={battle ? lineup : undefined}
+        onPicked={battle ? pickLineup : undefined}
+        onShuffle={() => {
+          if (battle) pickLineup(randomSet(parts, lineup.length || 3, lineup));
+          else {
+            const id = randomPart(parts, component?.id);
+            if (id) pickSolo(id);
+          }
+        }}
+        rate={(battle ? fight.rampRate : bench.rampRate) >= RATE.fast ? "fast" : "slow"}
+        onRate={(r) => {
+          bench.setRampRate(RATE[r]);
+          fight.setRampRate(RATE[r]);
+        }}
+        value={(load - 1) / span}
+        onValue={(v) => applyFactor(1 + v * span)}
+        step={NUDGE / span}
+        readout={readout}
+        level={level}
+        ticks={ticks}
+        state={state}
+        onRun={handleRun}
+        onPause={() => (battle ? fight.holdLoad() : bench.holdAt(bench.stressFactor))}
+        onResume={() => (battle ? fight.releaseLoad() : bench.releaseHold())}
+        onReset={resetBoth}
+        result={result}
+        onMore={() => onSwitchMode("bench")}
+        onHeight={setConsoleHeight}
+      />
     </div>
   );
 }
