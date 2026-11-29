@@ -1,8 +1,7 @@
-import { ScrollerMenu } from "../builder/ScrollerMenu";
-import { UNIFIED_COMPONENT_ACTIONS } from "../builder/componentLibrary";
 import type { ComponentAction } from "../builder/types";
-import "../../styles/scroller-menu.css";
 import { ArenaCatalogReference } from "./ArenaCatalogReference";
+import { ARENA_PICK_PARTS, arenaActionById, libraryIdOf } from "./arenaLibrary";
+import { PartPicker } from "./ramp-strip/PartPicker";
 import type { ArenaBattleAgent } from "./types";
 
 type ArenaRosterPickerProps = {
@@ -50,6 +49,7 @@ export function ArenaRosterPicker({
   full,
 }: ArenaRosterPickerProps) {
   const selected = agents.find((agent) => agent.id === selectedAgentId) ?? null;
+  const selectedLibraryId = libraryIdOf(selected?.id);
 
   return (
     <section className="arena-roster">
@@ -59,14 +59,19 @@ export function ArenaRosterPicker({
           sheet for the least information. */}
       <p className="arena-roster__hint">{`${agents.length}/6 on the bench`}</p>
 
-      <ScrollerMenu
-        components={UNIFIED_COMPONENT_ACTIONS}
-        onSelect={onAddComponent}
-        disabled={disabled || (full && !selected)}
-        // The sheet only mounts this while it is open, so the reel is always
-        // "open" from its own point of view — which is what tells it to build
-        // its 3D thumbnails.
-        isOpen
+      {/* The family picker (Mitchell, 28 Nov 2026): one search box, every
+          component in the catalogue grouped by type, branded parts first in
+          each group, maker and part number on the row. It replaced the 3D
+          reel here so the Arena's picker is the same one in every app. */}
+      <PartPicker
+        inline
+        open
+        parts={ARENA_PICK_PARTS}
+        selected={selectedLibraryId ? [selectedLibraryId] : []}
+        onPick={(id) => {
+          const action = arenaActionById(id);
+          if (action && !(disabled || (full && !selected))) onAddComponent(action);
+        }}
       />
 
       <ArenaCatalogReference />

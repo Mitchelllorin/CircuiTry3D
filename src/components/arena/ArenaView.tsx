@@ -15,6 +15,8 @@ import { ArenaPartEditor } from "./ArenaPartEditor";
 import { ArenaDashboard } from "./ArenaDashboard";
 import { ArenaExplodeRail } from "./ArenaExplodeRail";
 import { ArenaQuickBar } from "./ArenaQuickBar";
+import { ARENA_PICK_PARTS, arenaActionById, libraryIdOf } from "./arenaLibrary";
+import { randomLineup, randomPick } from "./ramp-strip/PartPicker";
 import { ArenaScene } from "./ArenaScene";
 import { hasModelledInternals } from "./componentInternals";
 import { thermalReportFor } from "./thermalModel";
@@ -343,6 +345,53 @@ export default function ArenaView({
     [arenaAgents],
   );
 
+  /**
+   * RANDOM (Mitchell, 28 Nov 2026). One tap puts a random part from the whole
+   * Arena library on the bench, ready to run — only parts with a real limit to
+   * fail against, and never the same part twice in a row. On the solo bench and
+   * The Ramp it swaps the part you are looking at; in Battle it fills the
+   * roster with a fresh line-up of the same size.
+   */
+  const lastRandomRef = useRef<string | undefined>(undefined);
+  /** The Ramp tests one part: a pick replaces it, it never queues behind it. */
+  const swapOnBench = useCallback(
+    (action: ComponentAction) => {
+      const onBench = selectedAgentId ?? arenaAgents[0]?.id ?? null;
+      const index = Math.max(0, arenaAgents.findIndex((agent) => agent.id === onBench));
+      setRosterSources((previous) => {
+        if (!previous.length) return [arenaSourceFromLibrary(action, 0)];
+        const next = [...previous];
+        next[Math.min(index, next.length - 1)] = arenaSourceFromLibrary(action, index);
+        return next;
+      });
+      pendingPickIndexRef.current = index;
+      setSelectedAgentId(null);
+    },
+    [arenaAgents, selectedAgentId],
+  );
+  const handleRandom = useCallback(() => {
+    if (arenaMode === "battle") {
+      const size = Math.min(ARENA_ROSTER_MAX, Math.max(2, rosterSources.length));
+      const current = arenaAgents.map((agent) => libraryIdOf(agent.id)).filter((id): id is string => !!id);
+      const ids = randomLineup(ARENA_PICK_PARTS, size, current);
+      const next = ids
+        .map((id) => arenaActionById(id))
+        .filter((action): action is NonNullable<typeof action> => !!action)
+        .map((action, index) => arenaSourceFromLibrary(action, index));
+      if (next.length >= 2) {
+        setRosterSources(next);
+        setSelectedAgentId(null);
+      }
+      return;
+    }
+    const onBench = selectedAgentId ?? arenaAgents[0]?.id ?? null;
+    const id = randomPick(ARENA_PICK_PARTS, lastRandomRef.current ?? libraryIdOf(onBench));
+    const action = id ? arenaActionById(id) : undefined;
+    if (!action) return;
+    lastRandomRef.current = id;
+    swapOnBench(action);
+  }, [arenaMode, arenaAgents, rosterSources.length, selectedAgentId, swapOnBench]);
+
   const handleRemoveAgent = useCallback(
     (id: string) => {
       const index = arenaAgents.findIndex((agent) => agent.id === id);
@@ -578,6 +627,8 @@ export default function ArenaView({
           selectedAgentId={selectedAgentId}
           onSelectAgent={setSelectedAgentId}
           onSwitchMode={(next) => setArenaMode(next)}
+          onAddComponent={swapOnBench}
+          onRandom={handleRandom}
         />
       );
     }
@@ -592,6 +643,7 @@ export default function ArenaView({
             selectedAgentId={selectedAgentId}
             onSelectAgent={setSelectedAgentId}
             onAddComponent={handleAddComponent}
+            onRandom={handleRandom}
             onRemoveAgent={handleRemoveAgent}
             onEditAgent={setEditingAgentId}
             rosterFull={rosterSources.length >= ARENA_ROSTER_MAX}
@@ -718,6 +770,7 @@ export default function ArenaView({
           selectedAgentId={selectedAgentId}
           onSelectAgent={setSelectedAgentId}
           onAddComponent={handleAddComponent}
+          onRandom={handleRandom}
           onRemoveAgent={handleRemoveAgent}
           onEditAgent={setEditingAgentId}
           rosterFull={rosterSources.length >= ARENA_ROSTER_MAX}

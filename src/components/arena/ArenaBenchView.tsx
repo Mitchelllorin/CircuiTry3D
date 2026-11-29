@@ -38,6 +38,8 @@ type ArenaBenchViewProps = {
   onAddComponent: (action: ComponentAction) => void;
   onRemoveAgent: (id: string) => void;
   onEditAgent: (id: string) => void;
+  /** A random part on the bench (arenaLibrary + PartPicker). */
+  onRandom?: () => void;
   rosterFull: boolean;
   /** Whether the part's own metric nameplate is drawn — see ArenaQuickBar. */
   nameplates: boolean;
@@ -75,6 +77,7 @@ export default function ArenaBenchView({
   onAddComponent,
   onRemoveAgent,
   onEditAgent,
+  onRandom,
   rosterFull,
   board,
   onRunComplete,
@@ -315,6 +318,7 @@ export default function ArenaBenchView({
         onAddComponent={onAddComponent}
         onRemoveAgent={onRemoveAgent}
         onEditAgent={onEditAgent}
+        onRandom={onRandom}
         rosterFull={rosterFull}
         scenario={scenario}
         onSelectScenario={selectScenario}

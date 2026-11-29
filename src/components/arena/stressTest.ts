@@ -182,8 +182,11 @@ export function evaluateStress(
   // Mechanical stress (vibration) adds wear that scales with how hard the part is
   // being pushed — solder-joint / lead fatigue the engine's electrical model
   // doesn't see. It nudges severity up so vibration-heavy scenarios fail sooner.
+  // A part with no failure model holds (arenaLibrary.ts): no wear either.
   const vibrationSeverity =
-    scenario.vibration * Math.max(0, stressFactor - 1) * 0.45;
+    agent.properties?.arenaHolds === 1
+      ? 0
+      : scenario.vibration * Math.max(0, stressFactor - 1) * 0.45;
 
   const severity = Math.max(0, Math.min(3, result.severity + vibrationSeverity));
 

@@ -13,6 +13,8 @@ type ArenaQuickBarProps = {
   onAddComponent: (action: ComponentAction) => void;
   onRemoveAgent: (id: string) => void;
   onEditAgent: (id: string) => void;
+  /** Random, beside Parts: a random part that can fail (Battle: a line-up). */
+  onRandom?: () => void;
   rosterFull: boolean;
   scenario: ArenaScenario;
   onSelectScenario: (id: string) => void;
@@ -105,6 +107,7 @@ export function ArenaQuickBar({
   onAddComponent,
   onRemoveAgent,
   onEditAgent,
+  onRandom,
   rosterFull,
   scenario,
   onSelectScenario,
@@ -233,6 +236,20 @@ export function ArenaQuickBar({
             {selected ? selected.name : `${agents.length} on bench`}
           </span>
         </button>
+        {onRandom ? (
+          <button
+            type="button"
+            className="arena-quickbar__btn arena-quickbar__btn--random"
+            onClick={() => {
+              setSheet(null);
+              onRandom();
+            }}
+            disabled={running}
+          >
+            <span className="arena-quickbar__label">Pick</span>
+            <span className="arena-quickbar__value">Random</span>
+          </button>
+        ) : null}
         <button
           type="button"
           className={`arena-quickbar__btn${openSheet === "scenario" ? " is-open" : ""}`}

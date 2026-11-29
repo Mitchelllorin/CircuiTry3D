@@ -21,6 +21,9 @@ import {
 import { overdriveCeiling } from "./stressTest";
 import { useBenchSession, type BenchStressor } from "./useBenchSession";
 import type { ArenaBattleAgent, FuseRiskLevel } from "./types";
+import type { ComponentAction } from "../builder/types";
+import { ARENA_PICK_PARTS, arenaActionById, libraryIdOf } from "./arenaLibrary";
+import { PartPicker, PickerRow } from "./ramp-strip/PartPicker";
 
 type ArenaBreakItProps = {
   roster: ArenaBattleAgent[];
@@ -28,6 +31,10 @@ type ArenaBreakItProps = {
   onSelectAgent: (id: string | null) => void;
   /** Walk to the ordinary bench or the battle. The Ramp is the front door. */
   onSwitchMode: (mode: "bench" | "battle") => void;
+  /** The family picker: a pick swaps the part on the bench. */
+  onAddComponent?: (action: ComponentAction) => void;
+  /** Random, beside the picker. */
+  onRandom?: () => void;
 };
 
 const BAND_FILL: Record<FuseRiskLevel, number> = {
@@ -64,6 +71,8 @@ export function ArenaBreakIt({
   selectedAgentId,
   onSelectAgent,
   onSwitchMode,
+  onAddComponent,
+  onRandom,
 }: ArenaBreakItProps) {
   const component = useMemo(
     () => roster.find((agent) => agent.id === selectedAgentId) ?? roster[0] ?? null,
@@ -95,6 +104,8 @@ export function ArenaBreakIt({
   const pendingPresetRef = useRef<number | null>(null);
 
   const running = status === "battling";
+  const [picking, setPicking] = useState(false);
+  const pickedLibraryId = libraryIdOf(component?.id);
   const ceiling = overdriveCeiling(scenario);
   const failed = agent?.phase === "failed" ? agent : null;
   /**
@@ -290,6 +301,30 @@ export function ArenaBreakIt({
         className={`arena-breakit${failed ? " is-broken" : ""}`}
         aria-label="The Ramp dashboard"
       >
+        {/* The part on the bench and Random, the family picker (28 Nov 2026). */}
+        {onAddComponent ? (
+          <>
+            <PickerRow
+              label={component?.name ?? "Pick a part"}
+              open={picking}
+              onOpen={() => setPicking((open) => !open)}
+              onRandom={onRandom}
+              disabled={running}
+            />
+            <PartPicker
+              open={picking && !running}
+              parts={ARENA_PICK_PARTS}
+              selected={pickedLibraryId ? [pickedLibraryId] : []}
+              onPick={(id) => {
+                const action = arenaActionById(id);
+                if (!action) return;
+                // ArenaView swaps it into the part on the bench.
+                onAddComponent(action);
+              }}
+              onClose={() => setPicking(false)}
+            />
+          </>
+        ) : null}
         {/* One readout strip with the mode switch at its end — the same shape
             as every sibling app's dashboard. Numbers, not cards. */}
         <div className="arena-breakit__dash">

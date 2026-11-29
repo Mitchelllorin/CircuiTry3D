@@ -272,6 +272,21 @@ export function detectFailure(
   if (egg) {
     return egg.result;
   }
+  // A catalogue part F.U.S.E. has no failure model for (reference-only, or an
+  // IC): it is on the bench so it can be looked at and loaded, and it holds.
+  // Nothing is invented to fail it against. See arenaLibrary.ts.
+  if (component.properties?.arenaHolds === 1) {
+    return {
+      failed: false,
+      severity: 0,
+      name: "Holds — no failure model for this part",
+      visual: null,
+      description:
+        "CircuiTry3D has no failure model for this part, so there is no limit " +
+        "to fail it against. It holds at any load on this bench.",
+      family: "generic",
+    };
+  }
   const engine = getFuse();
   if (engine) {
     try {
