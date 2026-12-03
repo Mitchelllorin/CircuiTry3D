@@ -20,12 +20,13 @@ type ModeBarScrollState = {
 
 /* All navigation tabs rendered directly in the scrollable bar.
    Every tab is a drawn glyph plus its printed name: one visual language for the
-   whole row, so nothing in it is the odd coloured blob. */
+   whole row, so nothing in it is the odd coloured blob.
+   The Arena is not one of them: it opens from the top of the right-hand rail
+   in the workspace, under the shield-and-swords mark every family app shares. */
 const NAV_TABS: TabConfig[] = [
   { mode: "build",        label: "Build",       title: "Component builder and circuit designer" },
   { mode: "practice",     label: "Practice",    title: "Guided worksheets and W.I.R.E. problems" },
   { mode: "troubleshoot", label: "Troubleshoot",title: "Fix broken circuits and restore current flow" },
-  { mode: "arena",        label: "Arena",       title: "Component testing and advanced simulation" },
   { mode: "learn",        label: "Learn",       title: "Take the guided tour" },
   { mode: "help",         label: "Help",        title: "W.I.R.E. guide, shortcuts, and reference" },
   { mode: "wire-guide",   label: "Wire Guide",  title: "Wire guide, formulas, and gauge recommendations" },

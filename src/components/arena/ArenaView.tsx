@@ -15,6 +15,9 @@ import { ArenaPartEditor } from "./ArenaPartEditor";
 import { ArenaDashboard } from "./ArenaDashboard";
 import { ArenaExplodeRail } from "./ArenaExplodeRail";
 import { ArenaQuickBar } from "./ArenaQuickBar";
+import { randomField, randomPart, randomPool, randomScenario } from "./arenaRandom";
+import { ARENA_SCENARIOS } from "./scenarios";
+import { UNIFIED_COMPONENT_ACTIONS } from "../builder/componentLibrary";
 import { ArenaScene } from "./ArenaScene";
 import { hasModelledInternals } from "./componentInternals";
 import { thermalReportFor } from "./thermalModel";
@@ -158,6 +161,29 @@ export default function ArenaView({
 
   /** Which roster slot the last pick landed in, until its agent id exists. */
   const pendingPickIndexRef = useRef<number | null>(null);
+
+  // ── Random ─────────────────────────────────────────────────────────────
+  // Solo: the part on the bench is swapped for a part of a DIFFERENT type, in
+  // the same slot, and becomes the one being looked at (the bench then deals
+  // its own conditions and axis). Battle: a whole new field the same size
+  // (at least two), every part a different type, under new conditions.
+  const randomDeck = useMemo(() => randomPool(UNIFIED_COMPONENT_ACTIONS), []);
+
+  const dealRandomPart = useCallback(() => {
+    const found = arenaAgents.findIndex((agent) => agent.id === selectedAgentId);
+    const index = found >= 0 ? found : 0;
+    const action = randomPart(randomDeck, rosterSources[index]?.type ?? null);
+    if (!action) return;
+    setRosterSources((previous) => {
+      const part = arenaSourceFromLibrary(action, index);
+      if (previous.length === 0) return [part];
+      const next = [...previous];
+      next[Math.min(index, previous.length - 1)] = part;
+      return next;
+    });
+    pendingPickIndexRef.current = Math.min(index, Math.max(rosterSources.length - 1, 0));
+    setSelectedAgentId(null);
+  }, [arenaAgents, selectedAgentId, randomDeck, rosterSources]);
   useEffect(() => {
     const index = pendingPickIndexRef.current;
     if (index == null) return;
@@ -373,6 +399,17 @@ export default function ArenaView({
     setLoad,
   } = useArenaBattle({ initialAgents: arenaAgents });
 
+  const dealRandomField = useCallback(() => {
+    const size = Math.min(Math.max(rosterSources.length, 2), ARENA_ROSTER_MAX);
+    const field = randomField(randomDeck, size);
+    if (field.length === 0) return;
+    setRosterSources(field.map((action, index) => arenaSourceFromLibrary(action, index)));
+    pendingPickIndexRef.current = null;
+    setSelectedAgentId(null);
+    const next = randomScenario(ARENA_SCENARIOS, scenario.id);
+    if (next) selectScenario(next.id);
+  }, [rosterSources.length, randomDeck, scenario.id, selectScenario]);
+
   // ── The supply, now that the dashboard is DOM ─────────────────────────
   // These two used to live inside ArenaScene's closure, because the faders
   // were 3D objects it owned. The controls are React now, so the values are
@@ -567,6 +604,7 @@ export default function ArenaView({
             selectedAgentId={selectedAgentId}
             onSelectAgent={setSelectedAgentId}
             onAddComponent={handleAddComponent}
+            onRandomPart={dealRandomPart}
             onRemoveAgent={handleRemoveAgent}
             onEditAgent={setEditingAgentId}
             rosterFull={rosterSources.length >= ARENA_ROSTER_MAX}
@@ -693,6 +731,7 @@ export default function ArenaView({
           selectedAgentId={selectedAgentId}
           onSelectAgent={setSelectedAgentId}
           onAddComponent={handleAddComponent}
+          onRandom={dealRandomField}
           onRemoveAgent={handleRemoveAgent}
           onEditAgent={setEditingAgentId}
           rosterFull={rosterSources.length >= ARENA_ROSTER_MAX}

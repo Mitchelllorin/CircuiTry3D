@@ -53,8 +53,17 @@ const GLYPHS: Partial<Record<string, ReactNode>> = {
       <path d="M11 7.2 8.9 11.1h2.8L10 14.6l3.5-4.4h-2.8z" />
     </>
   ),
-  // The bolt, as the reference rail draws it.
-  arena: <path d="M13.4 2.5 5.6 13.2h5l-.9 8.3 8.3-11h-5.1z" />,
+  // THE ARENA MARK — a shield with two crossed swords behind it. The same
+  // paths in every 3D Learning Family app, no exceptions (Mitchell, 3 Dec 2026):
+  // copy this block as it is, do not redraw it. The blades stop at the shield's
+  // edge so the mark reads as one shape at 18px instead of a tangle of lines.
+  arena: (
+    <>
+      <path d="M12 6.5 16.5 8v4c0 3-2 5.2-4.5 6.5C9.5 17.2 7.5 15 7.5 12V8z" />
+      <path d="M5 4l3.6 3.6M15.4 14.4l2.1 2.1M16 18l3-3M17.5 16.5 20 19" />
+      <path d="M19 4l-3.6 3.6M8.6 14.4l-2.1 2.1M8 18l-3-3M6.5 16.5 4 19" />
+    </>
+  ),
   learn: (
     <>
       <path d="M2.8 8.6 12 4.2l9.2 4.4L12 13z" />

@@ -4366,46 +4366,45 @@
    touch slammed to an end stop. A rotated horizontal input keeps every size on
    the axis it was written for. */
 .arena-explode {
+  /* Small and bare, like the rest of the arena's controls (Mitchell, 3 Dec
+     2026: "way too big"). No plate, no border, no blur: a thin line, a small
+     thumb, and the word and the number as plain shadowed text. The column is
+     still 48px wide so the thumb is easy to catch. */
   position: fixed;
   z-index: 10;
-  inset-inline-end: calc(env(safe-area-inset-right, 0px) + 5px);
+  inset-inline-end: calc(env(safe-area-inset-right, 0px) + 2px);
   inset-block-start: 44%;
   transform: translateY(-50%);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
-  padding: 7px 3px 6px;
-  border-radius: 11px;
-  border: 1px solid rgba(148, 163, 184, 0.18);
-  background: rgba(6, 12, 22, 0.5);
-  backdrop-filter: blur(10px) saturate(1.15);
-  -webkit-backdrop-filter: blur(10px) saturate(1.15);
-}
-@supports not (backdrop-filter: blur(1px)) {
-  .arena-explode {
-    background: rgba(6, 12, 22, 0.92);
-  }
+  gap: 2px;
+  inline-size: 48px;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.95),
+    0 0 8px rgba(0, 0, 0, 0.7);
 }
 .arena-explode__label {
-  font-size: 0.42rem;
-  font-weight: 800;
+  font-size: 0.5rem;
+  font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: rgba(174, 188, 205, 0.8);
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+  color: rgba(148, 163, 184, 0.85);
 }
 .arena-explode__track {
   position: relative;
-  inline-size: 42px;
-  block-size: 150px;
+  inline-size: 48px;
+  block-size: 96px;
 }
 .arena-explode__track input[type="range"] {
   position: absolute;
   inset-block-start: 50%;
   inset-inline-start: 50%;
-  inline-size: 150px;
-  block-size: 42px;
+  inline-size: 96px;
+  block-size: 48px;
   margin: 0;
   transform: translate(-50%, -50%) rotate(-90deg);
   appearance: none;
@@ -4414,59 +4413,52 @@
   cursor: pointer;
 }
 .arena-explode__track input[type="range"]::-webkit-slider-runnable-track {
-  block-size: 5px;
-  border-radius: 3px;
-  background: linear-gradient(180deg, #020610 0%, #0b1220 100%);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.9) inset;
+  block-size: 2px;
+  border-radius: 1px;
+  background: rgba(226, 232, 240, 0.55);
+  box-shadow: 0 0 3px rgba(0, 0, 0, 0.9);
 }
 .arena-explode__track input[type="range"]::-moz-range-track {
-  block-size: 5px;
-  border-radius: 3px;
-  background: #0b1220;
+  block-size: 2px;
+  border-radius: 1px;
+  background: rgba(226, 232, 240, 0.55);
 }
 .arena-explode__track input[type="range"]::-webkit-slider-thumb {
   appearance: none;
   -webkit-appearance: none;
   inline-size: 14px;
-  block-size: 22px;
-  margin-block-start: -8px;
-  border-radius: 4px;
-  border: 1px solid rgba(15, 23, 42, 0.75);
-  background: linear-gradient(90deg, #f1f5f9 0%, #cbd5e1 45%, #64748b 100%);
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.6);
+  block-size: 14px;
+  margin-block-start: -6px;
+  border-radius: 50%;
+  border: 0;
+  background: #e2e8f0;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
 }
 .arena-explode__track input[type="range"]::-moz-range-thumb {
   inline-size: 14px;
-  block-size: 22px;
-  border-radius: 4px;
-  border: 1px solid rgba(15, 23, 42, 0.75);
-  background: #cbd5e1;
+  block-size: 14px;
+  border-radius: 50%;
+  border: 0;
+  background: #e2e8f0;
 }
 .arena-explode__value {
-  font-size: 0.5rem;
+  font-size: 0.55rem;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: #e2e8f0;
 }
 
-/* Landscape, where the free band is short.
-
-   Measured at 640×360: the strip ends at y104 and the console starts at y252,
-   and a 192px rail centred at 44% ran from y62 to y254 — over the Readouts
-   button at the top AND into the console at the bottom. A 48px-wide control
-   sitting on two other controls is not a spacing problem, it is three things
-   fighting for one area. Shorter track, centred in the band that is actually
-   free. */
+/* Landscape, where the free band is short: a shorter line, centred in the
+   space between the strip and the console. */
 @media (orientation: landscape) and (max-height: 430px) {
   .arena-explode {
     inset-block-start: 49%;
-    gap: 3px;
-    padding: 5px 3px 4px;
   }
   .arena-explode__track {
-    block-size: 84px;
+    block-size: 72px;
   }
   .arena-explode__track input[type="range"] {
-    inline-size: 84px;
+    inline-size: 72px;
   }
 }
 
@@ -4478,4 +4470,26 @@
   flex-direction: column;
   gap: 5px;
   margin-block-start: 12px;
+}
+
+/* ── Adaptive ink ─────────────────────────────────────────────────────────
+   The family's text that changes colour with whatever it sits over (the
+   guided tour had it first: commit b67bd17b). A difference blend: light over a
+   dark scene, dark over a bright floor or a failure flash, so plain text with
+   no plate behind it reads anywhere on the bench.
+
+   It goes on the FIXED element itself, not on the text inside it. A fixed
+   element with a z-index is its own stacking context, so text blended inside
+   it only meets that element's transparent background and nothing changes.
+   Blending the whole group mixes it with the 3D scene under it.
+
+   The quick bar drops the blend while one of its sheets is open: a sheet is
+   glass, and glass must not invert. */
+.arena-quickbar:not(:has(.arena-quickbar__sheet)),
+.arena-explode {
+  mix-blend-mode: difference;
+}
+.arena-quickbar:not(:has(.arena-quickbar__sheet)) .arena-quickbar__value,
+.arena-explode__value {
+  color: #f8fafc;
 }

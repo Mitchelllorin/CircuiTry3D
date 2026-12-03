@@ -1113,6 +1113,34 @@ body.builder-body::before {
   opacity: 0.45;
 }
 
+/* A rail button with its name printed under the mark (the Arena). Same 48px
+   target, no plate: the word is plain text with the rail's dark shadow. */
+.circuit-zoom-btn--labeled {
+  flex-direction: column;
+  gap: 1px;
+  height: auto;
+  min-height: var(--control-size);
+  padding: 4px 0 2px;
+}
+
+.circuit-zoom-glyph {
+  width: 22px;
+  height: 22px;
+}
+
+.circuit-zoom-label {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9), 0 0 4px rgba(0, 0, 0, 0.6);
+}
+
+/* A little space under the Arena so it reads as its own thing, not a zoom step. */
+.circuit-zoom-btn--arena {
+  margin-bottom: 6px;
+}
+
 /* ── Explode ───────────────────────────────────────────────────────────────
    One button at the foot of the zoom column; the slider opens beside it, to the
    left, anchored to the button rather than placed on the screen. It is a

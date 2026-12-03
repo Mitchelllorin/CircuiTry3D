@@ -108,6 +108,7 @@ import { ScrollerMenu } from "../components/builder/ScrollerMenu";
 import { ExplodeControl } from "../components/builder/ExplodeControl";
 import { HelpSheet } from "../components/builder/HelpSheet";
 import { FamilyDrawer, FamilyGlyph } from "../components/family/FamilyDrawer";
+import { NavGlyph } from "../components/navGlyphs";
 import { AnalysisSheet } from "../components/builder/AnalysisSheet";
 import type { InsightsMetric } from "../components/builder/InsightsFilmReel";
 import { formatEngineering } from "../utils/electrical";
@@ -3422,6 +3423,19 @@ export default function Builder() {
           className={`circuit-zoom-controls${isSettingsPanelLifted ? " circuit-zoom-controls--lifted" : ""}`}
           aria-label="Zoom controls"
         >
+          {/* The Arena — top of the right rail, under the family's shield-and-
+              swords mark, with its name printed under it. One tap in. */}
+          <button
+            type="button"
+            className="circuit-zoom-btn circuit-zoom-btn--labeled circuit-zoom-btn--arena"
+            onClick={() => openArenaWorkspace()}
+            disabled={controlsDisabled}
+            aria-label="Open the Arena"
+            title="Arena — test components until they fail"
+          >
+            <NavGlyph name="arena" className="circuit-zoom-glyph" />
+            <span className="circuit-zoom-label" aria-hidden="true">Arena</span>
+          </button>
           <button
             type="button"
             className="circuit-zoom-btn"
