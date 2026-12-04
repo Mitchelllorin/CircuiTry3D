@@ -4,6 +4,8 @@ import { ArenaTestLog } from "./ArenaInstrumentation";
 import { ArenaFuseForecast } from "./ArenaFuseForecast";
 import { ArenaDashboard } from "./ArenaDashboard";
 import { ArenaQuickBar } from "./ArenaQuickBar";
+import { pickOther, randomScenario } from "./arenaRandom";
+import { ARENA_SCENARIOS } from "./scenarios";
 import { thermalReportFor } from "./thermalModel";
 import type { ComponentAction } from "../builder/types";
 import type { BenchStressor } from "./useBenchSession";
@@ -35,6 +37,8 @@ type ArenaBenchViewProps = {
   onSelectAgent: (id: string | null) => void;
   /** Add a library part to the bench, or swap it for the selected one. */
   onAddComponent: (action: ComponentAction) => void;
+  /** Random: swap the benched part for one of a different type. */
+  onRandomPart?: () => void;
   onRemoveAgent: (id: string) => void;
   onEditAgent: (id: string) => void;
   rosterFull: boolean;
@@ -72,6 +76,7 @@ export default function ArenaBenchView({
   selectedAgentId,
   onSelectAgent,
   onAddComponent,
+  onRandomPart,
   onRemoveAgent,
   onEditAgent,
   rosterFull,
@@ -112,6 +117,16 @@ export default function ArenaBenchView({
     selectScenario,
     setLoad,
   } = useBenchSession({ component, stressor });
+
+  // Random on the bench: a new part (from the arena), new conditions and a new
+  // axis to ramp along, all in one tap. Each one is different from the last.
+  const dealRandom = useCallback(() => {
+    onRandomPart?.();
+    const next = randomScenario(ARENA_SCENARIOS, scenario.id);
+    if (next) selectScenario(next.id);
+    const axis = pickOther<BenchStressor>(["current", "voltage", "temperature", "time"], stressor);
+    if (axis) setStressor(axis);
+  }, [onRandomPart, scenario.id, selectScenario, stressor]);
 
   // The supply, mirroring battle mode: the controls are DOM, so their values
   // are React state and the load maths comes from the one shared module.
@@ -298,6 +313,7 @@ export default function ArenaBenchView({
         selectedAgentId={component?.id ?? null}
         onSelectAgent={onSelectAgent}
         onAddComponent={onAddComponent}
+        onRandom={dealRandom}
         onRemoveAgent={onRemoveAgent}
         onEditAgent={onEditAgent}
         rosterFull={rosterFull}
