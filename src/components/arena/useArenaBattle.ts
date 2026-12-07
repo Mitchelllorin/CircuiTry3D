@@ -97,7 +97,8 @@ function scoreAgent(agent: ArenaBattleAgent, scenario: ArenaScenario): number {
   return Math.round(clamp(raw, 0, 1) * 1000) / 10;
 }
 
-function createInitialBattleState(
+/** Exported for tests: the bench as it stands before a run. */
+export function createInitialBattleState(
   initialAgents: ArenaBattleAgent[],
   scenario: ArenaScenario,
 ): ArenaBattleState {
@@ -162,7 +163,8 @@ function finalizeStandings(
 }
 
 /** Advance the bench by one tick. Pure state transition (safe inside setState). */
-function step(prev: ArenaBattleState): ArenaBattleState {
+/** Exported for tests: one TICK_MS of a running bench. */
+export function step(prev: ArenaBattleState): ArenaBattleState {
   if (prev.status !== "battling") {
     return prev;
   }
