@@ -1,0 +1,41 @@
+name: Play status (read-only)
+
+# One-off diagnostic: prints every track and release Google Play holds for
+# com.circuitry3d.app. Reads only; the edit it opens is deleted, never committed.
+on:
+  push:
+    branches: [claude/play-status]
+
+jobs:
+  status:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ask Play what it holds
+        shell: bash
+        env:
+          SA: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          set -uo pipefail
+          PKG=com.circuitry3d.app
+          api="https://androidpublisher.googleapis.com/androidpublisher/v3/applications/${PKG}"
+          printf '%s' "$SA" > /tmp/sa.json
+          email=$(jq -r .client_email /tmp/sa.json); jq -r .private_key /tmp/sa.json > /tmp/k.pem
+          iat=$(date +%s); exp=$((iat+600))
+          b64() { openssl base64 -A | tr '+/' '-_' | tr -d '='; }
+          h=$(printf '%s' '{"alg":"RS256","typ":"JWT"}' | b64)
+          c=$(printf '{"iss":"%s","scope":"https://www.googleapis.com/auth/androidpublisher","aud":"https://oauth2.googleapis.com/token","iat":%s,"exp":%s}' "$email" "$iat" "$exp" | b64)
+          s=$(printf '%s.%s' "$h" "$c" | openssl dgst -sha256 -sign /tmp/k.pem | b64)
+          rm -f /tmp/sa.json /tmp/k.pem
+          token=$(curl -sS -X POST https://oauth2.googleapis.com/token -d "grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer&assertion=${h}.${c}.${s}" | jq -r .access_token)
+          edit=$(curl -sS -X POST -H "Authorization: Bearer $token" -H 'Content-Type: application/json' "$api/edits" | jq -r .id)
+          echo "=== TRACKS ==="
+          curl -sS -H "Authorization: Bearer $token" "$api/edits/$edit/tracks" \
+            | jq -r '.tracks[] | "TRACK \(.track)", (.releases[]? | "   release \(.name // "-") codes=\(.versionCodes // [] | join(",")) status=\(.status) fraction=\(.userFraction // "-") countries=\(.countryTargeting.countries // [] | length)")'
+          echo "=== NEWEST BUNDLES ==="
+          curl -sS -H "Authorization: Bearer $token" "$api/edits/$edit/bundles" | jq -r '[.bundles[]?.versionCode] | sort | .[-6:] | join(", ")'
+          echo "=== TESTERS (closed/internal) ==="
+          for t in internal alpha beta; do
+            curl -sS -H "Authorization: Bearer $token" "$api/edits/$edit/testers/$t" | jq -c --arg t "$t" '{track:$t, googleGroups:(.googleGroups // [] | length)}' || true
+          done
+          curl -sS -X DELETE -H "Authorization: Bearer $token" "$api/edits/$edit" -o /dev/null
