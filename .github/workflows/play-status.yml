@@ -47,4 +47,19 @@ jobs:
           for t in internal alpha beta; do
             curl -sS -H "Authorization: Bearer $token" "$api/edits/$edit/testers/$t" | jq -c --arg t "$t" '{track:$t, groups:(.googleGroups // [])}' || true
           done
+          echo "=== WHAT PLAY SERVES: universal APK of the production version ==="
+          code=$(curl -sS -H "Authorization: Bearer $token" "$api/edits/$edit/tracks/production" | jq -r '.releases[0].versionCodes[0]')
+          echo "production version code: $code"
+          dl=$(curl -sS -H "Authorization: Bearer $token" "$api/generatedApks/$code" | jq -r '[.generatedApks[]?.generatedUniversalApk.downloadId // empty][0] // empty')
+          if [ -n "$dl" ]; then
+            curl -sS -L -H "Authorization: Bearer $token" -o /tmp/u.apk "$api/generatedApks/$code/downloads/$dl:download?alt=media"
+            ls -la /tmp/u.apk; mkdir -p /tmp/u && cd /tmp/u && unzip -q -o /tmp/u.apk 'assets/public/*' || true
+            echo "JS files: $(ls assets/public/assets/*.js 2>/dev/null | wc -l)"
+            echo "Random button in the app Play serves: $(grep -l 'arena-quickbar__btn--random' assets/public/assets/*.js 2>/dev/null | wc -l) file(s)"
+            echo "Arena on the rail (circuit-zoom-btn--arena): $(grep -l 'circuit-zoom-btn--arena' assets/public/assets/*.js 2>/dev/null | wc -l) file(s)"
+            echo "Arena tab in the nav bar (mode:\"arena\",label:\"Arena\"): $(grep -lE 'mode:"arena",label:"Arena"' assets/public/assets/*.js 2>/dev/null | wc -l) file(s)"
+            cd - >/dev/null
+          else
+            echo "No universal APK download id"; curl -sS -H "Authorization: Bearer $token" "$api/generatedApks/$code" | head -c 600
+          fi
           curl -sS -X DELETE -H "Authorization: Bearer $token" "$api/edits/$edit" -o /dev/null
