@@ -38,4 +38,13 @@ jobs:
           for t in internal alpha beta; do
             curl -sS -H "Authorization: Bearer $token" "$api/edits/$edit/testers/$t" | jq -c --arg t "$t" '{track:$t, googleGroups:(.googleGroups // [] | length)}' || true
           done
+          echo "=== COUNTRY AVAILABILITY PER TRACK ==="
+          for t in production alpha internal; do
+            curl -sS -H "Authorization: Bearer $token" "$api/edits/$edit/countryAvailability/$t" \
+              | jq -r --arg t "$t" '"\($t): restOfWorld=\(.restOfWorld // "-") countries=\(.countries // [] | length) has CA=\([.countries[]?.countryCode] | index("CA") != null) sample=\([.countries[]?.countryCode][:8] | join(","))"' || true
+          done
+          echo "=== TESTER LISTS ==="
+          for t in internal alpha beta; do
+            curl -sS -H "Authorization: Bearer $token" "$api/edits/$edit/testers/$t" | jq -c --arg t "$t" '{track:$t, groups:(.googleGroups // [])}' || true
+          done
           curl -sS -X DELETE -H "Authorization: Bearer $token" "$api/edits/$edit" -o /dev/null
