@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { AffiliateDisclosure } from "../affiliate";
 import BrandSignature from "../components/BrandSignature";
 import StudioCredit from "../components/StudioCredit";
+import AppVersionLine from "../components/AppVersionLine";
 import {
   useAppSettings,
   type AppSettings,
@@ -231,6 +232,7 @@ export default function Settings({ embedded = false }: { embedded?: boolean }) {
               for "who made this / where does it live", so it sits under the
               disclosure rather than getting a section of its own. */}
           <StudioCredit />
+          <AppVersionLine />
         </section>
       </div>
     </div>

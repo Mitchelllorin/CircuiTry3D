@@ -243,3 +243,12 @@
   animation-iteration-count: 1 !important;
   transition-duration: 0.001ms !important;
 }
+
+/* Which build is installed. Plain text, quiet, at the very foot of Settings. */
+.settings-version {
+  margin: 12px 0 4px;
+  text-align: center;
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  color: rgba(203, 213, 225, 0.7);
+}
