@@ -269,11 +269,16 @@ describe("detectFailure — stress conditions", () => {
     expect(result.visual).toBe("blowout");
   });
 
-  it("detects fuse element melt at 110% rated current", () => {
+  it("detects fuse element melt past the UL 248-14 opening point", () => {
+    // A fuse carries its rating indefinitely and 110 % of it too; it opens
+    // within an hour at 135 % and within minutes at 200 %.
     const comp = { id: "f1", type: "fuse", properties: { ratedCurrentA: 1 } };
-    const result = detectFailure(comp, safeMetrics({ currentRms: 1.15 }));
-    expect(result.severity).toBeGreaterThan(0);
-    expect(result.visual).toBe("blowout");
+    expect(detectFailure(comp, safeMetrics({ currentRms: 1.1 })).severity).toBe(0);
+    const stressed = detectFailure(comp, safeMetrics({ currentRms: 1.4 }));
+    expect(stressed.severity).toBeGreaterThan(0);
+    expect(stressed.failed).toBe(false);
+    expect(stressed.visual).toBe("blowout");
+    expect(detectFailure(comp, safeMetrics({ currentRms: 2.1 })).failed).toBe(true);
   });
 
   it("detects motor winding burnout", () => {
@@ -285,8 +290,11 @@ describe("detectFailure — stress conditions", () => {
 
   it("detects lamp filament burnout", () => {
     const comp = { id: "l1", type: "lamp", properties: { ratedWatts: 5 } };
-    const result = detectFailure(comp, safeMetrics({ powerDissipation: 7 }));
+    // Stressed from 1.5x rated power, failed at 2x.
+    expect(detectFailure(comp, safeMetrics({ powerDissipation: 7 })).severity).toBe(0);
+    const result = detectFailure(comp, safeMetrics({ powerDissipation: 8 }));
     expect(result.severity).toBeGreaterThan(0);
+    expect(detectFailure(comp, safeMetrics({ powerDissipation: 10.5 })).failed).toBe(true);
   });
 
   it("detects LED junction burnout at high current", () => {

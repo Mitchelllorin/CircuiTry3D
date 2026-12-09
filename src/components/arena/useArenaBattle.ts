@@ -122,7 +122,14 @@ export function createInitialBattleState(
   ];
 
   return {
-    agents: initialAgents,
+    // A part starts the run at the ROOM's temperature. The roster carries the
+    // 25 °C bench figure, so in the arctic (−20 °C) a part that failed at 20 °C
+    // reported a 25 °C peak it never reached.
+    agents: initialAgents.map((agent) =>
+      agent.tempC === scenario.ambientC && agent.peakTempC === scenario.ambientC
+        ? agent
+        : { ...agent, tempC: scenario.ambientC, peakTempC: scenario.ambientC },
+    ),
     log,
     status: "ready",
     winnerId: null,

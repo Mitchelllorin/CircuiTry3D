@@ -186,7 +186,10 @@ export function stressorValueAt(
 ): number {
   switch (stressor) {
     case "voltage":
-      return agent.metrics.voltage * stressFactor;
+      // A junction holds its forward voltage however hard it is driven.
+      return agent.metrics.clampedVoltage
+        ? agent.metrics.voltage
+        : agent.metrics.voltage * stressFactor;
     case "temperature":
       return ambientAt(stressFactor, scenario);
     case "time":

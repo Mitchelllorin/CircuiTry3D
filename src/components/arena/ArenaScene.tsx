@@ -16,7 +16,7 @@ import type { InternalsReveal } from "./componentInternals";
 import { failSignatureFor, type FailSmoke } from "./deathSignatures";
 import { isMobile } from "../../utils/mobilePerformance";
 import type { Vec2 } from "../../schematic/types";
-import { STRESS_MAX } from "./stressTest";
+import { STRESS_MAX, powerAt, voltageAt } from "./stressTest";
 import type {
   ArenaBattleAgent,
   ArenaBattleHighlight,
@@ -5891,13 +5891,19 @@ export function ArenaScene({
           // nothing left to disagree with: I is E/R and W is E·I by
           // construction, which is also exactly what the solver does with this
           // part when it works out the branch.
-          const liveVolts = isFailed ? 0 : agent.metrics.voltage * stressFactor;
-          const liveOhms = agent.metrics.resistance;
-          const liveAmps =
-            isFailed || !(liveOhms > 0)
-              ? 0
-              : liveVolts / liveOhms;
-          const liveWatts = isFailed ? 0 : liveVolts * liveAmps;
+          //
+          // The plate now reads the part's OWN operating point, the same one
+          // F.U.S.E. judges it on: E and I as driven, R = E / I so Ohm's law
+          // still holds by construction, and W as the heat inside the part,
+          // which is what its watts rating is a limit on. For a resistor, a
+          // fuse, a junction or a transistor that heat IS E·I; for a capacitor
+          // (I²·ESR) or a regulator ((Vin − Vout)·I) it is much less, and
+          // "% of rated W" has to be measured against the heat, not E·I.
+          const liveVolts = isFailed ? 0 : voltageAt(agent.metrics, stressFactor);
+          const liveAmps = isFailed ? 0 : agent.metrics.current * stressFactor;
+          const liveOhms =
+            liveAmps > 0 && liveVolts > 0 ? liveVolts / liveAmps : agent.metrics.resistance;
+          const liveWatts = isFailed ? 0 : powerAt(agent.metrics, stressFactor);
           const overTemp = agent.tempC > agent.ratings.junctionLimitC;
           // ── Label decluttering ────────────────────────────────────────────
           // Six full plates on a portrait phone is a traffic jam that no
