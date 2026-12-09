@@ -13,13 +13,11 @@ import {
 } from "../../lib/fuseRecord";
 import { ArenaPartEditor } from "./ArenaPartEditor";
 import { ArenaDashboard } from "./ArenaDashboard";
-import { ArenaExplodeRail } from "./ArenaExplodeRail";
 import { ArenaQuickBar } from "./ArenaQuickBar";
-import { randomField, randomPart, randomPool, randomScenario } from "./arenaRandom";
+import { randomField, randomPool, randomScenario } from "./arenaRandom";
 import { ARENA_SCENARIOS } from "./scenarios";
 import { UNIFIED_COMPONENT_ACTIONS } from "../builder/componentLibrary";
 import { ArenaScene } from "./ArenaScene";
-import { hasModelledInternals } from "./componentInternals";
 import { thermalReportFor } from "./thermalModel";
 import {
   ARENA_ROSTER_MAX,
@@ -163,27 +161,10 @@ export default function ArenaView({
   const pendingPickIndexRef = useRef<number | null>(null);
 
   // ── Random ─────────────────────────────────────────────────────────────
-  // Solo: the part on the bench is swapped for a part of a DIFFERENT type, in
-  // the same slot, and becomes the one being looked at (the bench then deals
-  // its own conditions and axis). Battle: a whole new field the same size
-  // (at least two), every part a different type, under new conditions.
+  // The cards Random deals from. Random itself (dealRandomField, below) puts a
+  // full field of six on the bench and runs it, from either bench.
   const randomDeck = useMemo(() => randomPool(UNIFIED_COMPONENT_ACTIONS), []);
 
-  const dealRandomPart = useCallback(() => {
-    const found = arenaAgents.findIndex((agent) => agent.id === selectedAgentId);
-    const index = found >= 0 ? found : 0;
-    const action = randomPart(randomDeck, rosterSources[index]?.type ?? null);
-    if (!action) return;
-    setRosterSources((previous) => {
-      const part = arenaSourceFromLibrary(action, index);
-      if (previous.length === 0) return [part];
-      const next = [...previous];
-      next[Math.min(index, previous.length - 1)] = part;
-      return next;
-    });
-    pendingPickIndexRef.current = Math.min(index, Math.max(rosterSources.length - 1, 0));
-    setSelectedAgentId(null);
-  }, [arenaAgents, selectedAgentId, randomDeck, rosterSources]);
   useEffect(() => {
     const index = pendingPickIndexRef.current;
     if (index == null) return;
@@ -399,16 +380,37 @@ export default function ArenaView({
     setLoad,
   } = useArenaBattle({ initialAgents: arenaAgents });
 
+  // ── Random six: the quick loop ────────────────────────────────────────
+  // One tap: a full field (ARENA_ROSTER_MAX parts, every one a different type)
+  // under new conditions, straight into Battle, and the ramp starts by itself.
+  // When the field is down, "Next 6" on the result does it again. Pick, run,
+  // watch, repeat — with no picker, no switch and no mode change in between.
+  //
+  // The run cannot start in the same tap: the new roster has to reach
+  // useArenaBattle first (it re-arms off the new agents in an effect). So the
+  // tap leaves a flag, and the effect below starts the run once the bench
+  // holds the field that was dealt.
+  const autoRunFieldSizeRef = useRef<number | null>(null);
   const dealRandomField = useCallback(() => {
-    const size = Math.min(Math.max(rosterSources.length, 2), ARENA_ROSTER_MAX);
-    const field = randomField(randomDeck, size);
+    const field = randomField(randomDeck, ARENA_ROSTER_MAX);
     if (field.length === 0) return;
+    setArenaMode("battle");
     setRosterSources(field.map((action, index) => arenaSourceFromLibrary(action, index)));
     pendingPickIndexRef.current = null;
     setSelectedAgentId(null);
     const next = randomScenario(ARENA_SCENARIOS, scenario.id);
     if (next) selectScenario(next.id);
-  }, [rosterSources.length, randomDeck, scenario.id, selectScenario]);
+    autoRunFieldSizeRef.current = field.length;
+  }, [randomDeck, scenario.id, selectScenario]);
+  useEffect(() => {
+    const size = autoRunFieldSizeRef.current;
+    if (size == null || arenaAgents.length !== size) return;
+    autoRunFieldSizeRef.current = null;
+    // Declared after useArenaBattle's re-arm effect, so in this same commit the
+    // bench has already been reset to the new field and startTest (rebuilt off
+    // the new roster) ramps exactly that field.
+    startTest();
+  }, [arenaAgents, startTest]);
 
   // ── The supply, now that the dashboard is DOM ─────────────────────────
   // These two used to live inside ArenaScene's closure, because the faders
@@ -449,8 +451,6 @@ export default function ArenaView({
   const [dashHeight, setDashHeight] = useState(0);
   /** The strip's bottom edge — the top of the scene's free space. */
   const [topInset, setTopInset] = useState(0);
-  /** How far the selected part's package is opened. A view, so it persists. */
-  const [explode, setExplode] = useState(0);
 
   // Mark the shell while the arena is up, so app-level furniture can stand down.
   // The tips ticker is the reason: in workspace it is z-index 1310 pinned 56px
@@ -554,10 +554,6 @@ export default function ArenaView({
     () => thermalReportFor(thermalAgent, scenario, stressFactor),
     [thermalAgent, scenario, stressFactor],
   );
-  /** Only families with a modelled interior get the dial — see ArenaExplodeRail. */
-  const canExplode = thermalAgent
-    ? hasModelledInternals(thermalAgent.family)
-    : false;
 
   const sessionLabel = sessionPayload?.sessionName ?? "CircuiTry3D Arena";
 
@@ -604,7 +600,10 @@ export default function ArenaView({
             selectedAgentId={selectedAgentId}
             onSelectAgent={setSelectedAgentId}
             onAddComponent={handleAddComponent}
-            onRandomPart={dealRandomPart}
+            // Random on the bench is the same one-tap loop as in Battle: six
+            // random parts, into Battle, running. A single part is still picked
+            // by hand in Parts.
+            onRandomPart={dealRandomField}
             onRemoveAgent={handleRemoveAgent}
             onEditAgent={setEditingAgentId}
             rosterFull={rosterSources.length >= ARENA_ROSTER_MAX}
@@ -667,7 +666,7 @@ export default function ArenaView({
           onLongPressAgent={setEditingAgentId}
           bottomInsetPx={dashHeight}
           topInsetPx={topInset}
-          explode={explode}
+          explode={0}
           onExitTransitionComplete={handleExitComplete}
         />
         {editingAgent ? (
@@ -780,10 +779,9 @@ export default function ArenaView({
           }
         />
 
-        {/* Explode, on the right edge where every app in the family keeps it. */}
-        {canExplode ? (
-          <ArenaExplodeRail value={explode} onChange={setExplode} />
-        ) : null}
+        {/* No explode bar in the Battle arena (Mitchell's call): a battle is six
+            parts running at once, and the bar only ever opened the one selected
+            part. ArenaExplodeRail is kept for any bench that wants it back. */}
 
         {/* The console. Fixed at the bottom, and now only what you operate a
             LIVE run with: the circuit totals, the two faders, the switch. */}
@@ -803,6 +801,21 @@ export default function ArenaView({
           onReset={resetTest}
           thermal={thermal}
         />
+        {/* The quick loop's second tap. When the field is down, one plain text
+            button over the console deals six new parts and runs them. Plain
+            text, not a card: the result card above is hidden by the arena's
+            no-panel rule, so the loop cannot live on it. */}
+        {status === "complete" ? (
+          <button
+            type="button"
+            className="arena-next6"
+            style={{ insetBlockEnd: `${dashHeight + 52}px` }}
+            onClick={dealRandomField}
+            aria-label="Next 6: six new random parts, new conditions, and run"
+          >
+            ⚄ Next 6
+          </button>
+        ) : null}
         {/* The params panel that sat here is gone — see ArenaBenchView for why,
             and where each thing it carried went. */}
       </div>
