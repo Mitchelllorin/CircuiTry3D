@@ -313,6 +313,18 @@ function deriveMetrics(
     }
     case "led":
     case "diode": {
+      if (family === "diode" && normaliseType(component.type) === "photodiode") {
+        // A photodiode works REVERSE-biased: the light makes a few tens of
+        // microamps of photocurrent against the bias. It is a sensor, not a
+        // rectifier, so it starts at half its reverse-voltage rating with a
+        // photocurrent-sized current, and what kills it is pushing the bias
+        // past that rating (reverse avalanche), not forward current.
+        const maxV = Number.isFinite(ratings.maxVoltage) ? ratings.maxVoltage : 30;
+        voltage = DESIGN_DERATING * maxV;
+        current = 50e-6;
+        power = voltage * current;
+        break;
+      }
       // The junction sets the voltage; the current is what the design chooses.
       voltage = num(["forwardVoltage"]) ?? (family === "led" ? 2 : 0.7);
       const amps = deratedAmps ?? (family === "led" ? 0.01 : 0.5);

@@ -131,6 +131,15 @@ describe("the bench runs on real specs", () => {
     expect(hot.failureName).toBe("Ceramic Dielectric Overheat");
   });
 
+  it("runs a photodiode reverse-biased, and fails it by its reverse-voltage rating", () => {
+    const action = library.UNIFIED_COMPONENT_ACTIONS.find((a) => a.builderType === "photodiode")!;
+    const pd = arena.buildArenaAgents([arena.arenaSourceFromLibrary(action, 0)], null)[0];
+    expect(pd.metrics.clampedVoltage).toBeFalsy();
+    expect(pd.metrics.current).toBeLessThan(0.001);
+    expect(pd.metrics.voltage).toBeCloseTo(pd.ratings.maxVoltage * 0.5, 6);
+    expect(runSolo(pd, "bench").failureName).toBe("Reverse Avalanche");
+  });
+
   it("gives a diode a temperature limit", () => {
     const diode = partNamed("1N4007");
     const out = stress.evaluateStress(diode, 1, 1, scenarios.ARENA_SCENARIOS[0], 230);
