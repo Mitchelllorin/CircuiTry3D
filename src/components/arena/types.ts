@@ -55,7 +55,14 @@ export type ArenaBattleAgentMetrics = {
   voltage: number;
   current: number;
   resistance: number;
+  /** Heat dissipated in the part at the operating point, W. */
   power: number;
+  /**
+   * The part's voltage is set by its junction (diode, LED, zener), so it stays
+   * at that value as the current is pushed up, and the heat rises with the
+   * current alone rather than with its square.
+   */
+  clampedVoltage?: boolean;
 };
 
 /** Manufacturer-style ratings the stress test pushes a component against. */

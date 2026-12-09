@@ -167,7 +167,10 @@
      THAT rather than against a number that was true when the console was a
      different size. The fallback keeps it sane anywhere the variable is not
      set. */
-  inset-block-end: calc(var(--arena-dash-height, 132px) + 10px);
+  /* Above the load line too, which sits at the console's edge + 10px: the
+     card used to share that exact spot and the two lines printed over each
+     other through every failure. */
+  inset-block-end: calc(var(--arena-dash-height, 132px) + 36px);
   inset-inline: 10px;
   margin-inline: auto;
   max-inline-size: 420px;
@@ -195,6 +198,12 @@
    the full report, which then waits for you. Still no background slab —
    text-shadow carries it over the 3D, same as the workspace's floating
    labels. */
+.arena-fuse-card--above-next {
+  /* At the end of a battle "Next 6" stands over the console (its edge + 52px,
+     48px tall), so the last failure's card moves above it. */
+  inset-block-end: calc(var(--arena-dash-height, 132px) + 108px);
+}
+
 .arena-fuse-card--compact {
   display: flex;
   align-items: baseline;
@@ -4537,5 +4546,35 @@
 @media (prefers-reduced-motion: reduce) {
   .arena-next6 {
     animation: none;
+  }
+}
+
+/* ── Field introduction caption ──────────────────────────────────────
+   The name of the part the camera is introducing, before the switch is
+   thrown. Plain text over the scene with a strong dark halo, no plate.
+   Written from the frame loop; empty and faded out when no tour is on. */
+.arena-intro-caption {
+  position: absolute;
+  inset-inline: 12px;
+  z-index: 3;
+  text-align: center;
+  color: #f8fafc;
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: pre;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow:
+    0 0 3px rgba(0, 0, 0, 0.95),
+    0 1px 2px rgba(0, 0, 0, 0.95),
+    0 0 10px rgba(0, 0, 0, 0.8);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 200ms ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .arena-intro-caption {
+    transition: none;
   }
 }

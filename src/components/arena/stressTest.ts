@@ -123,6 +123,58 @@ function phaseForSeverity(severity: number): ArenaTestPhase {
   return "nominal";
 }
 
+/** The part's voltage at a load multiple: a junction holds its own voltage. */
+export function voltageAt(
+  metrics: ArenaBattleAgent["metrics"],
+  stressFactor: number,
+): number {
+  return metrics.clampedVoltage ? metrics.voltage : metrics.voltage * stressFactor;
+}
+
+/** Heat in the part at a load multiple, W (see `voltageAt`). */
+export function powerAt(
+  metrics: ArenaBattleAgent["metrics"],
+  stressFactor: number,
+): number {
+  return metrics.clampedVoltage
+    ? metrics.power * stressFactor
+    : metrics.power * stressFactor * stressFactor;
+}
+
+/**
+ * The part's power rating corrected to the room it is in.
+ *
+ * A datasheet's watts are at 25 °C (a resistor's up to its 70 °C knee) and fall
+ * in a straight line to nothing at the part's temperature limit. Without this a
+ * resistor in a 90 °C engine bay was allowed its full bench rating, which no
+ * resistor datasheet allows.
+ */
+function deratedProperties(
+  agent: ArenaBattleAgent,
+  ambientC: number,
+): Record<string, unknown> {
+  const props = agent.properties;
+  const rated = props.powerRating;
+  if (typeof rated !== "number" || !Number.isFinite(rated) || rated <= 0) {
+    return props;
+  }
+  let kneeC: number;
+  if (agent.family === "resistor") {
+    const declared = props.deratingKneeC;
+    kneeC = typeof declared === "number" && Number.isFinite(declared) ? declared : 70;
+  } else if (agent.family === "zener_diode") {
+    kneeC = 25;
+  } else {
+    return props;
+  }
+  const limitC = agent.ratings.junctionLimitC;
+  if (ambientC <= kneeC || limitC <= kneeC) {
+    return props;
+  }
+  const fraction = Math.max(0.02, Math.min(1, (limitC - ambientC) / (limitC - kneeC)));
+  return { ...props, powerRating: rated * fraction };
+}
+
 /**
  * Evaluate one component at the current ramp + thermal state.
  *
@@ -148,11 +200,13 @@ export function evaluateStress(
   const { metrics, ratings } = agent;
   const ambientC = ambientOverrideC ?? scenario.ambientC;
 
-  // Drive the operating point up the ramp. Voltage and current scale linearly;
-  // power follows V·I, so it scales with the square of the load.
-  const voltage = metrics.voltage * stressFactor;
+  // Drive the operating point up the ramp. Current scales linearly; so does
+  // voltage, except across a junction (diode, LED, zener), which holds its own
+  // voltage. Heat follows: I²R parts with the square of the load, junctions
+  // with the current alone.
+  const voltage = voltageAt(metrics, stressFactor);
   const current = metrics.current * stressFactor;
-  const instantaneousPower = metrics.power * stressFactor * stressFactor;
+  const instantaneousPower = powerAt(metrics, stressFactor);
 
   // Effective (thermally-scaled) dissipation — what F.U.S.E.'s overpower model
   // compares against the rating, mirroring the builder's buildFailureMetrics.
@@ -168,7 +222,10 @@ export function evaluateStress(
   const tempC = ambientC + thermalRise;
 
   const result = detectFailure(
-    { type: agent.componentType, properties: agent.properties },
+    {
+      type: agent.componentType,
+      properties: deratedProperties(agent, ambientC),
+    },
     {
       powerDissipation: effectivePower,
       currentRms: current,

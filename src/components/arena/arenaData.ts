@@ -49,7 +49,7 @@ const STRESS_SIGNATURE_BY_FAMILY: Record<string, string> = {
   // against "Thermal Overload" and dying like nothing in particular.
   transformer: "Winding Insulation Breakdown",
   motor: "Winding Burnout",
-  thermistor: "Self-Heating Deviation",
+  thermistor: "Permanent Resistance Drift",
   zener_diode: "Zener Punch-Through",
   opamp: "Output Stage Burnout",
   voltage_regulator: "Thermal Shutdown / Burnout",
@@ -126,7 +126,7 @@ const FALLBACK_COMPONENTS: ArenaSourceComponent[] = [
     name: "5 mm LED · 20 mA",
     type: "led",
     componentNumber: "D1",
-    properties: { forwardVoltage: 2.2, current: 0.025, power: 0.08, maxCurrent: 0.02 },
+    properties: { forwardVoltage: 2.2, current: 0.015, maxCurrent: 0.02 },
   },
 ];
 
@@ -168,21 +168,88 @@ function readNumeric(
   return null;
 }
 
+/**
+ * Share of a part's datasheet limit it runs at before the bench pushes it.
+ *
+ * 50 % is the ordinary design derating (IPC-9592, the NASA/MIL parts derating
+ * guides and most makers' application notes land between 50 % and 75 %), so
+ * every part starts where a sensible circuit would run it, with its real
+ * headroom in front of it. The ramp then has to cross a REAL limit of THAT
+ * part to fail it: its own current, voltage, watts or temperature rating.
+ */
+const DESIGN_DERATING = 0.5;
+
+/**
+ * A resistor's maximum working voltage: the datasheet's figure when the card
+ * has one, otherwise the usual one for its power rating. Kept in step with the
+ * F.U.S.E. engine's `resistorMaxVolts`, which judges the flashover.
+ */
+function resistorMaxVolts(props: Record<string, unknown>): number {
+  const declared = readNumeric(props, ["maxWorkingVoltage", "maxVoltage", "maxVoltageV"]);
+  if (declared != null && declared > 0) return declared;
+  const watts = readNumeric(props, ["powerRating"]) ?? 0.25;
+  if (watts <= 0.063) return 50;
+  if (watts <= 0.1) return 75;
+  if (watts <= 0.125) return 150;
+  if (watts <= 0.25) return 200;
+  if (watts <= 0.5) return 300;
+  return 500;
+}
+
+function positive(value: number | null | undefined): number | null {
+  return typeof value === "number" && Number.isFinite(value) && value > 0 ? value : null;
+}
+
+/** Heat inside the part at a given E and I, W (see `deriveMetrics`). */
+function heatAt(
+  family: string,
+  voltage: number,
+  current: number,
+  properties: Record<string, unknown>,
+): number {
+  const num = (keys: string[]) => positive(readNumeric(properties, keys));
+  switch (family) {
+    case "capacitor":
+      return current * current * (num(["esr"]) ?? 0.1);
+    case "voltage_regulator":
+      return current * ((num(["dropoutVoltage"]) ?? 2) + 2);
+    case "motor":
+      return current * current * (num(["resistance"]) ?? 8);
+    case "transformer":
+      return 0.08 * voltage * current;
+    default:
+      return voltage * current;
+  }
+}
+
+/**
+ * The part's normal operating point, from its own datasheet values.
+ *
+ * `power` is the heat dissipated INSIDE the part, which is what warms it: I²R
+ * in a resistor, fuse, coil or switch; V·I across a diode or LED junction;
+ * I²·ESR in a capacitor; (Vin − Vout)·I in a linear regulator. It is not the
+ * power the part passes on to a load.
+ *
+ * It used to be one figure for every part: 6 V at 50 mA, 0.3 W. That put a
+ * 20 mA LED over its rating before the switch was thrown, charged a capacitor
+ * 0.3 W of heat it does not make, and ran a crystal at 300 times its drive
+ * level.
+ */
 function deriveMetrics(
   component: ArenaSourceComponent,
+  family: string,
+  properties: Record<string, unknown>,
+  ratings: ArenaComponentRatings,
   payload: ArenaSessionPayload | null,
 ): ArenaBattleAgent["metrics"] {
   const basic = payload?.analysis?.basic;
-  const properties = component.properties;
+  const own = component.properties;
+  const num = (keys: string[]) => positive(readNumeric(properties, keys));
 
-  const voltage =
-    readNumeric(properties, ["voltage", "forwardVoltage", "supplyVoltage", "outputVoltage", "coilVoltage"]) ??
-    (typeof basic?.voltage === "number" ? basic.voltage : null) ??
-    6;
-  const safeVoltage = Math.max(voltage, 0.1);
-
-  const resistance =
-    readNumeric(properties, [
+  // Resistance the board's wiring solve uses for this branch. Unchanged: it
+  // decides how the current is drawn through the bench, not how the part heats.
+  const boardResistance =
+    readNumeric(own, [
       "resistance",
       "internalResistance",
       "coilResistance",
@@ -192,36 +259,221 @@ function deriveMetrics(
     (typeof basic?.resistance === "number" ? Math.max(basic.resistance / 2, 0.25) : null) ??
     12;
 
-  // Operating current — the point of the whole test depends on this being a
-  // SANE starting load, not a rating. Priority:
-  //   1. an explicit operating current,
-  //   2. Ohm's law I = V/R using the part's OWN resistance (not internal/contact
-  //      R), so a resistive load starts at a believable draw,
-  //   3. the circuit's measured current,
-  //   4. a small default.
-  // maxCurrent / ratedCurrentA are RATINGS — they live in deriveRatings, and
-  // must never seed the operating point (that made every part start over-rated
-  // and fail in the first second, before the user could see anything).
-  const loadResistance = readNumeric(properties, ["resistance"]);
-  let current = readNumeric(properties, ["current"]);
-  if (current == null && loadResistance != null && loadResistance > 0) {
-    current = safeVoltage / loadResistance;
-  }
-  if (current == null) {
-    current =
-      typeof basic?.current === "number" ? Math.max(basic.current / 2, 0.01) : 0.05;
-  }
-  const safeCurrent = Math.min(Math.max(current, 0.001), 100);
+  // Heat the package can shed at 25 °C with the part at its own temperature
+  // limit. A datasheet's watts figure is often given on an ideal heatsink, so
+  // the operating point never exceeds what the bare package can actually lose.
+  const packageWatts = (ratings.junctionLimitC - 25) / ratings.thermalResistanceCPerW;
+  const deratedWatts =
+    DESIGN_DERATING * Math.min(ratings.powerRating, packageWatts > 0 ? packageWatts : ratings.powerRating);
+  const deratedAmps = Number.isFinite(ratings.maxCurrent)
+    ? DESIGN_DERATING * ratings.maxCurrent
+    : null;
 
-  // Operating power is the REAL dissipation at this point (V·I), not a rating —
-  // the rating lives in `ratings.powerRating`. The bench ramps this up.
-  const operatingPower = Math.max(safeVoltage * safeCurrent, 0.02);
+  let voltage: number;
+  let current: number;
+  let power: number;
+  let clampedVoltage = false;
+
+  switch (family) {
+    case "resistor": {
+      // Half its watts, or half its working voltage, whichever comes first:
+      // a high-value resistor reaches its voltage limit long before its power.
+      const ohms = num(["resistance"]) ?? 100;
+      const voltsLimit = resistorMaxVolts(properties);
+      voltage = Math.min(Math.sqrt(deratedWatts * ohms), DESIGN_DERATING * voltsLimit);
+      current = voltage / ohms;
+      power = voltage * current;
+      break;
+    }
+    case "thermistor":
+    case "generic": {
+      const ohms = num(["resistance"]) ?? 100;
+      power = deratedWatts;
+      current = Math.sqrt(power / ohms);
+      voltage = current * ohms;
+      break;
+    }
+    case "capacitor": {
+      // Working voltage at half the rating; the heat is ripple current through
+      // the ESR. A capacitor is not a resistor: it dissipates almost nothing.
+      const maxV = num(["maxVoltage", "maxVoltageV"]) ?? 50;
+      const esr = num(["esr"]) ?? 0.1;
+      voltage = DESIGN_DERATING * maxV;
+      current = DESIGN_DERATING * (num(["rippleCurrent"]) ?? 0.02);
+      power = current * current * esr;
+      break;
+    }
+    case "inductor": {
+      const ohms = num(["dcResistance", "resistance"]) ?? 0.1;
+      const isat = num(["saturationCurrentA", "ratedCurrentA", "maxCurrent"]);
+      current = isat != null ? DESIGN_DERATING * isat : Math.sqrt(deratedWatts / ohms);
+      power = current * current * ohms;
+      voltage = current * ohms;
+      break;
+    }
+    case "led":
+    case "diode": {
+      // The junction sets the voltage; the current is what the design chooses.
+      voltage = num(["forwardVoltage"]) ?? (family === "led" ? 2 : 0.7);
+      const amps = deratedAmps ?? (family === "led" ? 0.01 : 0.5);
+      current = Math.min(amps, deratedWatts / voltage);
+      power = voltage * current;
+      clampedVoltage = true;
+      break;
+    }
+    case "zener_diode": {
+      voltage = num(["zenerVoltage"]) ?? 5.1;
+      current = Math.min(deratedAmps ?? Number.POSITIVE_INFINITY, deratedWatts / voltage);
+      power = voltage * current;
+      clampedVoltage = true;
+      break;
+    }
+    case "bjt":
+    case "mosfet": {
+      current = deratedAmps ?? 0.1;
+      const rdsOn = family === "mosfet" ? num(["rds_on", "onResistance"]) : null;
+      if (rdsOn != null) {
+        // A switched MOSFET: fully on, so the heat is I²·Rds(on).
+        power = Math.min(current * current * rdsOn, deratedWatts);
+        current = Math.sqrt(power / rdsOn);
+        voltage = current * rdsOn;
+      } else {
+        // A transistor in its linear region: Vce·Ic, kept inside BOTH halves of
+        // its ratings (voltage and watts).
+        const maxV = Number.isFinite(ratings.maxVoltage) ? ratings.maxVoltage : 30;
+        voltage = Math.min(DESIGN_DERATING * maxV, deratedWatts / current);
+        power = voltage * current;
+      }
+      break;
+    }
+    case "voltage_regulator": {
+      // Linear regulator: it burns the difference between input and output.
+      voltage = num(["outputVoltage"]) ?? 5;
+      const headroom = (num(["dropoutVoltage"]) ?? 2) + 2;
+      current = Math.min(deratedAmps ?? 0.5, deratedWatts / headroom);
+      power = current * headroom;
+      break;
+    }
+    case "opamp":
+    case "ic": {
+      // `supplyVoltage` on these cards is the maximum supply; run at half it.
+      voltage = DESIGN_DERATING * (num(["supplyVoltage", "maxVoltage", "maxVoltageV"]) ?? 10);
+      power = deratedWatts;
+      current = power / voltage;
+      break;
+    }
+    case "relay": {
+      // A relay coil runs at its rated voltage; that is what it is wound for.
+      voltage = num(["coilVoltage"]) ?? 5;
+      const coilOhms = num(["coilResistance"]) ?? 72;
+      current = voltage / coilOhms;
+      power = voltage * current;
+      break;
+    }
+    case "lamp": {
+      voltage = num(["ratedVoltage"]) ?? 12;
+      power = num(["ratedWatts"]) ?? 5;
+      current = power / voltage;
+      break;
+    }
+    case "motor": {
+      voltage = num(["ratedVoltage"]) ?? 12;
+      current = num(["ratedCurrentA"]) ?? 0.5;
+      // Heat is the copper loss in the winding, not the mechanical output.
+      power = current * current * (num(["resistance"]) ?? 8);
+      break;
+    }
+    case "fuse": {
+      const ohms = num(["resistance"]) ?? 0.02;
+      current = DESIGN_DERATING * (num(["ratedCurrentA"]) ?? 1);
+      power = current * current * ohms;
+      voltage = current * ohms;
+      break;
+    }
+    case "switch": {
+      const ohms = num(["onResistance"]) ?? 0.05;
+      current = deratedAmps ?? 1;
+      power = current * current * ohms;
+      voltage = current * ohms;
+      break;
+    }
+    case "crystal": {
+      // Drive level: crystals are specified in microwatts, not watts.
+      const ohms = num(["seriesResistance", "esr"]) ?? 40;
+      power = DESIGN_DERATING * (num(["maxDriveLevelW"]) ?? 0.001);
+      current = Math.sqrt(power / ohms);
+      voltage = current * ohms;
+      break;
+    }
+    case "transformer": {
+      voltage = num(["primaryVoltage", "ratedVoltage"]) ?? 12;
+      const va = DESIGN_DERATING * ratings.powerRating;
+      current = va / voltage;
+      // Copper and core losses of a small transformer: about 8 % of what it carries.
+      power = 0.08 * va;
+      break;
+    }
+    case "wire": {
+      current = DESIGN_DERATING * (num(["ampacityA"]) ?? 15);
+      const ohms = num(["resistanceOhmPerMeter"]) ?? 0.0082;
+      power = current * current * ohms;
+      voltage = current * ohms;
+      break;
+    }
+    case "heatsink": {
+      power = deratedWatts;
+      voltage = 0;
+      current = 0;
+      break;
+    }
+    default: {
+      // Families with no electrical model of their own (and the easter eggs):
+      // a modest resistive load inside the generic ratings.
+      const ohms = num(["resistance"]) ?? 100;
+      power = deratedWatts;
+      current = Math.sqrt(power / ohms);
+      voltage = current * ohms;
+    }
+  }
+
+  // An operating point typed into the part editor ("Voltage across it",
+  // "Current through it") is the user's experiment and wins as given, even
+  // past the rating: "would it survive that?" is the question. The one
+  // exception is a fuse card's `current`, which the workspace nameplate copies
+  // from the RATING; starting a fuse at its rating is not an operating point.
+  const userVoltage = positive(readNumeric(own, ["voltage"]));
+  let userCurrent = positive(readNumeric(own, ["current"]));
+  if (
+    family === "fuse" &&
+    userCurrent != null &&
+    userCurrent === positive(readNumeric(own, ["ratedCurrentA"]))
+  ) {
+    userCurrent = null;
+  }
+  if (userVoltage != null || userCurrent != null) {
+    if (userVoltage != null) {
+      voltage = userVoltage;
+    }
+    const loadOhms = positive(readNumeric(own, ["resistance"]));
+    if (userCurrent != null) {
+      current = userCurrent;
+    } else if (
+      userVoltage != null &&
+      loadOhms != null &&
+      (family === "resistor" || family === "thermistor" || family === "generic")
+    ) {
+      // Ohm's law from the part's own resistance.
+      current = userVoltage / loadOhms;
+    }
+    power = heatAt(family, voltage, current, properties);
+  }
 
   return {
-    voltage: safeVoltage,
-    current: safeCurrent,
-    resistance: Math.max(resistance, 0.01),
-    power: operatingPower,
+    voltage: Math.max(voltage, 0.001),
+    current: Math.min(Math.max(current, 1e-6), 100),
+    resistance: Math.max(boardResistance, 0.01),
+    power: Math.max(power, 1e-7),
+    ...(clampedVoltage ? { clampedVoltage: true } : {}),
   };
 }
 
@@ -229,18 +481,72 @@ function deriveMetrics(
 function deriveRatings(
   family: string,
   properties: Record<string, unknown>,
+  catalogThermalResistance?: number,
+  ownProperties?: Record<string, unknown>,
 ): ArenaComponentRatings {
   const thermal = familyThermal(family, properties);
-  const powerRating =
-    readNumeric(properties, ["powerRating", "maxPower", "ratedWatts"]) ??
-    (family === "resistor" ? 0.25 : 0.5);
+  const statedPowerRating = readNumeric(properties, ["powerRating", "maxPower", "ratedWatts"]);
   const maxCurrent =
     readNumeric(properties, ["maxCurrent", "id_max", "ic_max", "ratedCurrentA", "maxDischargeCurrent"]) ??
     Number.POSITIVE_INFINITY;
   const maxVoltage =
     readNumeric(properties, ["maxVoltage", "maxVoltageV", "reverseVoltage", "vds_max", "vce_max"]) ??
     Number.POSITIVE_INFINITY;
-  const thermalResistanceCPerW = readNumeric(properties, ["thermalResistance"]) ?? 60;
+  // The catalog's own package figure (junction or body to ambient, from the
+  // datasheet) wins over the family's typical one: a 0402 chip resistor and a
+  // ¼ W leaded one heat very differently on the same watts.
+  // A value set on the part itself (the editor writes one) wins outright.
+  const ownThermal = positive(readNumeric(ownProperties, ["thermalResistance"]));
+  let thermalResistanceCPerW =
+    positive(catalogThermalResistance) ?? readNumeric(properties, ["thermalResistance"]) ?? 60;
+  // A figure under 10 °C/W on a MOSFET or regulator is junction-to-CASE: the
+  // part bolted to an ideal heatsink. Nothing on the bench is bolted to
+  // anything, so use the free-air TO-220 figure the same datasheets give
+  // (IRF540N 62 °C/W, L78xx 50 °C/W).
+  if (thermalResistanceCPerW < 10 && (family === "mosfet" || family === "voltage_regulator")) {
+    thermalResistanceCPerW = positive(readNumeric(properties, ["thermalResistanceJA"])) ??
+      (family === "mosfet" ? 62 : 50);
+  }
+  // Inductor datasheets give no °C/W: their rated current IS the current that
+  // lifts the winding 40 °C. So the thermal resistance follows from it,
+  // ΔT = I²·DCR·Rth, with saturation current standing in when no separate
+  // heating current is listed.
+  if (family === "inductor") {
+    const ratedA = positive(
+      readNumeric(properties, ["ratedCurrentA", "irms", "saturationCurrentA"]),
+    );
+    const dcr = positive(readNumeric(properties, ["dcResistance"]));
+    if (ratedA != null && dcr != null) {
+      thermalResistanceCPerW = 40 / (ratedA * ratedA * dcr);
+    }
+  }
+  // Relay makers state coil temperature rise, not °C/W; about 50 °C at the
+  // rated coil power is typical of the datasheets.
+  if (family === "relay") {
+    const coilV = positive(readNumeric(properties, ["coilVoltage"]));
+    const coilR = positive(readNumeric(properties, ["coilResistance"]));
+    const coilW =
+      positive(readNumeric(properties, ["coilPower"])) ??
+      (coilV != null && coilR != null ? (coilV * coilV) / coilR : null);
+    if (coilW != null) {
+      thermalResistanceCPerW = 50 / coilW;
+    }
+  }
+  if (ownThermal != null) {
+    thermalResistanceCPerW = ownThermal;
+  }
+  // A part whose datasheet gives no watts rating (a switch, a motor, a relay,
+  // a capacitor) is limited by heat alone: the power that takes it from 25 °C
+  // to its temperature limit. It used to be a flat 0.5 W, which put a motor's
+  // ordinary 2 W of winding loss at "400 % of rated" before the switch was
+  // thrown. A small NTC disc's 0.5 W is its own typical datasheet figure.
+  const powerRating =
+    statedPowerRating ??
+    (family === "resistor"
+      ? 0.25
+      : family === "thermistor"
+        ? 0.5
+        : Math.max((thermal.junctionLimitC - 25) / Math.max(thermalResistanceCPerW, 0.1), 0.01));
 
   return {
     powerRating: Math.max(powerRating, 0.01),
@@ -356,11 +662,28 @@ export function buildArenaAgents(
       ...familyDefaults(family),
       ...ownProps,
     };
-    const metrics = deriveMetrics(component, payload);
-    const ratings = deriveRatings(family, properties);
-
     // Pull rated thresholds from catalog if available, then from component properties
-    const catalogEntry = component.id ? findCatalogComponent(component.id) : null;
+    // Library parts carry a per-slot suffix on their id (`<catalog id>-<slot>-
+    // <random>`, see arenaSourceFromLibrary), so the exact id alone never
+    // matched and every bench part lost its catalog thresholds.
+    const catalogEntry = component.id
+      ? (findCatalogComponent(component.id) ??
+        findCatalogComponent(component.id.replace(/-\d+-[a-z0-9]{1,8}$/, "")))
+      : null;
+    const ratings = deriveRatings(
+      family,
+      properties,
+      catalogEntry?.ratedThresholds?.thermalResistanceCA,
+      ownProps,
+    );
+    const metrics = deriveMetrics(component, family, properties, ratings, payload);
+    // F.U.S.E. judges over-temperature against the same limit the card prints
+    // ("188 °C / 150 °C rated"). Without this the engine fell back to its own
+    // per-mode figure, so a switch could be printed as rated 200 °C and fail
+    // at 155 °C.
+    if (positive(readNumeric(properties, ["maxTempC"])) == null) {
+      properties.maxTempC = ratings.junctionLimitC;
+    }
     const ratedThresholds = catalogEntry?.ratedThresholds ?? {
       maxVoltageV: readNumeric(component.properties, ["maxVoltage", "vds_max", "vce_max", "reverseVoltage"]) ?? undefined,
       maxCurrentA: readNumeric(component.properties, ["maxCurrent", "ic_max", "id_max", "ratedCurrentA"]) ?? undefined,

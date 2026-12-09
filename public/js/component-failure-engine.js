@@ -694,6 +694,49 @@
   //   trigger(metrics, props) → boolean  — returns true when failure condition met
   //   severity(metrics, props) → 0-3     — 0=none, 1=stressed, 2=critical, 3=destroyed
   // ---------------------------------------------------------------------------
+  // Body temperature of the part, °C: the room plus its own heating.
+  const bodyTempC = (metrics) => (metrics.ambientTemperature ?? 25) + (metrics.thermalRise || 0);
+  // The part's own datasheet temperature limit (maxTempC) wins over the
+  // family's typical figure: an 85 °C X5R capacitor and a 125 °C X7R one are
+  // made of different ceramics and fail at different temperatures.
+  const tempLimitC = (props, fallback) =>
+    typeof props.maxTempC === "number" && Number.isFinite(props.maxTempC) && props.maxTempC > 0
+      ? props.maxTempC
+      : fallback;
+  // Over-temperature severity: 0 at 25 °C under the limit, about 0.8 at the
+  // limit, 2 (failed) at 35 °C past it, capped at 3.
+  const overTempSeverity = (metrics, limit) => Math.min((bodyTempC(metrics) - (limit - 25)) / 30, 3);
+  // Which kind of capacitor this is decides HOW it fails when it overheats:
+  // an aluminium electrolytic boils its electrolyte, a MnO2 tantalum shorts,
+  // a ceramic (MLCC) loses its insulation and cracks. None of these is the
+  // others' failure, so the name and description follow the construction.
+  const capacitorKind = (props, type) => {
+    const text = [type, props.dielectric, props.construction, props.partNumber, props.series]
+      .filter((v) => typeof v === "string")
+      .join(" ")
+      .toLowerCase();
+    if (/tantal|\bt49\d/.test(text)) return "tantalum";
+    if (/ceramic|mlcc|x[5-8][rst]|c0g|np0|y5v|\bgrm|\bgcj|\bgcm|\bvj\d|\bc\d{4}x|\bcl\d{2}/.test(text)) return "ceramic";
+    if (/electrolytic|\beeu|\bufw|\buvr|\buvz/.test(text) || typeof props.rippleCurrent === "number") return "electrolytic";
+    return "electrolytic";
+  };
+
+  // A resistor's maximum working voltage. The datasheet figure when the card
+  // has one; otherwise the usual value for a resistor of that power rating
+  // (0402 50 V, 0603 75 V, 0805 150 V, 1206 / ¼ W 200 V, ½ W 300 V), which is
+  // what the IEC 60115 size classes and the big makers' tables give.
+  const resistorMaxVolts = (props) => {
+    const declared = props.maxWorkingVoltage ?? props.maxVoltage ?? props.maxVoltageV;
+    if (typeof declared === "number" && Number.isFinite(declared) && declared > 0) return declared;
+    const watts = typeof props.powerRating === "number" ? props.powerRating : 0.25;
+    if (watts <= 0.063) return 50;
+    if (watts <= 0.1) return 75;
+    if (watts <= 0.125) return 150;
+    if (watts <= 0.25) return 200;
+    if (watts <= 0.5) return 300;
+    return 500;
+  };
+
   const COMPONENT_FAILURE_PROFILES = {
     resistor: {
       modes: {
@@ -718,8 +761,19 @@
           visual: "char",
           physicalDescription:
             "Resistive element collapses under sustained heat. Leads pull away from the body and end caps may dislodge. The component is permanently open-circuit.",
-          trigger: (metrics) => (metrics.ambientTemperature ?? 25) + metrics.thermalRise > 155,
-          severity: (metrics) => Math.min((((metrics.ambientTemperature ?? 25) + metrics.thermalRise) - 130) / 30, 3),
+          trigger: (metrics, props) => bodyTempC(metrics) > tempLimitC(props, 155),
+          severity: (metrics, props) => overTempSeverity(metrics, tempLimitC(props, 155)),
+        },
+        overvoltage: {
+          name: "Voltage Flashover",
+          visual: "arc",
+          physicalDescription:
+            "The voltage across the resistor is past the maximum working voltage for its size. The film arcs across its trimming groove or between the end caps, and the resistor fails open or drifts far out of tolerance, even while it is inside its watts rating. High-value resistors reach this limit before their power limit.",
+          // Short-time overload is specified at 2x the working voltage (IEC
+          // 60115-1 4.13), so stressed from 1.5x, failed at 2x.
+          trigger: (metrics, props) => metrics.operatingVoltage > resistorMaxVolts(props) * 1.5,
+          severity: (metrics, props) =>
+            Math.min((metrics.operatingVoltage / resistorMaxVolts(props) - 1) * 2, 3),
         },
       },
     },
@@ -736,11 +790,25 @@
         },
         overtemp: {
           name: "Electrolyte Boilover",
+          nameFor: (props, type) => {
+            const kind = capacitorKind(props, type);
+            if (kind === "ceramic") return "Ceramic Dielectric Overheat";
+            if (kind === "tantalum") return "Tantalum Short-Circuit";
+            return "Electrolyte Boilover";
+          },
+          descriptionFor: (props, type) => {
+            const kind = capacitorKind(props, type);
+            if (kind === "ceramic")
+              return "The ceramic dielectric is past its rated temperature. Insulation resistance collapses and capacitance drifts far from its value. Thermal stress between the ceramic layers and the end terminations cracks the body, and a cracked ceramic capacitor leaks or shorts.";
+            if (kind === "tantalum")
+              return "The tantalum pentoxide dielectric breaks down at a weak spot once the part is past its temperature rating. A solid tantalum capacitor fails short, and the current through that short can make the MnO2 cathode ignite.";
+            return null;
+          },
           visual: "burst",
           physicalDescription:
             "Electrolyte boils inside the sealed can. Gas pressure forces the relief vent open — or the capacitor bursts at the weld seam. The top dome bulges noticeably before rupture.",
-          trigger: (metrics) => (metrics.ambientTemperature ?? 25) + metrics.thermalRise > 125,
-          severity: (metrics) => Math.min((((metrics.ambientTemperature ?? 25) + metrics.thermalRise) - 100) / 30, 3),
+          trigger: (metrics, props) => bodyTempC(metrics) > tempLimitC(props, 125),
+          severity: (metrics, props) => overTempSeverity(metrics, tempLimitC(props, 125)),
         },
         humidity_leakage: {
           name: "Humidity-Induced Electrolyte Absorption",
@@ -764,12 +832,22 @@
             Math.min((metrics.currentRms / ((props.maxCurrent ?? 0.02) * 2.5)) * 3, 3),
         },
         overtemp: {
-          name: "Phosphor Degradation",
+          // Only a white LED has a phosphor layer; a red, yellow, green or blue
+          // die overheats without one, so it is named for what it does have.
+          name: "Junction Overheat",
           visual: "char",
+          nameFor: (props) =>
+            typeof props.color === "string" && /white/i.test(props.color)
+              ? "Phosphor Degradation"
+              : "Junction Overheat",
+          descriptionFor: (props) =>
+            typeof props.color === "string" && /white/i.test(props.color)
+              ? "Die temperature exceeds the junction limit. The phosphor layer degrades and light output drops sharply. The lens yellows and may crack from thermal stress."
+              : null,
           physicalDescription:
-            "Die temperature exceeds junction limit. Phosphor layer disintegrates and emission drops sharply. The lens yellows and may crack from thermal stress.",
-          trigger: (metrics) => (metrics.ambientTemperature ?? 25) + metrics.thermalRise > 125,
-          severity: (metrics) => Math.min((((metrics.ambientTemperature ?? 25) + metrics.thermalRise) - 100) / 30, 3),
+            "Die temperature exceeds the junction limit. Light output drops sharply and the forward voltage drifts; the epoxy lens yellows and can crack from thermal stress, and the bond wire can lift off the die.",
+          trigger: (metrics, props) => bodyTempC(metrics) > tempLimitC(props, 125),
+          severity: (metrics, props) => overTempSeverity(metrics, tempLimitC(props, 125)),
         },
       },
     },
@@ -798,8 +876,8 @@
           visual: "melt",
           physicalDescription:
             "Second breakdown occurs — a current filament concentrates heat in a microscopic region. Silicon melts at 1,414 °C. The package discolors from silver to brown to black. Leads may pull loose. Device opens or shorts permanently.",
-          trigger: (metrics, props) => (metrics.ambientTemperature ?? 25) + metrics.thermalRise > (props.maxTempC ?? 175),
-          severity: (metrics, props) => Math.min((((metrics.ambientTemperature ?? 25) + metrics.thermalRise) - 150) / 30, 3),
+          trigger: (metrics, props) => bodyTempC(metrics) > tempLimitC(props, 175),
+          severity: (metrics, props) => overTempSeverity(metrics, tempLimitC(props, 175)),
         },
       },
     },
@@ -840,8 +918,8 @@
           visual: "melt",
           physicalDescription:
             "Excessive current heats the contact mass. Contact material fuses together — the switch is permanently closed. The housing may deform or melt at the contact entry points.",
-          trigger: (metrics) => (metrics.ambientTemperature ?? 25) + metrics.thermalRise > 120,
-          severity: (metrics) => Math.min((((metrics.ambientTemperature ?? 25) + metrics.thermalRise) - 100) / 30, 3),
+          trigger: (metrics, props) => bodyTempC(metrics) > tempLimitC(props, 120),
+          severity: (metrics, props) => overTempSeverity(metrics, tempLimitC(props, 120)),
         },
       },
     },
@@ -851,9 +929,9 @@
           name: "Winding Insulation Failure",
           visual: "smoke",
           physicalDescription:
-            "Enamel insulation on copper windings softens and carbonizes above ~180 °C. Turn-to-turn shorts develop, inductance collapses, and current spikes. Smoke with a characteristic burnt-plastic odor is emitted.",
-          trigger: (metrics) => (metrics.ambientTemperature ?? 25) + metrics.thermalRise > 130,
-          severity: (metrics) => Math.min((((metrics.ambientTemperature ?? 25) + metrics.thermalRise) - 100) / 40, 3),
+            "Enamel insulation on copper windings softens and carbonizes past its temperature class. Turn-to-turn shorts develop, inductance collapses, and current spikes. Smoke with a characteristic burnt-plastic odor is emitted.",
+          trigger: (metrics, props) => bodyTempC(metrics) > tempLimitC(props, 130),
+          severity: (metrics, props) => overTempSeverity(metrics, tempLimitC(props, 130)),
         },
       },
     },
@@ -894,8 +972,8 @@
           visual: "melt",
           physicalDescription:
             "Junction temperature rises above 150 °C — leakage current increases, which raises power dissipation further. Positive-feedback loop destroys the junction. Silicon melts at 1,414 °C locally. Device becomes permanently short-circuit.",
-          trigger: (metrics, props) => (metrics.ambientTemperature ?? 25) + metrics.thermalRise > (props.maxTempC ?? 150),
-          severity: (metrics, props) => Math.min((((metrics.ambientTemperature ?? 25) + metrics.thermalRise) - 120) / 35, 3),
+          trigger: (metrics, props) => bodyTempC(metrics) > tempLimitC(props, 150),
+          severity: (metrics, props) => overTempSeverity(metrics, tempLimitC(props, 150)),
         },
       },
     },
@@ -919,6 +997,14 @@
           severity: (metrics, props) =>
             Math.min((metrics.operatingVoltage / ((props.reverseVoltage ?? 50) * 1.3)) * 3, 3),
         },
+        overtemp: {
+          name: "Junction Overheat",
+          visual: "melt",
+          physicalDescription:
+            "The silicon junction is past its rated maximum temperature. Leakage current climbs steeply with heat, which heats the junction further, until the die cracks or the bond wire lifts. The diode usually fails short first, then open.",
+          trigger: (metrics, props) => bodyTempC(metrics) > tempLimitC(props, 150),
+          severity: (metrics, props) => overTempSeverity(metrics, tempLimitC(props, 150)),
+        },
       },
     },
     zener_diode: {
@@ -931,6 +1017,14 @@
           trigger: (metrics, props) => metrics.powerDissipation > (props.powerRating ?? 0.5) * 1.5,
           severity: (metrics, props) =>
             Math.min((metrics.powerDissipation / ((props.powerRating ?? 0.5) * 2)) * 3, 3),
+        },
+        overtemp: {
+          name: "Junction Overheat",
+          visual: "melt",
+          physicalDescription:
+            "The zener junction is past its rated maximum temperature. The breakdown voltage drifts with heat and leakage climbs until the die fails, usually short.",
+          trigger: (metrics, props) => bodyTempC(metrics) > tempLimitC(props, 150),
+          severity: (metrics, props) => overTempSeverity(metrics, tempLimitC(props, 150)),
         },
       },
     },
@@ -950,8 +1044,8 @@
           visual: "melt",
           physicalDescription:
             "Output transistors dissipate excess power under short-circuit or overload. Junction temperature climbs past 150 °C — thermal protection may trip or the output stage fails permanently. Package surface discolors and may blister.",
-          trigger: (metrics) => (metrics.ambientTemperature ?? 25) + metrics.thermalRise > 130,
-          severity: (metrics) => Math.min((((metrics.ambientTemperature ?? 25) + metrics.thermalRise) - 100) / 35, 3),
+          trigger: (metrics, props) => bodyTempC(metrics) > tempLimitC(props, 130),
+          severity: (metrics, props) => overTempSeverity(metrics, tempLimitC(props, 130)),
         },
       },
     },
@@ -962,8 +1056,8 @@
           visual: "melt",
           physicalDescription:
             "Input-output voltage difference times load current exceeds package rating. Internal thermal shutdown trips repeatedly. If heat sinking is inadequate, junction temperature exceeds 150 °C — the pass transistor melts through. Output voltage collapses and input is shorted to output permanently.",
-          trigger: (metrics, props) => (metrics.ambientTemperature ?? 25) + metrics.thermalRise > (props.maxTempC ?? 150),
-          severity: (metrics, props) => Math.min((((metrics.ambientTemperature ?? 25) + metrics.thermalRise) - 120) / 35, 3),
+          trigger: (metrics, props) => bodyTempC(metrics) > tempLimitC(props, 150),
+          severity: (metrics, props) => overTempSeverity(metrics, tempLimitC(props, 150)),
         },
         overcurrent: {
           name: "Current Limit Latch-Off",
@@ -992,8 +1086,8 @@
           visual: "melt",
           physicalDescription:
             "Tj exceeds absolute maximum — metal interconnect migrates (electromigration). Aluminum traces thin and open, or copper pillars crack. Logic function fails non-recoverable. Package may blister; die bond pads pull away.",
-          trigger: (metrics) => (metrics.ambientTemperature ?? 25) + metrics.thermalRise > 110,
-          severity: (metrics) => Math.min((((metrics.ambientTemperature ?? 25) + metrics.thermalRise) - 85) / 35, 3),
+          trigger: (metrics, props) => bodyTempC(metrics) > tempLimitC(props, 110),
+          severity: (metrics, props) => overTempSeverity(metrics, tempLimitC(props, 110)),
         },
         humidity_surface_leakage: {
           name: "Surface Leakage / Dendritic Growth",
@@ -1043,9 +1137,11 @@
           visual: "blowout",
           physicalDescription:
             "Current exceeds rated I²t — the fuse element (silver or copper alloy wire) heats past its melting point in milliseconds. The element vaporizes in a flash, forming an arc that is quenched by the filler sand (in HRC types) or extinguishes naturally (glass cartridge). Circuit is permanently open; fuse must be replaced.",
-          trigger: (metrics, props) => metrics.currentRms > (props.ratedCurrentA ?? 1) * 1.1,
+          // UL 248-14 / IEC 60127: a fuse carries its rating indefinitely, opens
+          // within an hour at 135 % and within seconds to minutes at 200 %.
+          trigger: (metrics, props) => metrics.currentRms > (props.ratedCurrentA ?? 1) * 1.35,
           severity: (metrics, props) =>
-            Math.min((metrics.currentRms / ((props.ratedCurrentA ?? 1) * 1.5)) * 3, 3),
+            Math.min((metrics.currentRms / (props.ratedCurrentA ?? 1) - 1) * 2, 3),
         },
       },
     },
@@ -1056,9 +1152,12 @@
           visual: "blowout",
           physicalDescription:
             "Tungsten filament temperature exceeds design limit — tungsten migrates from thin hot spots to cooler areas (sublimation). The filament thins progressively until it snaps open. Glass envelope may turn black from tungsten deposits. Bulb flashes brightly for a millisecond before opening.",
-          trigger: (metrics, props) => metrics.powerDissipation > (props.ratedWatts ?? 5) * 1.3,
+          // Lamp life falls off steeply above rated voltage; well past it the
+          // filament evaporates in seconds. Stressed from 1.5x rated power,
+          // failed at 2x.
+          trigger: (metrics, props) => metrics.powerDissipation > (props.ratedWatts ?? 5) * 1.5,
           severity: (metrics, props) =>
-            Math.min((metrics.powerDissipation / ((props.ratedWatts ?? 5) * 1.8)) * 3, 3),
+            Math.min((metrics.powerDissipation / (props.ratedWatts ?? 5) - 1) * 2, 3),
         },
       },
     },
@@ -1074,24 +1173,24 @@
             Math.min((metrics.currentRms / ((props.ratedCurrentA ?? 0.5) * 4)) * 3, 3),
         },
         overtemp: {
-          name: "Bearing Seizure",
+          name: "Winding Insulation Overheat",
           visual: "char",
           physicalDescription:
-            "Sustained overtemperature degrades bearing lubricant. Metal-to-metal contact increases friction, raises temperature further. Bearing races deform and the shaft seizes — rotor locks up. Continuing to apply voltage drives winding burnout.",
-          trigger: (metrics) => (metrics.ambientTemperature ?? 25) + metrics.thermalRise > 100,
-          severity: (metrics) => Math.min((((metrics.ambientTemperature ?? 25) + metrics.thermalRise) - 80) / 30, 3),
+            "The windings run past their insulation class (Class B, 130 °C, unless the datasheet says otherwise). The enamel on the copper softens and breaks down, turns short together, current climbs and heats the winding further. Bearing grease thins and dries out at the same time, so the motor slows, draws more current, and stalls.",
+          trigger: (metrics, props) => bodyTempC(metrics) > tempLimitC(props, 130),
+          severity: (metrics, props) => overTempSeverity(metrics, tempLimitC(props, 130)),
         },
       },
     },
     thermistor: {
       modes: {
         overtemp: {
-          name: "Self-Heating Deviation",
+          name: "Permanent Resistance Drift",
           visual: "glow",
           physicalDescription:
-            "NTC thermistor body temperature rises significantly above ambient due to self-heating (I²R). Measured resistance now reflects sensor body temperature rather than ambient — readings are inaccurate. At extreme temperatures the ceramic substrate can crack, permanently shifting or opening the element.",
-          trigger: (metrics) => (metrics.ambientTemperature ?? 25) + metrics.thermalRise > 80,
-          severity: (metrics) => Math.min((((metrics.ambientTemperature ?? 25) + metrics.thermalRise) - 60) / 30, 3),
+            "The thermistor is past its maximum operating temperature, from its own I²R self-heating plus the room. The metal-oxide ceramic and its electrodes age: the resistance shifts permanently, so the part no longer reads temperature correctly. Further heat cracks the coating and the ceramic, opening the element.",
+          trigger: (metrics, props) => bodyTempC(metrics) > tempLimitC(props, 125),
+          severity: (metrics, props) => overTempSeverity(metrics, tempLimitC(props, 125)),
         },
       },
     },
@@ -1102,8 +1201,8 @@
           visual: "smoke",
           physicalDescription:
             "Sustained overload heats primary or secondary winding past insulation class limit. Class B insulation fails above 130 °C; Class F above 155 °C. Inter-winding arc-over may occur. The transformer hums louder, draws high no-load current, and eventually shorts the supply.",
-          trigger: (metrics) => (metrics.ambientTemperature ?? 25) + metrics.thermalRise > 110,
-          severity: (metrics) => Math.min((((metrics.ambientTemperature ?? 25) + metrics.thermalRise) - 85) / 35, 3),
+          trigger: (metrics, props) => bodyTempC(metrics) > tempLimitC(props, 110),
+          severity: (metrics, props) => overTempSeverity(metrics, tempLimitC(props, 110)),
         },
       },
     },
@@ -1114,8 +1213,9 @@
           visual: "char",
           physicalDescription:
             "Excess drive level from the oscillator circuit stresses the quartz element. AT-cut crystals develop microfractures at the electrode edges. Frequency drifts, aging rate accelerates, and the crystal may fracture completely — permanently stopping oscillation.",
-          trigger: (metrics) => metrics.powerDissipation > 0.001,
-          severity: (metrics) => Math.min((metrics.powerDissipation / 0.002) * 3, 3),
+          trigger: (metrics, props) => metrics.powerDissipation > (props.maxDriveLevelW ?? 0.001),
+          severity: (metrics, props) =>
+            Math.min((metrics.powerDissipation / ((props.maxDriveLevelW ?? 0.001) * 2)) * 3, 3),
         },
       },
     },
@@ -1326,8 +1426,13 @@
       severity: worstSeverity,
       family,
       mode: worstMode,
-      description: worstMode ? worstMode.physicalDescription : null,
-      name: worstMode ? worstMode.name : null,
+      description: worstMode
+        ? (typeof worstMode.descriptionFor === "function" && worstMode.descriptionFor(props, component.type)) ||
+          worstMode.physicalDescription
+        : null,
+      name: worstMode
+        ? (typeof worstMode.nameFor === "function" && worstMode.nameFor(props, component.type)) || worstMode.name
+        : null,
       visual: worstMode ? worstMode.visual : null,
     };
   }

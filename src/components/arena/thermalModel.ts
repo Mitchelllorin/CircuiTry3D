@@ -214,7 +214,11 @@ export function thermalReportFor(
   const ambientC = scenario.ambientC;
   const deratingCeilingC = deratingCeilingFor(agent);
   const deratedW = deratedPowerW(ratedW, ambientC, deratingCeilingC);
-  const actualW = agent.metrics.power * powerFactor * powerFactor;
+  // Junctions (diode, LED, zener) hold their voltage, so their heat rises with
+  // the current alone; everything else with its square.
+  const actualW = agent.metrics.clampedVoltage
+    ? agent.metrics.power * powerFactor
+    : agent.metrics.power * powerFactor * powerFactor;
   const rawUtilisation =
     deratedW > 0
       ? (actualW / deratedW) * 100
