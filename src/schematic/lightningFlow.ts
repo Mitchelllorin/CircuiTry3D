@@ -99,12 +99,41 @@ type Bolt = {
   baseOpacity: number;
   /** Optional group name, so a caller can dim a subset — see `setFade`. */
   tag?: string;
+  /** Optional identity, so a caller can retune this bolt in place — see `retune`. */
+  key?: string;
+  /** Strand index within its conductor, for re-deriving per-strand values. */
+  strand: number;
+  /** How many strands the conductor was built with. */
+  strands: number;
+  radiusScale: number;
   crackleAt: number;
   crackleEnd: number;
   crackleBoost: number;
+  /**
+   * The travelling wave's two phases, ACCUMULATED rather than computed from
+   * absolute time. The wave speed follows the current, and `sin(t * speed)`
+   * with t in the hundreds of seconds jumps to a new shape the instant the
+   * speed changes — on a ramp that retunes several times a second, the bolts
+   * twitched on every step. Advancing by `dt * speed` keeps them continuous.
+   */
+  waveA: number;
+  waveB: number;
 };
 
 export type LightningPathPoint = { x: number; y?: number; z: number };
+
+/** Energy from current; resistance (low speedFactor) tames it. */
+function boltEnergy(currentAmps: number, speedFactor: number): number {
+  return Math.max(
+    0.12,
+    Math.min(1.5, Math.sqrt(Math.max(0, currentAmps)) * 1.6 * (speedFactor || 1)),
+  );
+}
+
+/** Several thin bolts braid down each conductor; more current → more strands. */
+function strandsFor(energy: number): number {
+  return energy > 0.95 ? LIGHTNING_STRANDS + 1 : LIGHTNING_STRANDS;
+}
 
 export class LightningFlowSystem {
   private three: any;
@@ -116,6 +145,20 @@ export class LightningFlowSystem {
   private fades = new Map<string, number>();
   /** Whole-system opacity scale, 1 = the standard. See `setIntensity`. */
   private intensity = 1;
+  /**
+   * Materials from cleared bolts, kept for the next ones.
+   *
+   * The arena rebuilds its bolts whenever a branch current changes, and it used
+   * to dispose every material on the way out and make fresh ones on the way
+   * back in. three.js frees a shader program the moment its last material is
+   * disposed, so every rebuild relinked the bolt shaders from scratch — about
+   * ten program links a second for the whole run, which is what made the arena
+   * stutter. A disposed-and-remade material is the same material; keeping it
+   * keeps its program.
+   */
+  private materialPool: any[] = [];
+  /** Time of the previous `update`, for the accumulated wave phases. */
+  private lastUpdate = 0;
 
   /**
    * Scale every bolt's opacity, 1 = the app-wide standard strength.
@@ -182,6 +225,8 @@ export class LightningFlowSystem {
        * in trouble you watch the PART.
        */
       tag?: string;
+      /** Names the bolt so `retune` can change its current later. */
+      key?: string;
     } = {},
   ): void {
     const THREE = this.three;
@@ -248,13 +293,8 @@ export class LightningFlowSystem {
         ring.push([Math.cos(a), Math.sin(a)]);
       }
 
-      // Energy from current; resistance (low speedFactor) tames it.
-      const energy = Math.max(
-        0.12,
-        Math.min(1.5, Math.sqrt(Math.max(0, currentAmps)) * 1.6 * (speedFactor || 1)),
-      );
-      // Several thin bolts braid down each conductor; more current → more strands.
-      const strands = energy > 0.95 ? LIGHTNING_STRANDS + 1 : LIGHTNING_STRANDS;
+      const energy = boltEnergy(currentAmps, speedFactor);
+      const strands = strandsFor(energy);
 
       const colors = getFlowSpectrumColors(currentAmps);
 
@@ -263,15 +303,18 @@ export class LightningFlowSystem {
         const geom = new THREE.BufferGeometry();
         geom.setAttribute("position", new THREE.BufferAttribute(positions, 3));
         geom.setIndex(tubeIndices(N, M));
-        const mat = new THREE.MeshBasicMaterial({
-          color: colors.core,
-          transparent: true,
-          opacity: 0.8,
-          blending: THREE.AdditiveBlending,
-          depthWrite: false,
-          depthTest: !options.drawThrough,
-          side: THREE.DoubleSide,
-        });
+        const pooled = this.materialPool.pop();
+        const mat =
+          pooled ??
+          new THREE.MeshBasicMaterial({
+            transparent: true,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false,
+            side: THREE.DoubleSide,
+          });
+        mat.color.set(colors.core);
+        mat.opacity = 0.8;
+        mat.depthTest = !options.drawThrough;
         const mesh = new THREE.Mesh(geom, mat);
         mesh.frustumCulled = false;
         mesh.visible = this.visible;
@@ -299,10 +342,16 @@ export class LightningFlowSystem {
           waveFreq: LIGHTNING_WAVE_FREQ * (0.75 + energy * 0.4) * (1 + s * 0.09),
           phase: Math.random() * Math.PI * 2 + s * 1.9,
           tag: options.tag,
+          key: options.key,
+          strand: s,
+          strands,
+          radiusScale: options.radiusScale ?? 1,
           baseOpacity: Math.min(1, 0.45 + energy * 0.4),
           crackleAt: 0,
           crackleEnd: 0,
           crackleBoost: 1,
+          waveA: 0,
+          waveB: 0,
         });
       }
     } catch {
@@ -312,6 +361,10 @@ export class LightningFlowSystem {
 
   /** @param time Milliseconds, monotonic (performance.now()). */
   public update(time: number): void {
+    // Clamped like the scene's own frame delta, so a backgrounded tab does not
+    // spin the wave forward by minutes when it comes back.
+    const dt = this.lastUpdate ? Math.min(time - this.lastUpdate, 64) * 0.001 : 0;
+    this.lastUpdate = time;
     if (!this.bolts.length) return;
     const t = time * 0.001; // seconds
     for (let b = 0; b < this.bolts.length; b++) {
@@ -330,6 +383,8 @@ export class LightningFlowSystem {
       const M = L.M;
       const ring = L.ring;
       const R = L.radius;
+      L.waveA += dt * L.waveFreq * L.travel;
+      L.waveB += dt * L.waveFreq * 1.5;
       for (let i = 0; i <= N; i++) {
         const bp = L.basePts[i];
         const nrm = L.normals[i] || L.normals[N - 1];
@@ -338,8 +393,8 @@ export class LightningFlowSystem {
         const taper = Math.sin(Math.PI * (i / N));
         // Smooth undulation that TRAVELS along the conductor (liquid, not spiky).
         const wave =
-          Math.sin(i * LIGHTNING_SPATIAL - t * L.waveFreq * L.travel + L.phase) +
-          0.35 * Math.sin(i * 2.7 - t * L.waveFreq * 1.5 + L.phase * 1.6);
+          Math.sin(i * LIGHTNING_SPATIAL - L.waveA + L.phase) +
+          0.35 * Math.sin(i * 2.7 - L.waveB + L.phase * 1.6);
         const jitter = crackling ? (Math.random() - 0.5) * 0.6 : 0;
         const disp = ampNow * taper * (wave + jitter);
         // Twist the displacement around the conductor axis (helix). Per-strand
@@ -389,13 +444,51 @@ export class LightningFlowSystem {
     for (const L of this.bolts) {
       if (!L) continue;
       if (L.geom) L.geom.dispose();
-      if (L.mat) L.mat.dispose();
+      if (L.mat) this.materialPool.push(L.mat);
       if (L.mesh && this.parentGroup) this.parentGroup.remove(L.mesh);
     }
     this.bolts = [];
   }
 
+  /**
+   * Change the current a keyed conductor carries, without rebuilding it.
+   *
+   * The geometry of a bolt is its PATH; the current only sets how thick, how
+   * fast, how wild and what colour it is. So a load ramp, which moves every
+   * branch current several times a second, needs none of the curve fitting,
+   * buffer allocation and GPU upload a rebuild costs — only these numbers.
+   *
+   * Returns false when the new current would change the strand count (the braid
+   * gains its third strand above a threshold): the caller has to rebuild then,
+   * because the strands are separate meshes.
+   */
+  public retune(key: string, currentAmps: number, speedFactor = 1): boolean {
+    const energy = boltEnergy(currentAmps, speedFactor);
+    const strands = strandsFor(energy);
+    let found = false;
+    for (const L of this.bolts) {
+      if (L.key !== key) continue;
+      found = true;
+      if (L.strands !== strands) return false;
+    }
+    if (!found) return false;
+    const colors = getFlowSpectrumColors(currentAmps);
+    for (const L of this.bolts) {
+      if (L.key !== key) continue;
+      L.radius =
+        ((LIGHTNING_RADIUS * (0.55 + energy * 0.45)) / Math.sqrt(strands)) * L.radiusScale;
+      L.amp = LIGHTNING_BASE_AMP * (0.55 + energy);
+      L.travel = (L.travel >= 0 ? 1 : -1) * (1.0 + energy * 1.8);
+      L.waveFreq = LIGHTNING_WAVE_FREQ * (0.75 + energy * 0.4) * (1 + L.strand * 0.09);
+      L.baseOpacity = Math.min(1, 0.45 + energy * 0.4);
+      L.mat.color.set(colors.core);
+    }
+    return true;
+  }
+
   public dispose(): void {
     this.clear();
+    for (const mat of this.materialPool) mat.dispose();
+    this.materialPool = [];
   }
 }

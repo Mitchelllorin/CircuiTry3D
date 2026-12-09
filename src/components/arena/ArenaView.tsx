@@ -382,15 +382,14 @@ export default function ArenaView({
 
   // ── Random six: the quick loop ────────────────────────────────────────
   // One tap: a full field (ARENA_ROSTER_MAX parts, every one a different type)
-  // under new conditions, straight into Battle, and the ramp starts by itself.
-  // When the field is down, "Next 6" on the result does it again. Pick, run,
-  // watch, repeat — with no picker, no switch and no mode change in between.
+  // under new conditions, straight into Battle. When the field is down,
+  // "Next 6" on the result does it again.
   //
-  // The run cannot start in the same tap: the new roster has to reach
-  // useArenaBattle first (it re-arms off the new agents in an effect). So the
-  // tap leaves a flag, and the effect below starts the run once the bench
-  // holds the field that was dealt.
-  const autoRunFieldSizeRef = useRef<number | null>(null);
+  // It does NOT start the run. Throwing the switch is the user's, every time
+  // (Mitchell's call, 9 Dec 2026): the field is dealt, the camera introduces
+  // each part in place (see ArenaScene's introKey), and the run starts when
+  // the switch is thrown — during the introduction or after it.
+  const [introKey, setIntroKey] = useState(0);
   const dealRandomField = useCallback(() => {
     const field = randomField(randomDeck, ARENA_ROSTER_MAX);
     if (field.length === 0) return;
@@ -400,17 +399,8 @@ export default function ArenaView({
     setSelectedAgentId(null);
     const next = randomScenario(ARENA_SCENARIOS, scenario.id);
     if (next) selectScenario(next.id);
-    autoRunFieldSizeRef.current = field.length;
+    setIntroKey((key) => key + 1);
   }, [randomDeck, scenario.id, selectScenario]);
-  useEffect(() => {
-    const size = autoRunFieldSizeRef.current;
-    if (size == null || arenaAgents.length !== size) return;
-    autoRunFieldSizeRef.current = null;
-    // Declared after useArenaBattle's re-arm effect, so in this same commit the
-    // bench has already been reset to the new field and startTest (rebuilt off
-    // the new roster) ramps exactly that field.
-    startTest();
-  }, [arenaAgents, startTest]);
 
   // ── The supply, now that the dashboard is DOM ─────────────────────────
   // These two used to live inside ArenaScene's closure, because the faders
@@ -601,8 +591,8 @@ export default function ArenaView({
             onSelectAgent={setSelectedAgentId}
             onAddComponent={handleAddComponent}
             // Random on the bench is the same one-tap loop as in Battle: six
-            // random parts, into Battle, running. A single part is still picked
-            // by hand in Parts.
+            // random parts, into Battle, ready for the switch. A single part is
+            // still picked by hand in Parts.
             onRandomPart={dealRandomField}
             onRemoveAgent={handleRemoveAgent}
             onEditAgent={setEditingAgentId}
@@ -667,6 +657,7 @@ export default function ArenaView({
           bottomInsetPx={dashHeight}
           topInsetPx={topInset}
           explode={0}
+          introKey={introKey}
           onExitTransitionComplete={handleExitComplete}
         />
         {editingAgent ? (
@@ -802,7 +793,7 @@ export default function ArenaView({
           thermal={thermal}
         />
         {/* The quick loop's second tap. When the field is down, one plain text
-            button over the console deals six new parts and runs them. Plain
+            button over the console deals six new parts, ready for the switch. Plain
             text, not a card: the result card above is hidden by the arena's
             no-panel rule, so the loop cannot live on it. */}
         {status === "complete" ? (
@@ -811,7 +802,7 @@ export default function ArenaView({
             className="arena-next6"
             style={{ insetBlockEnd: `${dashHeight + 52}px` }}
             onClick={dealRandomField}
-            aria-label="Next 6: six new random parts, new conditions, and run"
+            aria-label="Next 6: six new random parts and new conditions. Throw the switch to run them."
           >
             ⚄ Next 6
           </button>

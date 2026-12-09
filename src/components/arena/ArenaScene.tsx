@@ -113,6 +113,13 @@ type ArenaSceneProps = {
    * component", same 500ms, so the muscle memory carries across.
    */
   onLongPressAgent?: (id: string) => void;
+  /**
+   * Bumped each time a new field is dealt. Each new value runs the field
+   * introduction once: a wide look at the bench, then the camera visits every
+   * part in turn, left to right, with its name, and hands the bench back framed
+   * for the switch. Nothing runs until the user throws the switch.
+   */
+  introKey?: number;
 };
 
 /** Below this the cutaway counts as closed, and its reveal is disposed. */
@@ -1858,6 +1865,7 @@ export function ArenaScene({
   bottomInsetPx = 0,
   topInsetPx = 0,
   explode = 0,
+  introKey = 0,
   selectedAgentId = null,
   onSelectAgent,
   onLongPressAgent,
@@ -1921,6 +1929,16 @@ export function ArenaScene({
   winnerIdRef.current = winnerId;
   /** The supply faders' floating readout — a handle position needs a number. */
   const dialLabelRef = useRef<HTMLDivElement | null>(null);
+  /** The field introduction's part name — written from the frame loop. */
+  const introCaptionRef = useRef<HTMLDivElement | null>(null);
+  const introKeyRef = useRef(introKey);
+  introKeyRef.current = introKey;
+  /**
+   * The intro key the scene has already played. Outside the scene effect on
+   * purpose: dealing a field rebuilds the scene, and the rebuilt loop has to
+   * know whether this field's introduction is still owed or already shown.
+   */
+  const playedIntroKeyRef = useRef(0);
 
   /**
    * The F.U.S.E. card: what the engine says about a part that just died.
@@ -1966,6 +1984,7 @@ export function ArenaScene({
     previousStatusRef.current = status;
     if (status === "ready" || (status === "battling" && previousStatus !== "battling")) {
       reportedFailuresRef.current.clear();
+      failureSnapshotsRef.current.clear();
       setFuseCard(null);
       setFuseExpanded(false);
       return;
@@ -1974,10 +1993,42 @@ export function ArenaScene({
       if (agent.phase !== "failed") continue;
       if (reportedFailuresRef.current.has(agent.id)) continue;
       reportedFailuresRef.current.add(agent.id);
-      setFuseCard(agent);
-      setFuseExpanded(false); // each new death arrives compact
+      // Snapshotted now, SHOWN when the camera gets there — see showFuseCard.
+      failureSnapshotsRef.current.set(agent.id, agent);
     }
   }, [agents, status]);
+
+  /**
+   * Put up the card for one failure.
+   *
+   * Called from the frame loop, not on the death itself. Deaths are queued for
+   * the camera — each gets its own shot — so a card raised at the moment of
+   * failure named one part while the camera was still showing another. The
+   * loop raises it when the shot of that part starts, or at once when the
+   * camera is in the user's hands and there is no shot to wait for.
+   */
+  const failureSnapshotsRef = useRef<Map<string, ArenaBattleAgent>>(new Map());
+  const showFuseCardRef = useRef<(id: string) => void>(() => {});
+  showFuseCardRef.current = (id: string) => {
+    const agent =
+      failureSnapshotsRef.current.get(id) ??
+      agentsRef.current.find((candidate) => candidate.id === id);
+    if (!agent) return;
+    setFuseCard(agent);
+    setFuseExpanded(false); // each new death arrives compact
+  };
+  /**
+   * Take a compact card down when the camera leaves that failure, so the
+   * name on screen never outlives the shot of the part it names. An opened
+   * report is being read, and stays.
+   */
+  const fuseExpandedRef = useRef(fuseExpanded);
+  fuseExpandedRef.current = fuseExpanded;
+  const hideFuseCardRef = useRef<(id: string) => void>(() => {});
+  hideFuseCardRef.current = (id: string) => {
+    if (fuseExpandedRef.current) return;
+    setFuseCard((current) => (current && current.id === id ? null : current));
+  };
 
   // The card used to sit there until dismissed, so the last failure of a run
   // stayed parked over the scene indefinitely. It now clears itself — unless
@@ -2114,6 +2165,8 @@ export function ArenaScene({
     let blowoutTexturesRef: BlowoutTextures | null = null;
     let flowSystemRef: CurrentFlowAnimationSystem | null = null;
     let lightningRef: LightningFlowSystem | null = null;
+    /** The failure-effect warm-up's kits — see warmFailureShaders. */
+    const warmKits: { dispose: () => void }[] = [];
     let cleanupPointer: (() => void) | null = null;
     let reframe: (() => void) | null = null;
 
@@ -2156,6 +2209,11 @@ export function ArenaScene({
          * than one being swallowed by its own hole.
          */
         bodyRadius: number;
+        /**
+         * Half the part's full diagonal — the sphere the camera has to fit in
+         * frame to show the WHOLE part, not a slice of it.
+         */
+        fitRadius: number;
         // The failure flash is a real LIGHT at the failure site plus a small
         // glare core — not a uniform emissive wash over the whole body. See
         // the failed-branch comment for why that distinction is the whole
@@ -2758,6 +2816,7 @@ export function ArenaScene({
             Math.min(pickSize.x, pickSize.y, pickSize.z) * 0.5,
             0.07,
           ),
+          fitRadius: Math.max(0.5 * Math.hypot(pickSize.x, pickSize.y, pickSize.z), 0.45),
           // Resting emissive is a NEUTRAL near-black, NOT the accent — otherwise the
           // heat loop bathes the whole part in its team colour at rest (one all
           // orange, one all blue), which read as a permanent "highlighted" state.
@@ -3169,6 +3228,8 @@ export function ArenaScene({
       // here is that the streams track the load ramp and go dead when a part
       // fails. Throttled by a signature so a steady bench rebuilds nothing.
       let flowSignature = "";
+      /** Which branches are live — the only thing that changes the bolt PATHS. */
+      let flowTopology = "";
       const rebuildFlow = () => {
         const system = flowSystemRef;
         if (!system) {
@@ -3245,6 +3306,43 @@ export function ArenaScene({
           return;
         }
         flowSignature = signature;
+        system.setCurrentIntensity(
+          branchAmps.reduce((sum, amps) => sum + (Number.isFinite(amps) ? amps : 0), 0),
+        );
+
+        // ── Retune, don't rebuild ─────────────────────────────────────────
+        // The ramp moves every branch current several times a second, and this
+        // used to tear down and rebuild every bolt each time — new curves, new
+        // buffers, new materials, and with them a shader relink. That ran for
+        // the whole test and is what made the arena stutter. The PATHS only
+        // change when a branch opens or closes (a part fails, a run starts), so
+        // while the set of live branches is the same, only the currents are
+        // pushed into the bolts that already exist.
+        const liveTotal = branchAmps.reduce(
+          (sum, amps) => sum + (Number.isFinite(amps) && amps > 0 ? amps : 0),
+          0,
+        );
+        const topology =
+          branchAmps.map((amps) => (Number.isFinite(amps) && amps > 0 ? "1" : "0")).join("") +
+          `:${boardSeats.map((seat) => seat.x.toFixed(2)).join(",")}:${batteryHalf}` +
+          `:${liveTotal > 0 ? 1 : 0}`;
+        if (topology === flowTopology && lightningRef) {
+          const lightning = lightningRef;
+          let retuned = true;
+          branchAmps.forEach((amps, index) => {
+            if (!retuned || !(Number.isFinite(amps) && amps > 0)) return;
+            retuned =
+              lightning.retune(`loop-${index}`, amps) &&
+              lightning.retune(`through-${index}`, amps);
+          });
+          if (retuned && liveTotal > 0) {
+            retuned = lightning.retune("battery", liveTotal);
+          }
+          if (retuned) {
+            return;
+          }
+        }
+        flowTopology = topology;
         system.clear();
         lightningRef?.clear();
         let total = 0;
@@ -3264,7 +3362,7 @@ export function ArenaScene({
           // speedFactor 1: this branch's real current is known, so energy comes
           // from the current itself rather than a cosmetic resistance damper —
           // the same "Track A" rule the builder follows.
-          lightningRef?.addBolt(path, amps, 1, 1);
+          lightningRef?.addBolt(path, amps, 1, 1, { key: `loop-${index}` });
 
           // The same current, through the part's body. The loop bolt above
           // already passes through this span geometrically, but the component
@@ -3285,6 +3383,7 @@ export function ArenaScene({
             drawThrough: true,
             radiusScale: 0.7,
             tag: `part-${index}`,
+            key: `through-${index}`,
           });
         });
 
@@ -3305,7 +3404,7 @@ export function ArenaScene({
             total,
             1,
             1,
-            { drawThrough: true, radiusScale: 0.7 },
+            { drawThrough: true, radiusScale: 0.7, key: "battery" },
           );
         }
 
@@ -3461,30 +3560,6 @@ export function ArenaScene({
       //    away the side of the bench they chose to watch from.
       //  - it puts back what it took: the pose it pushed in FROM is restored
       //    when the run ends, so the bench is framed again for the result.
-      /** How far out from the part the close pose sits, horizontally. */
-      const CHASE_RADIUS = 6.6;
-      /** And how far above it — a low ringside angle, not the map view. */
-      const CHASE_HEIGHT = 3.2;
-      /**
-       * How close the camera goes when the subject is a FAILURE, not a part.
-       *
-       * Much closer than {@link CHASE_RADIUS}, and the reason is the whole
-       * point of the cut. A ramp push-in is about watching a component cook in
-       * context, so it stays wide enough to keep the bench legible. A failure
-       * is about what let go INSIDE the component — the split seam, the charred
-       * body, the cracked die — and at the ramp's distance that is a handful of
-       * pixels. The isolation already removes everything else; this is the
-       * other half of it, putting the failure itself at a size you can read.
-       *
-       * It said 6.0 against a 6.6 push-in, which is 9% — a claim of "much
-       * closer" the geometry never delivered, so the isolation had nothing
-       * framing it: the neighbours went dark and the corpse stayed the same
-       * size. At 4.2 the part fills about a third of the frame's height, which
-       * is the first distance at which a split seam is actually a shot.
-       */
-      const FAILURE_RADIUS = 4.2;
-      /** And a bench-side eye line on it, rather than looking down at it. */
-      const FAILURE_HEIGHT = 2.4;
       /**
        * How fast a CHANGE OF SUBJECT lands, in ms.
        *
@@ -3542,6 +3617,33 @@ export function ArenaScene({
        * full bench of six you come back around before the ramp has moved on.
        */
       const ROTATE_DWELL_MS = 3400;
+      /**
+       * The field introduction: a wide beat, then this long on each part.
+       *
+       * Long enough to see what the part is and read its name, short enough
+       * that six of them take under ten seconds — and the switch is live the
+       * whole time, so anyone who has seen enough just throws it.
+       */
+      const INTRO_ESTABLISH_MS = 900;
+      const INTRO_DWELL_MS = 1700;
+      /** How far into each part's dwell its name appears — see the intro block. */
+      const INTRO_CAPTION_DELAY_MS = 550;
+      /**
+       * The shortest a failure shot is held before the next death may take
+       * the camera.
+       *
+       * Newest-death-wins used to mean that on a bench of six, parts dying a
+       * second apart each stole the camera from the last before its casing had
+       * even opened — the camera spent the end of every run cutting between
+       * flashes and showed none of them. Deaths now queue: each one gets at
+       * least this long, which covers the pop and the flame taking hold.
+       */
+      const MIN_FAILURE_SHOT_MS = 1900;
+      /**
+       * A queued death older than this is skipped rather than shown late:
+       * by then the event is over and the shot would be of a charred body.
+       */
+      const STALE_DEATH_MS = 3200;
       const chaseLook = new THREE.Vector3();
       const chaseDesired = new THREE.Vector3();
       const chaseDir = new THREE.Vector3();
@@ -3597,6 +3699,139 @@ export function ArenaScene({
       let walkOrder: string[] = [];
       let walkCursor = 0;
       let rotateAt = 0;
+      // ── The field introduction ──────────────────────────────────────────
+      /** Parts still to be introduced, left to right. Empty when not touring. */
+      let introOrder: string[] = [];
+      let introStartedAt = 0;
+      let introCaption = "";
+      const setIntroCaption = (text: string): void => {
+        if (text === introCaption) return;
+        introCaption = text;
+        const el = introCaptionRef.current;
+        if (el) {
+          el.textContent = text;
+          el.style.opacity = text ? "1" : "0";
+        }
+      };
+      const endIntro = (): void => {
+        introOrder = [];
+        setIntroCaption("");
+      };
+      // ── The failure queue ───────────────────────────────────────────────
+      /** The death the camera is showing, or null. */
+      let failureShotId: string | null = null;
+      let failureShotAt = 0;
+      /** When the last failure shot let go — the victor shot waits for it. */
+      let failureShotEndedAt = 0;
+      /** Deaths this run that have had their shot (or were skipped as stale). */
+      const shotDeaths = new Set<string>();
+      /** Deaths this run whose F.U.S.E. card has been raised. */
+      const cardDeaths = new Set<string>();
+      /** Set on the frame a failure shot starts: that move is a cut, not a glide. */
+      let hardCut = false;
+      /** Whether the camera driver had the camera this frame — see syncFuseCards. */
+      let cameraFollowing = false;
+
+      /** Oldest death this run that is still owed a shot, or null. */
+      const nextDeathToShow = (time: number): string | null => {
+        let oldest = Infinity;
+        let id: string | null = null;
+        failedAt.forEach((failedTime, agentId) => {
+          if (failedTime < battleStartedAt || shotDeaths.has(agentId)) return;
+          if (time - failedTime > STALE_DEATH_MS) {
+            shotDeaths.add(agentId);
+            return;
+          }
+          if (failedTime < oldest) {
+            oldest = failedTime;
+            id = agentId;
+          }
+        });
+        return id;
+      };
+
+      /**
+       * The failure the camera should be on this frame, or null.
+       *
+       * Holds the current shot for at least MIN_FAILURE_SHOT_MS, then hands
+       * over to the next queued death, oldest first; with nothing queued it
+       * holds until the burn has had FAILURE_HOLD_MS.
+       */
+      const failureShot = (time: number): string | null => {
+        if (failureShotId) {
+          const held = time - failureShotAt;
+          if (held >= MIN_FAILURE_SHOT_MS) {
+            const next = nextDeathToShow(time);
+            if (next) {
+              failureShotId = next;
+              failureShotAt = time;
+              shotDeaths.add(next);
+              hardCut = true;
+              return next;
+            }
+            const sinceDeath = time - (failedAt.get(failureShotId) ?? 0);
+            if (sinceDeath >= FAILURE_HOLD_MS && held >= MIN_FAILURE_SHOT_MS) {
+              hideFuseCardRef.current(failureShotId);
+              failureShotId = null;
+              failureShotEndedAt = time;
+              return null;
+            }
+          }
+          return failureShotId;
+        }
+        const next = nextDeathToShow(time);
+        if (next) {
+          failureShotId = next;
+          failureShotAt = time;
+          shotDeaths.add(next);
+          hardCut = true;
+        }
+        return next;
+      };
+
+      /**
+       * Raise each death's card in step with the camera.
+       *
+       * While the camera is following the run, a card goes up when that part's
+       * shot starts, so the name on screen is the part on screen. With the
+       * camera in the user's hands there is no shot to wait for, and the card
+       * goes up at once. A death the camera skipped as stale gets no card: the
+       * run log and the board still have it.
+       */
+      const syncFuseCards = (time: number): void => {
+        failedAt.forEach((failedTime, agentId) => {
+          if (failedTime < battleStartedAt || cardDeaths.has(agentId)) return;
+          if (!cameraFollowing || agentId === failureShotId) {
+            cardDeaths.add(agentId);
+            showFuseCardRef.current(agentId);
+          } else if (time - failedTime > STALE_DEATH_MS + 200) {
+            cardDeaths.add(agentId);
+          }
+        });
+      };
+
+      /**
+       * How far back the camera must stand to fit a sphere of this radius in
+       * the part of the screen that is actually free.
+       *
+       * The close-ups used fixed distances tuned on a wide window. On a phone
+       * held upright the free band between the quick bar and the console is
+       * narrow AND short — the horizontal field of view is about a third of
+       * what it is on a desktop — so the same distance showed a slice of the
+       * part and the failure ran off the edges of the screen.
+       */
+      const fitDistance = (radius: number): number => {
+        const el = rootRef.current;
+        const width = el?.clientWidth || 360;
+        const height = el?.clientHeight || 640;
+        const bottom = Math.max(0, Math.min(bottomInsetRef.current, height * 0.5));
+        const top = Math.max(0, Math.min(topInsetRef.current, height * 0.35));
+        const full = height + bottom + top;
+        const tanBase = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+        const freeHeight = Math.max(height - top - bottom, height * 0.3);
+        const tanFit = (tanBase * Math.min(freeHeight, width)) / full;
+        return radius / Math.max(tanFit, 0.05);
+      };
 
       /** Every part still alive, in roster order. */
       const livingAgents = (): string[] => {
@@ -3612,32 +3847,6 @@ export function ArenaScene({
           ids.push(id);
         });
         return ids;
-      };
-
-      /**
-       * The most recent death still worth looking at, or null if none is.
-       *
-       * Only deaths from THIS run count: `failedAt` outlives the run, so
-       * without the `battleStartedAt` floor a fresh run would cut to last
-       * run's corpse. Newest wins outright — if two parts go within a second
-       * of each other the camera should be on the second one, not still
-       * admiring the first — and `withinMs` is what retires a cut once the
-       * burn has had its time.
-       */
-      const recentDeath = (time: number, withinMs: number): string | null => {
-        let newest = -Infinity;
-        let id: string | null = null;
-        failedAt.forEach((failedTime, agentId) => {
-          if (
-            failedTime > newest &&
-            failedTime >= battleStartedAt &&
-            time - failedTime < withinMs
-          ) {
-            newest = failedTime;
-            id = agentId;
-          }
-        });
-        return id;
       };
 
       /** Fisher-Yates, so every ordering is equally likely. */
@@ -3692,6 +3901,7 @@ export function ArenaScene({
         // and every early return below (the user took the camera, there is no
         // subject) means there is nothing to isolate.
         isolateId = null;
+        cameraFollowing = false;
         if (!controls) {
           return false;
         }
@@ -3711,6 +3921,17 @@ export function ArenaScene({
           chaseSelectionAt = time;
           chaseDelivered = false;
           lastCameraInteract = Number.NEGATIVE_INFINITY;
+          // Tapping a part during the introduction means "show me THIS one".
+          endIntro();
+        }
+
+        // A newly dealt field is owed its introduction.
+        if (introKeyRef.current !== playedIntroKeyRef.current) {
+          playedIntroKeyRef.current = introKeyRef.current;
+          introOrder = [...agentObjects.entries()]
+            .sort((a, b) => a[1].group.position.x - b[1].group.position.x)
+            .map(([id]) => id);
+          introStartedAt = time;
         }
 
         const userHasIt =
@@ -3721,8 +3942,10 @@ export function ArenaScene({
           // pose over a framing they chose themselves is the same rudeness as
           // moving the camera under their thumb.
           chaseHandoff = null;
+          endIntro();
           return false;
         }
+        cameraFollowing = true;
 
         // A part the user has TAPPED outranks everything: they asked to watch
         // that one, and the camera arguing with them about which component is
@@ -3749,8 +3972,14 @@ export function ArenaScene({
               chaseDir.set(0, 0, 1);
             }
             chaseDir.normalize();
-            chaseDesired.copy(chaseLook).addScaledVector(chaseDir, CHASE_RADIUS);
-            chaseDesired.y = chaseLook.y + CHASE_HEIGHT;
+            const pickDistance = Math.min(
+              Math.max(fitDistance(picked.fitRadius * 1.15 + 0.2), 4.5),
+              24,
+            );
+            chaseDesired
+              .copy(chaseLook)
+              .addScaledVector(chaseDir, pickDistance * Math.cos(0.46));
+            chaseDesired.y = chaseLook.y + pickDistance * Math.sin(0.46);
             camera.position.lerp(chaseDesired, k);
             controls.target.lerp(chaseLook, k);
             // Once you are there, the camera is YOURS again — and it owes
@@ -3784,52 +4013,52 @@ export function ArenaScene({
         let target: string | null = null;
         /** Set only when the subject is a part that just died — see isolateId. */
         let failureCut: string | null = null;
+        const runStatus = statusRef.current;
 
-        if (statusRef.current === "complete") {
-          // The victor's shot — held, then handed back. This is the one moment
-          // the bench genuinely has a subject, but it is also the moment right
-          // before you want to run again, and the switch is on the panel at
-          // the front edge. Holding the close-up indefinitely meant every
-          // re-run started with the user dragging the camera off the winner to
-          // find the control. Let the shot land, then release.
-          const winner = winnerIdRef.current;
-          if (winner) {
-            target = time - completedAt < VICTOR_HOLD_MS ? winner : null;
-            // A winner that just DIED is not a victory lap. The bench is a
-            // destructive test, so the run usually ends BECAUSE its last part
-            // went — and that blowout is the shot the run was building to. It
-            // gets the same isolation a mid-run death does; only a survivor's
-            // crown is a moment to be watched wide.
-            if (
-              target &&
-              failedAt.has(target) &&
-              time - (failedAt.get(target) ?? 0) < FAILURE_HOLD_MS
-            ) {
-              failureCut = target;
-            }
-          } else {
-            // …but a run can finish with NOTHING to crown, and then the victor
-            // shot has no subject at all. The solo bench IS that case: one
-            // part, and surviving is the only way to win, so a bench that
-            // cooked its part ends with no winner — which sent this straight
-            // into the hand-back below on the very frame the part blew. The
-            // camera pulled back THROUGH the fire, and the one shot the run is
-            // built around played out wide.
-            //
-            // So the result gets to BE the failure. The cut keeps its own
-            // clock — started at the death rather than the finish, which on
-            // this bench are the same tick but the death is the honest thing
-            // to measure — and holds what is left of FAILURE_HOLD_MS before
-            // the bench is handed back. Failing is not the lesser ending; on a
-            // bench that tests one part to destruction it is the whole point.
-            target = recentDeath(time, FAILURE_HOLD_MS);
-            failureCut = target;
-          }
-        } else if (statusRef.current === "battling") {
-          // The most recent death, while it is still worth looking at.
-          target = recentDeath(time, FAILURE_HOLD_MS);
+        if (runStatus === "battling" || runStatus === "complete") {
+          // The run owns the camera now; the introduction is over.
+          if (introOrder.length) endIntro();
+          // Deaths come first, each with its own shot — see failureShot.
+          target = failureShot(time);
           failureCut = target;
+        } else if (introOrder.length) {
+          // ── The field introduction ────────────────────────────────────────
+          // Before anything runs: the whole bench first, then each part in
+          // turn, named, so you know what you are about to put power through.
+          const elapsed = time - introStartedAt - INTRO_ESTABLISH_MS;
+          if (elapsed >= 0) {
+            const index = Math.floor(elapsed / INTRO_DWELL_MS);
+            const id = introOrder[index];
+            if (id && agentObjects.has(id)) {
+              target = id;
+              // The name goes up once the camera has had time to get there,
+              // not the instant it sets off — otherwise it names the next part
+              // over the last one for the length of the move.
+              if (elapsed - index * INTRO_DWELL_MS > INTRO_CAPTION_DELAY_MS) {
+                const agent = agentsRef.current.find((candidate) => candidate.id === id);
+                setIntroCaption(
+                  agent ? `${agent.name}  ·  ${index + 1} of ${introOrder.length}` : "",
+                );
+              }
+            } else {
+              // Toured: hand the bench back, framed, for the switch.
+              endIntro();
+            }
+          }
+        }
 
+        if (!target && runStatus === "complete") {
+          // The victor's shot — held, then handed back. It waits for the last
+          // failure shot to finish, so the survivor is not crowned over the
+          // top of the death that decided it. Held only so long: the switch is
+          // on the console, and a camera parked on the winner put the bench
+          // you run next out of frame.
+          const winner = winnerIdRef.current;
+          const from = Math.max(completedAt, failureShotEndedAt);
+          if (winner && !failedAt.has(winner) && time - from < VICTOR_HOLD_MS) {
+            target = winner;
+          }
+        } else if (!target && runStatus === "battling") {
           // Nothing has just died, so the ramp gets a subject rather than the
           // wide shot it used to play out in. Two ways in, and which one is
           // right is the user's call, made simply by whether they tapped a
@@ -3844,7 +4073,7 @@ export function ArenaScene({
           // Both wait out the establishing beat: the throw is a bench-wide
           // event, and a close-up before you have seen the whole board has
           // nothing to be close to.
-          if (!target && time - battleStartedAt > ESTABLISH_MS) {
+          if (time - battleStartedAt > ESTABLISH_MS) {
             target = selection && agentObjects.has(selection)
               ? selection
               : walkTarget(time);
@@ -3894,22 +4123,140 @@ export function ArenaScene({
           chaseDir.set(0, 0, 1);
         }
         chaseDir.normalize();
-        // Tightening the shot is part of the cut, not a separate deal: the
-        // radius is chosen from what the camera is looking at.
-        const closeUp = isolateId ? FAILURE_RADIUS : CHASE_RADIUS;
-        const lift = isolateId ? FAILURE_HEIGHT : CHASE_HEIGHT;
-        chaseDesired.copy(chaseLook).addScaledVector(chaseDir, closeUp);
-        chaseDesired.y = chaseLook.y + lift;
+        // ── Fit the shot to the screen ────────────────────────────────────
+        // The distance comes from the part's size and the free band of THIS
+        // screen (see fitDistance), so the whole part is in frame on a phone
+        // held upright as well as on a wide window. A failure gets more room
+        // around it, and the aim is lifted, because what it throws — flame,
+        // smoke, debris — goes up and out, and that is the shot.
+        const failing = isolateId !== null;
+        if (failing) {
+          chaseLook.y += 0.35;
+        }
+        const fitR = entry.fitRadius * (failing ? 1.35 : 1.15) + (failing ? 0.45 : 0.2);
+        const distance = Math.min(Math.max(fitDistance(fitR), 4.5), 24);
+        const elevation = failing ? 0.5 : 0.46;
+        chaseDesired
+          .copy(chaseLook)
+          .addScaledVector(chaseDir, distance * Math.cos(elevation));
+        chaseDesired.y = chaseLook.y + distance * Math.sin(elevation);
 
-        // A different part, or a shot that just became a close-up, is a cut and
-        // lands as one. Staying on the same part keeps the gentle glide, which
-        // is what lets a failure hold breathe without the frame creeping.
+        // A failure shot starts with a hard cut: the part lets go in a fraction
+        // of a second, and any travel at all means arriving after the pop.
+        // A different part otherwise is a fast cut, and staying on the same
+        // part keeps the gentle glide, which is what lets a failure hold
+        // breathe without the frame creeping.
         const changedSubject = target !== chaseSubject;
         chaseSubject = target;
-        const moveK = changedSubject || isolateId ? kCut : k;
+        if (hardCut) {
+          hardCut = false;
+          camera.position.copy(chaseDesired);
+          controls.target.copy(chaseLook);
+          return true;
+        }
+        const moveK = changedSubject ? kCut : k;
         camera.position.lerp(chaseDesired, moveK);
         controls.target.lerp(chaseLook, moveK);
         return true;
+      };
+
+      // ── Failure effects, compiled before they are needed ─────────────────
+      // A part's blowout and its modelled interior are built at the instant it
+      // fails, and their materials were new to the renderer — so the first
+      // death of each kind stalled the frame while the GPU compiled shaders,
+      // which is exactly the frame that has to be smooth. Once the bench is up,
+      // one of each part's effects is built off to the side, posed mid-failure
+      // so every piece is showing, compiled, and then hidden. It is KEPT, not
+      // disposed: three.js frees a program when its last material goes, and
+      // keeping these alive is what keeps the real failure's programs warm.
+      /**
+       * Take a part out of the picture for the failure cut, or put it back.
+       *
+       * Moves every mesh, sprite and line under it onto a layer the camera
+       * does not render, and leaves its lights on the default layer — see the
+       * isolation note in the part loop. Re-applied on every frame it is out,
+       * so anything a part grows while hidden (its own blowout, if it dies
+       * mid-shot) goes out with it.
+       */
+      const ISOLATED_LAYER = 31;
+      const isolatedOut = new WeakMap<object, boolean>();
+      const setIsolatedOut = (
+        entry: { group: import("three").Group },
+        out: boolean,
+      ): void => {
+        if (!out && !isolatedOut.get(entry.group)) return;
+        isolatedOut.set(entry.group, out);
+        entry.group.traverse((object) => {
+          if ((object as { isLight?: boolean }).isLight) return;
+          if (out) {
+            object.layers.set(ISOLATED_LAYER);
+          } else {
+            object.layers.set(0);
+          }
+        });
+      };
+
+      let warmFrames = 0;
+      const warmFailureShaders = (): void => {
+        if (!renderer) return;
+        const holder = new THREE.Group();
+        // Far below the floor: drawn by nothing, compiled all the same.
+        holder.position.set(0, -60, 0);
+        scene.add(holder);
+        const seen = new Set<string>();
+        agentsRef.current.forEach((agent) => {
+          const entry = agentObjects.get(agent.id);
+          const key = `${agent.family}|${agent.failureVisual ?? ""}`;
+          if (!entry || seen.has(key)) return;
+          seen.add(key);
+          try {
+            const body = entry.core ? entry.core.clone() : null;
+            if (body) {
+              // No lights in the warm copy: a light here would change the
+              // scene's light count, which is the very recompile this avoids.
+              const lights: import("three").Object3D[] = [];
+              body.traverse((object) => {
+                if ((object as { isLight?: boolean }).isLight) lights.push(object);
+              });
+              lights.forEach((light) => light.parent?.remove(light));
+              holder.add(body);
+              holder.updateMatrixWorld(true);
+            }
+            const internals = body ? createInternalsReveal(THREE, agent.family, body) : null;
+            const kit = createBlowoutKit(THREE, blowoutFor(agent.family, agent.failureVisual), {
+              internals,
+              railY: CIRCUIT_RAIL_Y,
+              bodyColor: entry.materialColors[0] ?? entry.baseColor,
+              popMs: failSignatureFor(agent.family, agent.failureVisual).popMs,
+              textures: blowoutTextures,
+              light: null,
+              bodyRadius: entry.bodyRadius,
+              bodyQuaternion: null,
+            });
+            holder.add(kit.object);
+            (body ?? holder).add(kit.bodyObject);
+            // Mid-failure, so the flame, shards and wound are all visible.
+            kit.update(16, 450);
+            warmKits.push(kit);
+          } catch {
+            // A warm-up that cannot build a kit costs one hitch later; it must
+            // never cost the bench.
+          }
+        });
+        // Some pieces only switch on partway through a failure (the scorch mark
+        // once the part has popped, say), and the compiler skips anything
+        // hidden. These kits are never drawn, so everything in them is shown.
+        holder.traverse((object) => {
+          object.visible = true;
+        });
+        const compiled = renderer.compileAsync
+          ? renderer.compileAsync(holder, camera, scene)
+          : Promise.resolve(renderer.compile(holder, camera, scene));
+        void compiled
+          .catch(() => undefined)
+          .then(() => {
+            holder.visible = false;
+          });
       };
 
       const animate = (time: number) => {
@@ -3949,6 +4296,12 @@ export function ArenaScene({
             appliedPixelRatio = Math.min(basePixelRatio, appliedPixelRatio + 0.25);
             renderer.setPixelRatio(appliedPixelRatio);
           }
+        }
+
+        // A dozen frames in, once the bench has drawn and settled.
+        warmFrames += 1;
+        if (warmFrames === 12) {
+          warmFailureShaders();
         }
 
         const phase = phaseRef.current;
@@ -4074,6 +4427,8 @@ export function ArenaScene({
         // that gap at up to 37px under a moving camera, changing every frame.
         camera.updateMatrixWorld();
 
+        syncFuseCards(time);
+
         if (statusRef.current !== lastStatus) {
           lastStatus = statusRef.current;
           if (statusRef.current === "complete") {
@@ -4081,6 +4436,11 @@ export function ArenaScene({
           }
           if (statusRef.current === "battling") {
             battleStartedAt = time;
+            failureShotId = null;
+            failureShotEndedAt = 0;
+            shotDeaths.clear();
+            cardDeaths.clear();
+            hardCut = false;
             // A fresh shuffle per run — that is what stops a re-run of the
             // same bench from being the same film. Cleared rather than
             // reshuffled here so the order is drawn when the walk actually
@@ -4597,9 +4957,16 @@ export function ArenaScene({
           const { group, core, materials, materialColors, materialFinish, baseColor } =
             objectEntry;
           // Hidden while another part is being isolated by the failure cut.
-          // Written every frame rather than on change, exactly as the plates
-          // are: there is one writer, so there is nothing to fall out of sync.
-          group.visible = !isolateId || isolateId === agent.id;
+          //
+          // By LAYER, and only the meshes — never by hiding the group. The
+          // group carries the part's lights (its failure flash, an LED's or a
+          // lamp's own glow), and three.js recompiles every material in the
+          // scene whenever the number of lights it can see changes. Hiding the
+          // groups made each failure shot change that number on the way in
+          // and again on the way out, so every death stalled the frame while
+          // the whole bench recompiled. Lights stay where they are; the other
+          // parts simply stop being drawn.
+          setIsolatedOut(objectEntry, Boolean(isolateId) && isolateId !== agent.id);
           // Only the component body (core) ever moves under stress — the dais,
           // ring and the metrics nameplate stay rock-steady at the seat.
           const shaker = core ?? group;
@@ -5280,6 +5647,7 @@ export function ArenaScene({
       blowoutTexturesRef?.dispose();
       flowSystemRef?.dispose();
       lightningRef?.dispose();
+      warmKits.forEach((kit) => kit.dispose());
       agentObjects.forEach((entry) => {
         entry.smoke?.dispose();
         entry.blowout?.dispose();
@@ -5318,6 +5686,18 @@ export function ArenaScene({
           and darkness everywhere else. Kept inside the scene so it cannot
           touch the perimeter UI, which is deliberately staged over it. */}
       <div ref={isolateOverlayRef} className="arena-scene__isolate" aria-hidden />
+      {/* The field introduction's caption: the name of the part the camera is
+          showing, as plain text with a dark halo — no plate. Sits at the top of
+          the free band, under the quick bar, clear of the part in the middle
+          of the shot and of the load line and console at the foot. Polite
+          live region, so a screen reader names each part as it is shown. */}
+      <div
+        ref={introCaptionRef}
+        className="arena-intro-caption"
+        style={{ top: `${topInsetPx + 10}px` }}
+        role="status"
+        aria-live="polite"
+      />
       {/*
         F.U.S.E.™ corner watermark — the same mark as the main workspace's
         bottom-left (legacy.html #fuse-watermark), same copy, same styling.
@@ -5410,7 +5790,9 @@ export function ArenaScene({
            burying the thing that just died. */
         <button
           type="button"
-          className="arena-fuse-card arena-fuse-card--compact"
+          className={`arena-fuse-card arena-fuse-card--compact${
+            workspaceMode && status === "complete" ? " arena-fuse-card--above-next" : ""
+          }`}
           onClick={() => setFuseExpanded(true)}
           aria-label={`${fuseCard.name} failed — open failure report`}
         >
@@ -5428,7 +5810,13 @@ export function ArenaScene({
         </button>
       ) : null}
       {fuseCard && fuseExpanded ? (
-        <div className="arena-fuse-card" role="status" aria-live="polite">
+        <div
+          className={`arena-fuse-card${
+            workspaceMode && status === "complete" ? " arena-fuse-card--above-next" : ""
+          }`}
+          role="status"
+          aria-live="polite"
+        >
           <div className="arena-fuse-card__head">
             <span className="arena-fuse-card__mark">⚡ F.U.S.E.™</span>
             <button
