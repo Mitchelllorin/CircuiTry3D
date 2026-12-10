@@ -32,7 +32,7 @@ jobs:
             // Scheduled runs always delete; manual runs default to dry-run for safety
             const isScheduled = context.eventName === 'schedule';
             const dryRun = isScheduled ? false : context.payload.inputs?.dry_run !== 'false';
-            const protectedBranches = new Set(['main', 'master', 'develop']);
+            const protectedBranches = new Set(['main', 'master', 'develop', 'arena-data']);
 
             core.info(`Trigger: ${isScheduled ? 'scheduled' : 'manual'}`);
             core.info(`Mode: ${dryRun ? 'DRY RUN (no branches will be deleted)' : 'LIVE (branches will be deleted)'}`);

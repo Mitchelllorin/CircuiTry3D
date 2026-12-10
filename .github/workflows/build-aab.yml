@@ -110,6 +110,18 @@ jobs:
       - name: Run tests
         run: npm test
 
+      # The Leaderboard's standings: the latest night's from the arena-data
+      # branch (arena-standings.yml), so each release ships current numbers.
+      # Keeps the copy in the repo if that branch is not there yet.
+      - name: Latest arena standings
+        run: |
+          if git fetch --depth=1 origin arena-data 2>/dev/null; then
+            git show FETCH_HEAD:arena-standings.json > public/arena-standings.json
+            echo "packed the latest arena standings"
+          else
+            echo "arena-data not published yet; keeping the copy in the repo"
+          fi
+
       - name: Build web app
         run: npm run build -- --mode capacitor
         env:

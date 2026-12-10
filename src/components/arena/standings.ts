@@ -148,6 +148,11 @@ export function labelFor(agent: Pick<ArenaBattleAgent, "name" | "manufacturer" |
   return `${maker} ${part}`;
 }
 
+/** What makes two results the same part: who made it, which part, what kind. */
+export function partKey(agent: Pick<ArenaBattleAgent, "name" | "manufacturer" | "partNumber" | "family">): string {
+  return `${labelFor(agent)}|${agent.family}`;
+}
+
 /** Run one part to failure under one set of conditions. */
 export function runToFailure(agent: ArenaBattleAgent, scenario: ArenaScenario): StandingRun {
   let state = { ...createInitialBattleState([agent], scenario), status: "battling" as const } as ReturnType<
@@ -161,7 +166,7 @@ export function runToFailure(agent: ArenaBattleAgent, scenario: ArenaScenario): 
   const load = failed ? (done.failedAtLoad ?? state.stressFactor) : Math.max(done.survivedLoad, 1);
   const seconds = (failed ? (done.failedAtMs ?? state.elapsedMs) : state.elapsedMs) / 1000;
   return {
-    key: `${labelFor(done)}|${done.family}`,
+    key: partKey(done),
     label: labelFor(done),
     family: done.family,
     scenarioId: scenario.id,

@@ -4738,3 +4738,9 @@
   font-size: 0.75rem;
   color: rgba(226, 232, 240, 0.86);
 }
+.arena-champs__winner--big {
+  font-size: 1.125rem;
+}
+.arena-champs__winner--big .arena-champs__value {
+  color: #fde68a;
+}

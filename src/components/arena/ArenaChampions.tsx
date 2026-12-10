@@ -10,6 +10,8 @@ import {
   type Ranked,
   type Standings,
 } from "./standings";
+import { battleBoards, MIN_BATTLES_FOR_RATE, topFailure } from "./standingsData";
+import { useStandingsData } from "./useStandingsData";
 
 /**
  * The champions board. Who is the toughest part in the arena, who is the
@@ -34,6 +36,21 @@ function standingsFor(deck: readonly ComponentAction[]): Standings {
 }
 
 const MEDALS = ["🥇", "🥈", "🥉", "4.", "5."];
+
+const pct = (v: number) => `${Math.round(v * 100)}%`;
+
+function fmtDate(iso: string): string {
+  try {
+    return new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short" }).format(new Date(iso));
+  } catch {
+    return iso.slice(0, 10);
+  }
+}
+
+/** A battle record in the Podium's shape. */
+function asRanked(r: { key: string; part: { label: string; family: string }; value: number }): Ranked {
+  return { part: { key: r.key, label: r.part.label, family: r.part.family } as Ranked["part"], value: r.value };
+}
 
 function Podium({ ranked, format }: { ranked: Ranked[]; format: (v: number) => string }) {
   const [first, ...rest] = ranked;
@@ -98,6 +115,13 @@ export function ArenaChampions({
     return () => window.clearTimeout(id);
   }, [deck, standings]);
   const mine = useMemo(() => yourRecord(runs), [runs]);
+  const data = useStandingsData();
+  const battles = useMemo(() => (data ? battleBoards(data) : null), [data]);
+
+  const conditionChampion = (scenarioId: string) => {
+    const found = battles?.conditionChampions.find((c) => c.scenarioId === scenarioId);
+    return found && found.part ? found : null;
+  };
 
   if (!standings) {
     return <p className="arena-champs__note">Running every part to failure…</p>;
@@ -106,12 +130,48 @@ export function ArenaChampions({
   return (
     <div className="arena-champs">
       <p className="arena-champs__note">
-        {standings.partCount} parts, each run to failure under all {ARENA_SCENARIOS.length} conditions:{" "}
-        {standings.runCount} runs on the same F.U.S.E. engine as your bench.
+        {data
+          ? `${data.totals.runs.toLocaleString()} arena runs · ${standings.partCount} parts · updated ${fmtDate(data.generatedAt)}`
+          : `${standings.partCount} parts, each run to failure under all ${ARENA_SCENARIOS.length} conditions`}
       </p>
 
+      {battles && battles.winRate.length > 0 ? (
+        <section className="arena-champs__block arena-champs__block--headline">
+          <h3 className="arena-champs__title">🏆 Arena champion</h3>
+          <p className="arena-champs__measure">
+            wins as a share of the battles it was in (at least {MIN_BATTLES_FOR_RATE} battles)
+          </p>
+          <p className="arena-champs__winner arena-champs__winner--big">
+            <span className="arena-champs__medal" aria-hidden>🥇</span>
+            <span className="arena-champs__name">{battles.winRate[0].part.label}</span>
+            <b className="arena-champs__value">{pct(battles.winRate[0].value)}</b>
+          </p>
+          <p className="arena-champs__line">
+            {battles.winRate[0].part.wins.toLocaleString()} wins in {battles.winRate[0].part.battles.toLocaleString()} battles
+          </p>
+          <ol className="arena-champs__rest" start={2}>
+            {battles.winRate.slice(1).map((r, i) => (
+              <li key={r.key}>
+                <span aria-hidden>{MEDALS[i + 1]}</span> {r.part.label} <b>{pct(r.value)}</b>{" "}
+                <em>
+                  {r.part.wins.toLocaleString()} of {r.part.battles.toLocaleString()}
+                </em>
+              </li>
+            ))}
+          </ol>
+        </section>
+      ) : null}
+
+      {battles && battles.mostWins.length > 0 ? (
+        <section className="arena-champs__block">
+          <h3 className="arena-champs__title">Most battle wins</h3>
+          <p className="arena-champs__measure">last part standing, counted</p>
+          <Podium ranked={battles.mostWins.map((r) => asRanked(r))} format={(v) => `${v.toLocaleString()} wins`} />
+        </section>
+      ) : null}
+
       <section className="arena-champs__block">
-        <h3 className="arena-champs__title">🏆 Toughest in the arena</h3>
+        <h3 className="arena-champs__title">Toughest in the arena</h3>
         <p className="arena-champs__measure">most energy it took before it failed, averaged over every condition</p>
         <Podium ranked={standings.overall} format={fmtJoules} />
       </section>
@@ -137,6 +197,21 @@ export function ArenaChampions({
         </ol>
       </section>
 
+      {battles && battles.firstOut.length > 0 ? (
+        <section className="arena-champs__block">
+          <h3 className="arena-champs__title">First out</h3>
+          <p className="arena-champs__measure">most often the first part in its battle to fail</p>
+          <ol className="arena-champs__rest arena-champs__rest--worst">
+            {battles.firstOut.map((r) => (
+              <li key={r.key}>
+                {r.part.label} <b>{pct(r.value)}</b>
+                <em> of {r.part.battles.toLocaleString()} battles{topFailure(r.part) ? `, ${topFailure(r.part)!.toLowerCase()}` : ""}</em>
+              </li>
+            ))}
+          </ol>
+        </section>
+      ) : null}
+
       <section className="arena-champs__block">
         <h3 className="arena-champs__title">By conditions</h3>
         <ul className="arena-champs__list">
@@ -146,9 +221,17 @@ export function ArenaChampions({
                 {c.scenario.icon} {c.scenario.name}
                 <em> parts last {c.avgSeconds.toFixed(1)} s on average</em>
               </span>
-              <span>
-                Champion <b>{c.champion.label}</b> {c.champion.heldTo.toFixed(2)}×
-              </span>
+              {conditionChampion(c.scenario.id) ? (
+                <span>
+                  Champion <b>{conditionChampion(c.scenario.id)!.part!.label}</b>{" "}
+                  {conditionChampion(c.scenario.id)!.wins.toLocaleString()} wins in{" "}
+                  {conditionChampion(c.scenario.id)!.battles.toLocaleString()} battles
+                </span>
+              ) : (
+                <span>
+                  Champion <b>{c.champion.label}</b> {c.champion.heldTo.toFixed(2)}×
+                </span>
+              )}
               <span>
                 First out <b>{c.firstOut.label}</b> {c.firstOut.seconds.toFixed(1)} s
               </span>

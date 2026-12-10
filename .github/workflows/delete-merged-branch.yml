@@ -21,7 +21,7 @@ jobs:
             const branch = context.payload.pull_request.head.ref;
 
             // Never delete the default/protected branches
-            const protectedBranches = ['main', 'master', 'develop'];
+            const protectedBranches = ['main', 'master', 'develop', 'arena-data'];
             if (protectedBranches.includes(branch)) {
               core.notice(`Skipping deletion of protected branch: ${branch}`);
               return;
