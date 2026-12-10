@@ -8,6 +8,7 @@ import { pickOther, randomScenario } from "./arenaRandom";
 import { ARENA_SCENARIOS } from "./scenarios";
 import { thermalReportFor } from "./thermalModel";
 import type { ComponentAction } from "../builder/types";
+import { useArenaHaptics } from "./arenaHaptics";
 import type { BenchStressor } from "./useBenchSession";
 import {
   formatAxisValue,
@@ -176,6 +177,9 @@ export default function ArenaBenchView({
     () => thermalReportFor(agent, scenario, powerFactor),
     [agent, scenario, powerFactor],
   );
+
+  // Vibrate with the bench: a knock when the part fails, then win or lose.
+  useArenaHaptics(agents, status);
 
   // File this run once, on the transition INTO "complete" — same guard as
   // battle mode, and for the same reason: watching the value rather than the

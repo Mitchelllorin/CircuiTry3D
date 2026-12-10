@@ -49,6 +49,7 @@ import type {
   ArenaViewTransitionPhase,
 } from "./types";
 import { useArenaBattle } from "./useArenaBattle";
+import { useArenaHaptics } from "./arenaHaptics";
 import ArenaBenchView from "./ArenaBenchView";
 
 const ENTER_TRANSITION_MS = 1800;
@@ -456,6 +457,9 @@ export default function ArenaView({
     return () => shell?.classList.remove("is-arena");
   }, []);
 
+  // Vibrate with the bench: a knock per failure, then win or lose.
+  useArenaHaptics(agents, status);
+
   // File the run once, on the transition INTO "complete". Watching the value
   // rather than the transition would re-file the same result on every
   // subsequent render of a finished bench.
@@ -610,6 +614,7 @@ export default function ArenaView({
               onClearRuns={handleClearRuns}
               onClearFamilyLog={handleClearFamilyLog}
               onImportFamilyText={handleImportFamilyText}
+              deck={randomDeck}
             />}
             onRunComplete={handleRunComplete}
           />
@@ -755,6 +760,7 @@ export default function ArenaView({
               onClearRuns={handleClearRuns}
               onClearFamilyLog={handleClearFamilyLog}
               onImportFamilyText={handleImportFamilyText}
+              deck={randomDeck}
             />
               <ArenaTestLog log={log} winnerName={winnerName} heading="Test Log" />
             </>

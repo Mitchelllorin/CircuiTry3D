@@ -287,8 +287,8 @@ export function ArenaQuickBar({
           onClick={() => setSheet(sheet === "board" ? null : "board")}
           aria-expanded={openSheet === "board"}
         >
-          <span className="arena-quickbar__label">Results</span>
-          <span className="arena-quickbar__value">Board</span>
+          <span className="arena-quickbar__label">Leaderboard</span>
+          <span className="arena-quickbar__value">🏆 Champions</span>
         </button>
         {rampSpeed !== undefined && onRampSpeedChange ? (
           <div className="arena-quickbar__speed" role="group" aria-label="Ramp speed">
@@ -402,7 +402,7 @@ export function ArenaQuickBar({
       ) : null}
 
       {openSheet === "board" ? (
-        <div className="arena-quickbar__sheet">{board}</div>
+        <div className="arena-quickbar__sheet arena-quickbar__sheet--board">{board}</div>
       ) : null}
     </div>
   );

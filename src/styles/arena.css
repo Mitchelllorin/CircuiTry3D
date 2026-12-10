@@ -4620,3 +4620,121 @@
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
+
+
+/* ── Leaderboard: the champions ──────────────────────────────────────────
+   The board sheet gets the room down to the console: a leaderboard is
+   something you read, not a chip row. Text only inside the sheet. */
+.arena-quickbar__sheet.arena-quickbar__sheet--board {
+  max-block-size: calc(100dvh - var(--arena-dash-height, 150px) - 200px);
+}
+.arena-champs {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-block-end: 6px;
+}
+.arena-champs__note {
+  margin: 0;
+  font-size: 0.75rem;
+  color: rgba(203, 213, 225, 0.8);
+}
+.arena-champs__block {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.arena-champs__title {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: #fde68a;
+}
+.arena-champs__measure {
+  margin: 0 0 2px;
+  font-size: 0.6875rem;
+  color: rgba(203, 213, 225, 0.72);
+}
+.arena-champs__winner {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: #f8fafc;
+}
+.arena-champs__name {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+.arena-champs__value {
+  flex: 0 0 auto;
+  color: #7dd3fc;
+  font-variant-numeric: tabular-nums;
+}
+.arena-champs__rest {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.75rem;
+  color: rgba(226, 232, 240, 0.86);
+}
+.arena-champs__rest li {
+  padding-block: 1px;
+}
+.arena-champs__rest b,
+.arena-champs__list b,
+.arena-champs__line b {
+  color: #f8fafc;
+  font-weight: 700;
+}
+.arena-champs__rest--worst b {
+  color: #fca5a5;
+}
+.arena-champs__rest em,
+.arena-champs__list em {
+  font-style: normal;
+  color: rgba(203, 213, 225, 0.65);
+}
+.arena-champs__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 0.75rem;
+  color: rgba(226, 232, 240, 0.86);
+}
+.arena-champs__list li {
+  display: flex;
+  flex-direction: column;
+}
+.arena-champs__row-head {
+  font-weight: 700;
+  color: #e2e8f0;
+}
+.arena-champs__causes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.75rem;
+  color: rgba(226, 232, 240, 0.86);
+}
+.arena-champs__causes li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.arena-champs__causes b {
+  color: #7dd3fc;
+  font-variant-numeric: tabular-nums;
+}
+.arena-champs__line {
+  margin: 0;
+  font-size: 0.75rem;
+  color: rgba(226, 232, 240, 0.86);
+}

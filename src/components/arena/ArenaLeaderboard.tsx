@@ -7,6 +7,8 @@ import {
 } from "./leaderboardModel";
 import type { ArenaRunRecord } from "./runHistory";
 import { FuseHistoryPanel } from "./FuseHistoryPanel";
+import { ArenaChampions } from "./ArenaChampions";
+import type { ComponentAction } from "../builder/types";
 import type { FamilyImportResult } from "./fuseHistory";
 import type { FuseRecord } from "../../lib/fuseRecord";
 
@@ -19,6 +21,8 @@ type ArenaLeaderboardProps = {
   familyLog?: FuseRecord[];
   onClearFamilyLog?: () => void;
   onImportFamilyText?: (text: string) => FamilyImportResult;
+  /** The arena deck. With it, the board opens on the Champions standings. */
+  deck?: readonly ComponentAction[];
 };
 
 function fmtWatts(value: number): string {
@@ -70,8 +74,9 @@ export function ArenaLeaderboard({
   familyLog = [],
   onClearFamilyLog,
   onImportFamilyText,
+  deck,
 }: ArenaLeaderboardProps) {
-  const [tab, setTab] = useState<"board" | "runs" | "history">("board");
+  const [tab, setTab] = useState<"champions" | "board" | "runs" | "history">(deck ? "champions" : "board");
   const [openRunId, setOpenRunId] = useState<string | null>(null);
   const panelId = useId();
 
@@ -85,7 +90,9 @@ export function ArenaLeaderboard({
   };
 
   const clearButton =
-    tab === "board"
+    tab === "champions"
+      ? null
+      : tab === "board"
       ? entries.length > 0
         ? {
             label: "Clear board",
@@ -114,6 +121,19 @@ export function ArenaLeaderboard({
     <section className="arena-board">
       <header className="arena-board__head">
         <div className="arena-board__tabs" role="tablist" aria-label="Arena results">
+          {deck ? (
+            <button
+              type="button"
+              role="tab"
+              id={`${panelId}-champions-tab`}
+              aria-selected={tab === "champions"}
+              aria-controls={`${panelId}-champions`}
+              className="arena-board__tab"
+              onClick={() => setTab("champions")}
+            >
+              Champions
+            </button>
+          ) : null}
           <button
             type="button"
             role="tab"
@@ -123,7 +143,7 @@ export function ArenaLeaderboard({
             className="arena-board__tab"
             onClick={() => setTab("board")}
           >
-            Leaderboard
+            Parts
           </button>
           <button
             type="button"
@@ -159,6 +179,16 @@ export function ArenaLeaderboard({
         ) : null}
       </header>
 
+      {tab === "champions" && deck ? (
+        <div
+          role="tabpanel"
+          id={`${panelId}-champions`}
+          aria-labelledby={`${panelId}-champions-tab`}
+          className="arena-board__panel"
+        >
+          <ArenaChampions deck={deck} runs={runs} />
+        </div>
+      ) : null}
       {tab === "board" ? (
         <div
           role="tabpanel"
