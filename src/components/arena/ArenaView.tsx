@@ -378,6 +378,8 @@ export default function ArenaView({
     resetTest,
     selectScenario,
     setLoad,
+    rampSpeed,
+    setRampSpeed,
   } = useArenaBattle({ initialAgents: arenaAgents });
 
   // ── Random six: the quick loop ────────────────────────────────────────
@@ -731,6 +733,8 @@ export default function ArenaView({
           status={status}
           readouts={showReadouts}
           onToggleReadouts={toggleReadouts}
+          rampSpeed={rampSpeed}
+          onRampSpeedChange={setRampSpeed}
           // Read before a run, where the part is chosen — see ArenaBenchView.
           partsFooter={
             <ArenaFuseForecast

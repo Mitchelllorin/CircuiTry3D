@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { RAMP_SPEEDS, rampSpeedLabel, stepRampSpeed, type RampSpeed } from "./rampSpeed";
 import { ArenaScenarioSelect } from "./ArenaInstrumentation";
 import { ArenaRosterPicker } from "./ArenaRosterPicker";
 import type { ArenaScenario } from "./scenarios";
@@ -67,6 +68,13 @@ type ArenaQuickBarProps = {
    */
   readouts: boolean;
   onToggleReadouts: () => void;
+  /**
+   * Bench clock speed, slower or faster. Works mid-run: it changes how fast
+   * the bench clock runs, not the physics, so a part fails at the same load
+   * and temperature at every speed.
+   */
+  rampSpeed?: RampSpeed;
+  onRampSpeedChange?: (speed: RampSpeed) => void;
 };
 
 /**
@@ -124,6 +132,8 @@ export function ArenaQuickBar({
   extra,
   readouts,
   onToggleReadouts,
+  rampSpeed,
+  onRampSpeedChange,
 }: ArenaQuickBarProps) {
   const [sheet, setSheet] = useState<"parts" | "scenario" | "board" | null>(null);
 
@@ -280,6 +290,34 @@ export function ArenaQuickBar({
           <span className="arena-quickbar__label">Results</span>
           <span className="arena-quickbar__value">Board</span>
         </button>
+        {rampSpeed !== undefined && onRampSpeedChange ? (
+          <div className="arena-quickbar__speed" role="group" aria-label="Ramp speed">
+            <span className="arena-quickbar__label">Speed</span>
+            <span className="arena-quickbar__speed-row">
+              <button
+                type="button"
+                className="arena-quickbar__speed-btn"
+                aria-label="Slower"
+                disabled={rampSpeed === RAMP_SPEEDS[0]}
+                onClick={() => onRampSpeedChange(stepRampSpeed(rampSpeed, -1))}
+              >
+                −
+              </button>
+              <span className="arena-quickbar__value arena-quickbar__speed-value" aria-live="polite">
+                {rampSpeedLabel(rampSpeed)}
+              </span>
+              <button
+                type="button"
+                className="arena-quickbar__speed-btn"
+                aria-label="Faster"
+                disabled={rampSpeed === RAMP_SPEEDS[RAMP_SPEEDS.length - 1]}
+                onClick={() => onRampSpeedChange(stepRampSpeed(rampSpeed, 1))}
+              >
+                +
+              </button>
+            </span>
+          </div>
+        ) : null}
         {/* The ON/OFF has to be visible in the label itself. "Hidden" named a
             state and "Readouts" named the thing, and between them the control
             read as a heading for a panel rather than as a switch — the plates

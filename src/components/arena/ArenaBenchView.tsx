@@ -116,6 +116,8 @@ export default function ArenaBenchView({
     resetTest,
     selectScenario,
     setLoad,
+    rampSpeed,
+    setRampSpeed,
   } = useBenchSession({ component, stressor });
 
   // Random on the bench: a new part (from the arena), new conditions and a new
@@ -325,6 +327,8 @@ export default function ArenaBenchView({
         status={status}
         readouts={readouts}
         onToggleReadouts={onToggleReadouts}
+        rampSpeed={rampSpeed}
+        onRampSpeedChange={setRampSpeed}
         // Same reading as battle mode, against this bench's own scenario —
         // which on a bench is also how you choose WHICH part is worth testing
         // before you spend a run on it.

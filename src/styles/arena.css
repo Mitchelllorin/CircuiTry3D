@@ -4578,3 +4578,45 @@
     transition: none;
   }
 }
+
+
+/* ── Speed: − 1× + ───────────────────────────────────────────────────────
+   How fast the bench clock runs. Label over value like its neighbours, no box;
+   the − and + are plain glyphs with a 48px touch area. */
+.arena-quickbar__speed {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: auto;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95), 0 0 6px rgba(0, 0, 0, 0.8);
+}
+.arena-quickbar__speed-row {
+  display: flex;
+  align-items: center;
+  margin-block: -12px -10px;
+}
+.arena-quickbar .arena-quickbar__speed-btn {
+  min-height: 48px;
+  min-width: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1;
+  color: rgba(226, 232, 240, 0.94);
+  text-shadow: inherit;
+  cursor: pointer;
+}
+.arena-quickbar .arena-quickbar__speed-btn:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+.arena-quickbar__speed-value {
+  min-width: 30px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}

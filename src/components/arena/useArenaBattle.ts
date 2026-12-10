@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ArenaScenario } from "./scenarios";
+import { useBenchTicker, useRampSpeed } from "./rampSpeed";
 import { DEFAULT_SCENARIO, getScenario } from "./scenarios";
 import {
   TICK_MS,
@@ -353,13 +354,9 @@ export function useArenaBattle({ initialAgents }: UseArenaBattleOptions) {
   }, [stableAgents]);
 
   // The bench loop runs only while a test is in progress.
-  useEffect(() => {
-    if (state.status !== "battling") {
-      return;
-    }
-    const timerId = window.setInterval(() => setState(step), TICK_MS);
-    return () => window.clearInterval(timerId);
-  }, [state.status]);
+  // The run loop, at the chosen bench speed (same physics at every speed).
+  const [rampSpeed, setRampSpeed] = useRampSpeed();
+  useBenchTicker(state.status === "battling", rampSpeed, setState, step);
 
   const startTest = useCallback(() => {
     setState((previous) => {
@@ -493,5 +490,7 @@ export function useArenaBattle({ initialAgents }: UseArenaBattleOptions) {
     resetTest,
     selectScenario,
     setLoad,
+    rampSpeed,
+    setRampSpeed,
   };
 }
