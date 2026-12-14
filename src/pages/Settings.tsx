@@ -8,6 +8,7 @@ import {
   type AppSettings,
   type SettingsCategory,
 } from "../context/AppSettingsContext";
+import { shareEnabled, setShareEnabled } from "../lib/fuseShare";
 import "../styles/settings.css";
 
 type SliderControl = {
@@ -102,6 +103,38 @@ const CONFIG: CategoryConfig[] = [
     ],
   },
 ];
+
+/**
+ * Share my runs: the one switch for F.U.S.E. sharing. It lives outside the
+ * settings context because the sync reads it straight from storage
+ * ("fuse:share"); on by default, off stays off. Same words as AutoMotive3D.
+ */
+function FuseShareRow() {
+  const [on, setOn] = useState(() => shareEnabled());
+  return (
+    <label className="settings-row settings-row--toggle">
+      <span className="settings-row__label">
+        Share my runs (anonymous)
+        <small>
+          Every Arena run is recorded: which part, how it failed or held, the reading against its rating.
+          Shared, it goes into the F.U.S.E. record across the 3D family apps. No name, no account, no device id.
+        </small>
+      </span>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={on}
+        className={`settings-switch${on ? " is-on" : ""}`}
+        onClick={() => {
+          setOn(!on);
+          setShareEnabled(!on);
+        }}
+      >
+        <span className="settings-switch__thumb" />
+      </button>
+    </label>
+  );
+}
 
 export default function Settings({ embedded = false }: { embedded?: boolean }) {
   const { settings, setSetting, resetCategory, resetAll } = useAppSettings();
@@ -217,6 +250,7 @@ export default function Settings({ embedded = false }: { embedded?: boolean }) {
                 </div>
               );
             })}
+            {active.id === "simulation" && <FuseShareRow />}
           </div>
 
           {/* The standing disclosure.
