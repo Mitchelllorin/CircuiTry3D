@@ -65,6 +65,20 @@ This document provides the information needed to fill out the Data Safety sectio
   - Users can request deletion ✅
   - Optional for app functionality ⚠️
 
+#### Other actions (F.U.S.E. run records)
+- **Collected:** ✅ Yes
+- **Shared with third parties:** ❌ No (our own collector; Cloudflare is a service provider)
+- **Processed ephemerally:** ❌ No, stored
+- **Purpose:**
+  - Analytics (pooled to show how real parts behave under load)
+- **Data types:**
+  - Arena runs: which part was tested, how it failed or held, the reading against its rating
+  - No name, email, account, device ID or location; the collector keeps no IP addresses
+- **Data handling:**
+  - Data is encrypted in transit ✅
+  - Users can request deletion ❌ (records carry no identifier, so none can be found for one user)
+  - Optional: users can choose ✅ (Settings → Simulation → Share my runs, on by default)
+
 #### In-app search history
 - **Collected:** ❌ No
 
