@@ -88,6 +88,10 @@ export function recordFromPart(
         actual: part.peakTempC,
         unit: "°C",
       },
+      // How far up the load it got: the headline of the leaderboard. The note
+      // says it too, but the collector drops the note, so the worldwide board
+      // (GET /v1/board?metric=multiple) reads it from here.
+      { key: "multiple", rated: null, actual: part.heldToLoad, unit: "x" },
     ],
     basis: "model",
     note: part.survived

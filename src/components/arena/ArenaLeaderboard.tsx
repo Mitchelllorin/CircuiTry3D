@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { AffiliateDisclosure, BuyLink } from "../../affiliate";
 import {
   marginC,
@@ -9,6 +9,8 @@ import type { ArenaRunRecord } from "./runHistory";
 import { FuseHistoryPanel } from "./FuseHistoryPanel";
 import type { FamilyImportResult } from "./fuseHistory";
 import type { FuseRecord } from "../../lib/fuseRecord";
+import { FUSE_ENDPOINT } from "../../lib/fuseShare";
+import { boardAge, fetchBoard, groupBoard, type BoardRead } from "../../lib/fuseBoard";
 
 type ArenaLeaderboardProps = {
   entries: LeaderboardEntry[];
@@ -38,6 +40,73 @@ function fmtWhen(at: number): string {
   } catch {
     return new Date(at).toISOString().slice(0, 16).replace("T", " ");
   }
+}
+
+/**
+ * Everyone: the same leaderboard, from everyone's runs, read from the family
+ * collector (lib/fuseBoard). One row per part, most-run first; what it says is
+ * how far up the load the part got across every run that reached the record.
+ */
+function EveryoneBoard() {
+  const [read, setRead] = useState<BoardRead | { state: "loading"; board: null }>({
+    state: "loading",
+    board: null,
+  });
+  useEffect(() => {
+    let live = true;
+    void fetchBoard({ endpoint: FUSE_ENDPOINT, app: "circuitry3d", metric: "multiple" }).then((r) => {
+      if (live) setRead(r);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
+  if (read.state === "loading") return <p className="arena-board__empty">Reading everyone&apos;s runs…</p>;
+  if (read.state === "off")
+    return <p className="arena-board__empty">This build does not share runs, so it has no one else&apos;s to show.</p>;
+  if (read.state === "none" || !read.board)
+    return <p className="arena-board__empty">No connection, and no copy of everyone&apos;s runs on this device yet.</p>;
+  const board = read.board;
+  const order = new Map(board.parts.map((p, i) => [p.part, i] as const));
+  const rows = groupBoard(board.parts, (p) => order.get(p) ?? -1).flatMap((g) => g.rows);
+  const x = (v: number | null) => (v === null ? "—" : `${v.toFixed(1)}×`);
+  return (
+    <>
+      <p className="arena-board__empty">
+        {board.runs.toLocaleString()} part runs from everyone who shares them ·{" "}
+        {read.state === "cached" ? `offline, copy from ${boardAge(board.at)}` : `updated ${boardAge(board.at)}`}
+      </p>
+      {rows.length === 0 ? (
+        <p className="arena-board__empty">No one&apos;s runs have reached the record yet.</p>
+      ) : (
+        <>
+          <div className="arena-board__legend arena-board__legend--everyone" aria-hidden>
+            <span>Best</span>
+            <span>Typical</span>
+            <span>Failed</span>
+          </div>
+          <ol className="arena-board__rows">
+            {rows.map((r) => (
+              <li
+                key={`${r.part}|${r.manufacturer ?? ""}|${r.partNumber ?? ""}`}
+                className={`arena-board__row arena-board__row--everyone${r.failed === 0 ? " is-survivor" : ""}`}
+              >
+                <span className="arena-board__name">
+                  {[r.manufacturer, r.part].filter(Boolean).join(" ")}
+                  <em className="arena-board__meta">
+                    {r.runs.toLocaleString()} {r.runs === 1 ? "run" : "runs"}
+                  </em>
+                </span>
+                <span className="arena-board__stat"><b>{x(r.best)}</b><em>held to</em></span>
+                <span className="arena-board__stat"><b>{x(r.typical)}</b><em>held to</em></span>
+                <span className="arena-board__stat"><b>{r.failed.toLocaleString()}</b><em>of {r.runs.toLocaleString()}</em></span>
+              </li>
+            ))}
+          </ol>
+        </>
+      )}
+    </>
+  );
 }
 
 /**
@@ -72,6 +141,8 @@ export function ArenaLeaderboard({
   onImportFamilyText,
 }: ArenaLeaderboardProps) {
   const [tab, setTab] = useState<"board" | "runs" | "history">("board");
+  // The Leaderboard's two views: this phone's runs, or everyone's (the collector).
+  const [scope, setScope] = useState<"phone" | "everyone">("phone");
   const [openRunId, setOpenRunId] = useState<string | null>(null);
   const panelId = useId();
 
@@ -86,7 +157,7 @@ export function ArenaLeaderboard({
 
   const clearButton =
     tab === "board"
-      ? entries.length > 0
+      ? scope === "phone" && entries.length > 0
         ? {
             label: "Clear board",
             message: "Clear every result on the leaderboard?",
@@ -166,7 +237,27 @@ export function ArenaLeaderboard({
           aria-labelledby={`${panelId}-board-tab`}
           className="arena-board__panel"
         >
-          {entries.length === 0 ? (
+          <div className="arena-board__scope" role="group" aria-label="Whose runs">
+            <button
+              type="button"
+              className="arena-board__tab"
+              aria-pressed={scope === "phone"}
+              onClick={() => setScope("phone")}
+            >
+              This phone
+            </button>
+            <button
+              type="button"
+              className="arena-board__tab"
+              aria-pressed={scope === "everyone"}
+              onClick={() => setScope("everyone")}
+            >
+              Everyone
+            </button>
+          </div>
+          {scope === "everyone" ? (
+            <EveryoneBoard />
+          ) : entries.length === 0 ? (
             <p className="arena-board__empty">
               Run a test and every part that takes part lands here — best result
               first, kept across runs so you can change a rating and compare.
