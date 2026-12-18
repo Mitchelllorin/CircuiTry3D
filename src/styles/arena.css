@@ -2872,6 +2872,23 @@
   color: #e2e8f0;
   border-block-end-color: rgba(96, 165, 250, 0.9);
 }
+/* This phone | Everyone, inside the Leaderboard: the same text tabs as above. */
+.arena-board__scope {
+  display: flex;
+  gap: 4px;
+}
+.arena-board__scope .arena-board__tab[aria-pressed="true"] {
+  color: #e2e8f0;
+  border-block-end-color: rgba(96, 165, 250, 0.9);
+}
+/* Everyone has no rank column: the rows are not ranked (fuseBoard EVERYONE_ORDER). */
+.arena-board__row--everyone,
+.arena-board__legend--everyone {
+  grid-template-columns: minmax(0, 1fr) 4.2rem 4.2rem 4.6rem;
+}
+.arena-board__legend--everyone > span:first-child {
+  grid-column: 2;
+}
 .arena-board__tab:focus-visible,
 .arena-runs__summary:focus-visible {
   outline: 2px solid #60a5fa;
