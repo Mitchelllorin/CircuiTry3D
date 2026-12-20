@@ -43,6 +43,18 @@ export default function PrivacyPolicy() {
           </li>
         </ul>
 
+        <h3>F.U.S.E. Run Records</h3>
+        <p>
+          Every run in the Arena is recorded: which part was tested, how it failed or held, and the reading against
+          its rating. With sharing on, the app sends these records to the F.U.S.E. collector run by the 3D Learning
+          Family, where they are pooled with records from our other apps to show how real parts behave under load. A
+          record contains no name, email, account, device identifier or location, and the collector does not keep IP
+          addresses or request logs. Records go over HTTPS to our own collector, hosted on Cloudflare, and are not sold
+          or passed to anyone else. Sharing is on by default; turn it off at any time in Settings → Simulation →{" "}
+          <em>Share my runs (anonymous)</em>. Records already sent carry nothing that ties them to you, so they cannot
+          be singled out for deletion.
+        </p>
+
         <h2>How We Use Your Information</h2>
         <ul>
           <li><strong>Account Management</strong> — Creating and managing user accounts.</li>
