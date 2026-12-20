@@ -91,7 +91,9 @@ describe("record from a part", () => {
     expect(record.metrics).toEqual([
       { key: "power", rated: 0.1, actual: 0.05, unit: "W" },
       { key: "temperature", rated: 125, actual: 60, unit: "°C" },
+      { key: "multiple", rated: null, actual: record.metrics[2].actual, unit: "x" },
     ]);
+    expect(record.metrics[2].actual).toBe(part().heldToLoad);
     // The verdict is the model's; the ratings it was judged against are not.
     expect(record.basis).toBe("model");
   });
