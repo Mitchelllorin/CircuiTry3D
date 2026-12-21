@@ -13,6 +13,8 @@ import {
   cancelApproach,
   easeSweep,
   startScaledTicker,
+  startPacedBench,
+  momentsIdle,
   breakTimeOf,
   clockScale,
   currentMoment,
@@ -302,5 +304,30 @@ describe("the bench clock follows the moment", () => {
     expect(currentMoment()).toBeNull();
     expect(easeSweep(0)).toBe(0);
     expect(easeSweep(1)).toBeCloseTo(1);
+  });
+
+  it("holds the result until the last failure has been shown", () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "performance"] });
+    type S = { status: string; n: number };
+    let state: S = { status: "battling", n: 0 };
+    const set = (update: (s: S) => S) => {
+      state = update(state);
+    };
+    const step = (s: S): S => ({ status: s.n >= 2 ? "complete" : "battling", n: s.n + 1 });
+    const stop = startPacedBench(100, step, set);
+    vi.advanceTimersByTime(350);
+    // The run is over, but the last part's moment has not been seen yet.
+    expect(state.n).toBe(3);
+    expect(state.status).toBe("battling");
+    strikeMoment("last", performance.now());
+    expect(momentsIdle()).toBe(false);
+    vi.advanceTimersByTime(2000);
+    expect(state.status).toBe("battling");
+    vi.advanceTimersByTime(MOMENT_LEAD_MS + STRAIN_MS + BREAK_MS + SETTLE_MS);
+    tickMoments(performance.now());
+    expect(momentsIdle()).toBe(true);
+    vi.advanceTimersByTime(300);
+    expect(state.status).toBe("complete");
+    stop();
   });
 });

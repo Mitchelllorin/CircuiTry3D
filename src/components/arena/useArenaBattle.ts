@@ -1,4 +1,4 @@
-import { startScaledTicker } from "./failMoment";
+import { startPacedBench } from "./failMoment";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ArenaScenario } from "./scenarios";
 import { DEFAULT_SCENARIO, getScenario } from "./scenarios";
@@ -361,7 +361,7 @@ export function useArenaBattle({ initialAgents }: UseArenaBattleOptions) {
     // Paced by the fail moment (failMoment.ts): the bench slows while the
     // camera is on its way to a part near its limit, and holds while a
     // part's failure is on screen, as AutoMotive3D's run does.
-    return startScaledTicker(TICK_MS, () => setState(step));
+    return startPacedBench(TICK_MS, step, setState);
   }, [state.status]);
 
   const startTest = useCallback(() => {

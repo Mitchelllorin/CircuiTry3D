@@ -399,6 +399,26 @@ const CRACKING_FAMILIES = new Set([
   "motor",
   "capacitor",
 ]);
+/**
+ * Parts that really incandesce when overloaded: resistive films and wire,
+ * windings, filaments and fuse elements. Everything else gets hot without
+ * making light. An electrolytic boils its electrolyte at around 100 °C and
+ * vents; an LED or a transistor dies at its junction, inside the package.
+ * Giving those an orange glow on the way up is what made them read as
+ * computer generated.
+ */
+const INCANDESCENT_FAMILIES = new Set([
+  "resistor",
+  "wire",
+  "fuse",
+  "lamp",
+  "inductor",
+  "transformer",
+  "motor",
+  "thermistor",
+  "battery",
+  "heatsink",
+]);
 /** Clear bodies that cloud over where they burnt rather than charring. */
 const GLASS_FAMILIES = new Set(["led", "fuse", "lamp"]);
 
@@ -5360,7 +5380,11 @@ export function ArenaScene({
             const flashLight = objectEntry.flashLight;
             const flashCore = objectEntry.flashCore;
             const flashHalo = objectEntry.flashHalo;
-            if (popping && flashT > 0) {
+            // A vented electrolytic is wet and cooling, not burning: what came
+            // out was boiled electrolyte, so it makes no fireball and keeps no
+            // ember. It pops; it does not flash.
+            const vented = Boolean(objectEntry.ventDisc);
+            if (popping && flashT > 0 && !vented) {
               flashLight.color.copy(sig.hot ? heatHot : heatWhite);
               flashLight.intensity = flashT * sig.flash * 7;
               flashCore.visible = true;
@@ -5395,12 +5419,12 @@ export function ArenaScene({
             }
 
             let failEmissive: number;
-            if (popping && flashT > 0) {
+            if (popping && flashT > 0 && !vented) {
               // The body itself only self-illuminates a LITTLE — it is being lit
               // by the flash, not made of flash.
               tmpHeatColor.copy(sig.hot ? heatHot : heatWhite);
               failEmissive = flashT * Math.min(sig.flash, 3) * 0.22;
-            } else if (sig.ember > 0) {
+            } else if (sig.ember > 0 && !vented) {
               const breathe = 0.72 + Math.sin(time * 0.004 + ph) * 0.28;
               tmpHeatColor.copy(charColor).lerp(heatHot, sig.ember * 0.7 * breathe);
               failEmissive = sig.ember * breathe * 0.6;
@@ -5434,7 +5458,7 @@ export function ArenaScene({
                 char: sig.char ?? 0.6,
                 cracks: CRACKING_FAMILIES.has(agent.family),
                 glass: glassy && GLASS_FAMILIES.has(agent.family),
-                hotAfter: Boolean(sig.hot),
+                hotAfter: Boolean(sig.hot) && !vented,
               });
               materials.forEach((material, index) => {
                 const original = materialColors[index];
@@ -5455,7 +5479,12 @@ export function ArenaScene({
                 uniforms.uDmgGlow.value = after.glow;
                 uniforms.uDmgCloud.value = after.cloud;
                 // The ember, and the flash's own glow, live at the hot spot.
-                uniforms.uDmgLocalGlow.value = 1;
+                // An LED dies at its die, inside the lens: nothing on the
+                // lens itself glows.
+                uniforms.uDmgLocalGlow.value =
+                  vented || (GLASS_FAMILIES.has(agent.family) && !INCANDESCENT_FAMILIES.has(agent.family))
+                    ? 0
+                    : 1;
               }
             }
 
@@ -5648,9 +5677,12 @@ export function ArenaScene({
                 material.roughness = finish.roughness;
               }
             });
+            // An electrolytic does not toast on the way up: its sleeve shrinks
+            // and its top domes, and the browning is what leaks out after.
+            const liveChar = objectEntry.ventDisc ? 0.35 : 1;
             for (const uniforms of objectEntry.damage) {
-              uniforms.uDmgSpread.value = liveDamage.spread;
-              uniforms.uDmgBurn.value = liveDamage.burn;
+              uniforms.uDmgSpread.value = liveDamage.spread * liveChar;
+              uniforms.uDmgBurn.value = liveDamage.burn * liveChar;
               uniforms.uDmgCrack.value = 0;
               uniforms.uDmgGlow.value = 0;
               uniforms.uDmgCloud.value = liveDamage.cloud;
@@ -5675,8 +5707,11 @@ export function ArenaScene({
               }
             }
 
-            // Incandescence: 0 at the junction limit, full by ~40% over it.
-            const glowT = clampNum((heatShown - 1) / 0.4, 0, 1);
+            // Incandescence: 0 at the junction limit, full by ~40% over it,
+            // and only for parts that really make light when they cook.
+            const glowT = INCANDESCENT_FAMILIES.has(agent.family)
+              ? clampNum((heatShown - 1) / 0.4, 0, 1)
+              : 0;
             if (glowT > 0) {
               // Dull red first, THEN orange, and only white when it is truly
               // about to let go — the real colour-temperature sequence.

@@ -401,8 +401,10 @@ export function damageAt(params: {
   const spread = Math.min(1, 0.42 + fast * 0.38 + slow * 0.2) * Math.max(char, 0.35);
   const cool = Math.max(0, 1 - sinceMs / (hotAfter ? 7000 : 3200));
   return {
-    spread: glass ? Math.max(spread, 0.6) : spread,
-    burn: glass ? 0.4 : Math.min(1, 0.35 + fast * 0.65) * char,
+    // Clear epoxy and glass discolour around the die or element, not all
+    // over: a burnt LED keeps a clear dome with a dark core.
+    spread: glass ? spread * 0.75 : spread,
+    burn: glass ? 0.3 : Math.min(1, 0.35 + fast * 0.65) * char,
     crack: cracks && !glass ? Math.min(1, sinceMs / 1400) : 0,
     glow: cool * cool,
     cloud: glass ? Math.min(1, 0.25 + fast * 0.75) : 0,

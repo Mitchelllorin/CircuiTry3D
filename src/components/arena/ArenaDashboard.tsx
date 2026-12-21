@@ -201,6 +201,48 @@ export function ArenaDashboard({
           voltsMultiple), so it tracks the ramp climbing and a drag scrubs the
           ramp to wherever you put it. A handle that sat still while the bench
           climbed past it would be lying about the thing it controls. */}
+      {/* ── Bench row ─────────────────────────────────────────────────
+          Which bench, and put it back. These lived in a params panel that
+          covered ~60% of a phone — y208 to y757 — so the 3D bench the arena
+          exists to show was a strip at the top of the screen. Everything else
+          that panel held was already on the quick bar (parts, conditions) or
+          this console (the switch); these two were the only reason left to
+          have it. Silkscreen text, no boxes: they are legends on the panel,
+          not a second row of buttons.
+
+          Dec 21: its own line above the faders since a third bench (Part vs
+          part) joined: three legends and Reset beside the faders squeezed the
+          faders to nothing at 360px. */}
+      <div className="arena-dash__bench-row">
+        <div className="arena-dash__mode" role="group" aria-label="Bench">
+          {(
+            [
+              ["bench", "Solo", "One part to its limit"],
+              ["battle", "Battle", "A field of different parts"],
+              ["parts", "Part vs part", "Same kind, maker against maker"],
+            ] as const
+          ).map(([value, label, note]) => (
+            <button
+              key={value}
+              type="button"
+              className={`arena-dash__mode-btn${mode === value ? " is-on" : ""}`}
+              aria-pressed={mode === value}
+              title={note}
+              aria-label={`${label}: ${note}`}
+              // Not mid-run: walking to the other bench would abandon a test
+              // that is still cooking a part.
+              disabled={running && mode !== value}
+              onClick={() => mode !== value && onSwitchMode(value)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <button type="button" className="arena-dash__reset" onClick={onReset}>
+          ↺ Reset
+        </button>
+      </div>
+
       <div className="arena-dash__controls">
         <label className="arena-dash__fader">
           <span className="arena-dash__fader-head">
@@ -247,53 +289,6 @@ export function ArenaDashboard({
             aria-label="Series resistance in the supply line"
           />
         </label>
-
-        {/* ── Bench row ─────────────────────────────────────────────────
-            Which bench, and put it back. These lived in a params panel that
-            covered ~60% of a phone — y208 to y757 — so the 3D bench the arena
-            exists to show was a strip at the top of the screen. Everything else
-            that panel held was already on the quick bar (parts, conditions) or
-            this console (the switch); these two were the only reason left to
-            have it. Silkscreen text, no boxes: they are legends on the panel,
-            not a second row of buttons. */}
-        <div className="arena-dash__bench-row">
-          <div className="arena-dash__mode" role="group" aria-label="Bench">
-            {(
-              [
-                ["bench", "Solo", "One part to its limit"],
-                ["battle", "Battle", "A field of different parts"],
-                ["parts", "Part vs part", "Same kind, maker against maker"],
-              ] as const
-            ).map(([value, label, note]) => (
-              <button
-                key={value}
-                type="button"
-                className={`arena-dash__mode-btn${mode === value ? " is-on" : ""}`}
-                aria-pressed={mode === value}
-                title={note}
-                aria-label={`${label}: ${note}`}
-                // Not mid-run: walking to the other bench would abandon a test
-                // that is still cooking a part.
-                disabled={running && mode !== value}
-                onClick={() => mode !== value && onSwitchMode(value)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-          {/* Each mode carries its one-line note, as AutoMotive3D's do: the
-              note of the mode you are on, as plain silkscreen text. */}
-          <span className="arena-dash__mode-note">
-            {mode === "bench"
-              ? "One part to its limit"
-              : mode === "battle"
-                ? "A field of different parts"
-                : "Same kind, maker against maker"}
-          </span>
-          <button type="button" className="arena-dash__reset" onClick={onReset}>
-            ↺ Reset
-          </button>
-        </div>
 
         {/* The switch. Still the thing that starts the bench, and still the
             biggest control on the panel, because it is the one you throw. */}
