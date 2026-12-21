@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import * as THREE from "three";
 import { damageAt } from "./damageShader";
 import { createFragmentGeometry, raggedOutline, seededRandom } from "./fractureGeometry";
@@ -10,6 +10,9 @@ import {
   STRAIN_MS,
   approachMoment,
   breakRate,
+  cancelApproach,
+  easeSweep,
+  startScaledTicker,
   breakTimeOf,
   clockScale,
   currentMoment,
@@ -173,5 +176,131 @@ describe("the damage patch lands in the standard material's shader", () => {
     expect(shader.fragmentShader).toContain("totalEmissiveRadiance *= dmgGlowMask;");
     expect(shader.uniforms.uDmgSpread).toBeTruthy();
     expect(material.customProgramCacheKey()).toBe("ct3d-heat-damage-v1");
+  });
+});
+
+describe("the two failures with a shape of their own", () => {
+  /** A body built the way the arena builds one: primitives tagged with their casing. */
+  function bodyFrom(type: "capacitor" | "led"): THREE.Group {
+    const body = new THREE.Group();
+    const add = (
+      kind: "cylinder" | "sphere",
+      radius: number,
+      length: number,
+      y: number,
+      color: string,
+      opacity = 1,
+    ) => {
+      const geometry =
+        kind === "cylinder"
+          ? new THREE.CylinderGeometry(radius, radius, length, 16)
+          : new THREE.SphereGeometry(radius, 16, 12);
+      const mesh = new THREE.Mesh(
+        geometry,
+        new THREE.MeshStandardMaterial({ color, transparent: opacity < 1, opacity }),
+      );
+      mesh.position.set(0, y, 0);
+      mesh.userData.casing = { kind, radius, length, axis: [0, 1, 0], color, opacity, finish: "plastic" };
+      body.add(mesh);
+      return mesh;
+    };
+    if (type === "capacitor") {
+      add("cylinder", 0.4, 0.8, 0, "#2C5F8D");
+      add("cylinder", 0.35, 0.05, 0.45, "#1A1A1A");
+    } else {
+      add("cylinder", 0.35, 0.5, 0.3, "#FF4444", 0.7);
+      add("sphere", 0.35, 0.7, 0.6, "#FF4444", 0.7);
+    }
+    return body;
+  }
+
+  it("an electrolytic tears its top open and leaves the can whole", async () => {
+    const { createCapacitorVent, findVentDisc } = await import("./familyRupture");
+    const body = bodyFrom("capacitor");
+    const found = findVentDisc(body);
+    expect(found).not.toBeNull();
+    const vent = createCapacitorVent(THREE, body);
+    expect(vent).not.toBeNull();
+    // The scored top is replaced by the torn one; the can is untouched.
+    expect(found?.disc.visible).toBe(false);
+    expect(found?.can.visible).toBe(true);
+    for (const at of [0, 60, 300, 1500, 5000]) vent?.update(16, at);
+    vent?.dispose();
+    expect(found?.disc.visible).toBe(true);
+  });
+
+  it("a ceramic disc has no vent to tear", async () => {
+    const { createFamilyRupture } = await import("./familyRupture");
+    const body = new THREE.Group();
+    const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.15, 16), new THREE.MeshStandardMaterial());
+    disc.userData.casing = { kind: "cylinder", radius: 0.5, length: 0.15, axis: [0, 0, 1], color: "#E8B76C", opacity: 1 };
+    body.add(disc);
+    expect(createFamilyRupture(THREE, "capacitor", body)).toBeNull();
+  });
+
+  it("an LED dies inside its lens and throws nothing", async () => {
+    const { createFamilyRupture } = await import("./familyRupture");
+    const body = bodyFrom("led");
+    const before = body.children.length;
+    const burnout = createFamilyRupture(THREE, "led", body);
+    expect(burnout).not.toBeNull();
+    // The lens is still there: nothing of the package is hidden.
+    expect(body.children.slice(0, before).every((child) => child.visible)).toBe(true);
+    for (const at of [0, 50, 100, 400, 3000]) burnout?.update(16, at);
+    burnout?.dispose();
+    expect(body.children.length).toBe(before);
+  });
+
+  it("other families keep the generic failure", async () => {
+    const { createFamilyRupture } = await import("./familyRupture");
+    expect(createFamilyRupture(THREE, "resistor", new THREE.Group())).toBeNull();
+    expect(createFamilyRupture(THREE, "led", null)).toBeNull();
+  });
+});
+
+describe("the hot spot sits where the part really fails", () => {
+  it("an electrolytic's damage starts at its vent end", async () => {
+    const { applyDamageShader, placeDamage } = await import("./damageShader");
+    const core = new THREE.Group();
+    const can = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.8, 16), new THREE.MeshStandardMaterial());
+    const lead = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.4, 8), new THREE.MeshStandardMaterial({ metalness: 0.9 }));
+    lead.position.y = -0.6;
+    core.add(can, lead);
+    const canDamage = applyDamageShader(THREE, can.material as THREE.MeshStandardMaterial);
+    applyDamageShader(THREE, lead.material as THREE.MeshStandardMaterial);
+    placeDamage(THREE, core, "capacitor");
+    // The leads do not count toward where the body is: 0.9 of the can's height.
+    expect(canDamage.uDmgHot.value.y).toBeCloseTo(0.32, 2);
+    expect(canDamage.uDmgSize.value.x).toBeCloseTo(0.4, 2);
+  });
+});
+
+describe("the bench clock follows the moment", () => {
+  afterEach(() => {
+    resetMoments();
+    vi.useRealTimers();
+  });
+
+  it("ticks at full pace, then not at all while a failure is on screen", () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "performance"] });
+    let ticks = 0;
+    const stop = startScaledTicker(100, () => {
+      ticks += 1;
+    });
+    vi.advanceTimersByTime(1000);
+    const running = ticks;
+    expect(running).toBeGreaterThanOrEqual(8);
+    strikeMoment("r1", performance.now());
+    vi.advanceTimersByTime(1000);
+    expect(ticks).toBe(running);
+    stop();
+  });
+
+  it("backs out of an approach that never breaks", () => {
+    approachMoment("r1", 0);
+    cancelApproach();
+    expect(currentMoment()).toBeNull();
+    expect(easeSweep(0)).toBe(0);
+    expect(easeSweep(1)).toBeCloseTo(1);
   });
 });
