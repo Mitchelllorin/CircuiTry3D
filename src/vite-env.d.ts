@@ -18,6 +18,8 @@ interface ImportMetaEnv {
    * is hidden (not configured).
    */
   readonly VITE_OWNER_KEY_HASH: string;
+  /** "0" builds the browser copy without the access-code gate. */
+  readonly VITE_ACCESS_GATE?: string;
 }
 
 interface ImportMeta {
