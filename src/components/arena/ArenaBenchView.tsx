@@ -23,6 +23,8 @@ type ArenaBenchViewProps = {
   roster: ArenaBattleAgent[];
   /** Switch to head-to-head battle mode. */
   onSwitchToBattle: () => void;
+  /** Into Part vs part: same-kind parts from different makers. */
+  onSwitchToParts?: () => void;
   /**
    * Selection is OWNED BY THE ARENA, not by this view.
    *
@@ -73,6 +75,7 @@ type ArenaBenchViewProps = {
 export default function ArenaBenchView({
   roster,
   onSwitchToBattle,
+  onSwitchToParts,
   selectedAgentId,
   onSelectAgent,
   onAddComponent,
@@ -360,6 +363,7 @@ export default function ArenaBenchView({
         mode="bench"
         onSwitchMode={(next) => {
           if (next === "battle") onSwitchToBattle();
+          else if (next === "parts") onSwitchToParts?.();
         }}
         onReset={resetTest}
         thermal={thermal}
