@@ -798,7 +798,9 @@ export function createBlowoutKit(
         // to see because the camera is in close, and it is the one that sells
         // the fragments as having come OUT of something that was on fire.
         const cool = Math.max(0, 1 - sinceFail / 2400);
-        shardMaterial.emissiveIntensity = cool * cool * 2.2;
+        // Paper and foil out of a vented can are wet with electrolyte and
+        // come out at around 100 °C: they never glow.
+        shardMaterial.emissiveIntensity = flutter ? 0 : cool * cool * 2.2;
         // The vertex colours are the pieces' own colours; this only darkens
         // them as the soot settles on what came off a burning part.
         shardMaterial.color

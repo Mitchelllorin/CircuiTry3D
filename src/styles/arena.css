@@ -2641,28 +2641,14 @@
    selected bench; the touch target is padding with no visible edge. */
 .arena-dash__bench-row {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  column-gap: 8px;
+  gap: 8px;
   min-inline-size: 0;
 }
 .arena-dash__mode {
   display: flex;
-  gap: 6px;
-}
-/* The mode's one-line note, under the row: plain silkscreen text, no box.
-   Its own line so three modes and Reset still fit a 360px console. */
-.arena-dash__mode-note {
-  order: 3;
-  flex-basis: 100%;
-  margin-block-start: -8px;
-  padding-inline: 4px;
-  font-size: 0.6875rem;
-  letter-spacing: 0.04em;
-  color: rgba(148, 163, 184, 0.78);
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
-  pointer-events: none;
+  gap: 12px;
 }
 /* Doubled up on .arena-dash deliberately. builder-ui.css carries an app-wide
    touch floor — `.builder-shell button { min-height: 44px }` — which outranks
@@ -2686,9 +2672,7 @@
   font: inherit;
   font-size: 0.8125rem;
   font-weight: 800;
-  /* 0.14em until Part vs part made three modes: 0.08em keeps all three and
-     Reset on one line at 360px. */
-  letter-spacing: 0.08em;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   white-space: nowrap;
   color: rgba(148, 163, 184, 0.72);
@@ -4131,6 +4115,10 @@
 }
 .arena-dash__bench-row {
   flex: 0 0 auto !important;
+}
+/* Its own line above the faders and the switch (Dec 21, three benches). */
+.arena-dash > .arena-dash__bench-row {
+  margin-block: -6px -4px;
 }
 .arena-dash__bench-row {
   gap: 6px !important;

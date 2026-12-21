@@ -280,7 +280,7 @@ export function createCapacitorVent(three: Three, body: Obj3D): FamilyRupture | 
   disposables.push(crustMaterial);
   const crusts: { mesh: Mesh; delay: number; scale: import("three").Vector3 }[] = [];
   for (let index = 0; index < 7; index += 1) {
-    const geometry = createLumpGeometry(three, R * (0.06 + rng() * 0.08), 0.7, rng);
+    const geometry = createLumpGeometry(three, R * (0.08 + rng() * 0.1), 0.7, rng);
     disposables.push(geometry);
     const mesh = new three.Mesh(geometry, crustMaterial);
     const angle = rng() * Math.PI * 2;
@@ -337,8 +337,8 @@ export function createCapacitorVent(three: Three, body: Obj3D): FamilyRupture | 
       const push = easeOutBack(clock / 420);
       wad.scale.set(1, Math.max(0.001, 0.45 * push), 1);
       wad.position.y = planeY - discTag.length * 0.6;
-      const heat = Math.max(0, 1 - clock / 2500);
-      wadMaterial.emissiveIntensity = heat * heat * 0.8;
+      // Boiled electrolyte and paper at around 100 °C: no glow.
+      wadMaterial.emissiveIntensity = 0;
 
       for (const crust of crusts) {
         const t = Math.min(1, Math.max(0, (clock - crust.delay) / 1400));

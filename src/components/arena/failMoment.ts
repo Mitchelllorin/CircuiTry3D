@@ -195,3 +195,55 @@ export function startScaledTicker(tickMs: number, onTick: () => void): () => voi
     clearInterval(id);
   };
 }
+
+/** True when no failure is on screen and none is waiting its turn. */
+export function momentsIdle(): boolean {
+  return !current && queue.length === 0;
+}
+
+/** Longest the result is held back for a failure still on screen. */
+export const RESULT_HOLD_CAP_MS = 30000;
+/** Grace for the scene to see the last failure and strike its moment. */
+export const RESULT_STRIKE_GRACE_MS = 400;
+
+/**
+ * Run a bench on the scaled clock, and hold its result back until the last
+ * failure has been shown. Without the hold, the part that failed on the final
+ * tick had its moment played under the result card and the Next button: the
+ * run was "over" before anyone saw how it ended. AutoMotive3D ends its run
+ * the same way, on the last shot rather than the last tick.
+ */
+export function startPacedBench<S extends { status: string }>(
+  tickMs: number,
+  step: (state: S) => S,
+  setState: (update: (state: S) => S) => void,
+): () => void {
+  let held: S | null = null;
+  let heldAt = 0;
+  const stopTicker = startScaledTicker(tickMs, () => {
+    if (held) return;
+    setState((prev) => {
+      const next = step(prev);
+      if (next.status === "complete" && prev.status !== "complete") {
+        held = next;
+        heldAt = now();
+        // Every part as it ended, but the run still reads as running.
+        return { ...next, status: prev.status };
+      }
+      return next;
+    });
+  });
+  const poll = setInterval(() => {
+    if (!held) return;
+    const waited = now() - heldAt;
+    if (waited < RESULT_STRIKE_GRACE_MS) return;
+    if (!momentsIdle() && waited < RESULT_HOLD_CAP_MS) return;
+    const done = held;
+    held = null;
+    setState(() => done);
+  }, 150);
+  return () => {
+    stopTicker();
+    clearInterval(poll);
+  };
+}
