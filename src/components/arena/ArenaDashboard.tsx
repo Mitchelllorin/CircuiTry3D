@@ -16,8 +16,8 @@ type ArenaDashboardProps = {
   /** Throwing the switch runs the bench. */
   onThrowSwitch: () => void;
   /** Which bench you are standing at — one part to failure, or a field of them. */
-  mode: "bench" | "battle";
-  onSwitchMode: (mode: "bench" | "battle") => void;
+  mode: "bench" | "battle" | "parts";
+  onSwitchMode: (mode: "bench" | "battle" | "parts") => void;
   /** Put the bench back to untested: clears failures, scorch and the result. */
   onReset: () => void;
   /**
@@ -260,15 +260,18 @@ export function ArenaDashboard({
           <div className="arena-dash__mode" role="group" aria-label="Bench">
             {(
               [
-                ["bench", "Solo"],
-                ["battle", "Battle"],
+                ["bench", "Solo", "One part to its limit"],
+                ["battle", "Battle", "A field of different parts"],
+                ["parts", "Part vs part", "Same kind, maker against maker"],
               ] as const
-            ).map(([value, label]) => (
+            ).map(([value, label, note]) => (
               <button
                 key={value}
                 type="button"
                 className={`arena-dash__mode-btn${mode === value ? " is-on" : ""}`}
                 aria-pressed={mode === value}
+                title={note}
+                aria-label={`${label}: ${note}`}
                 // Not mid-run: walking to the other bench would abandon a test
                 // that is still cooking a part.
                 disabled={running && mode !== value}
@@ -278,6 +281,15 @@ export function ArenaDashboard({
               </button>
             ))}
           </div>
+          {/* Each mode carries its one-line note, as AutoMotive3D's do: the
+              note of the mode you are on, as plain silkscreen text. */}
+          <span className="arena-dash__mode-note">
+            {mode === "bench"
+              ? "One part to its limit"
+              : mode === "battle"
+                ? "A field of different parts"
+                : "Same kind, maker against maker"}
+          </span>
           <button type="button" className="arena-dash__reset" onClick={onReset}>
             ↺ Reset
           </button>

@@ -31,6 +31,12 @@
  */
 
 import type { InternalsReveal } from "./componentInternals";
+import {
+  createFragmentGeometry,
+  createLumpGeometry,
+  seededRandom,
+} from "./fractureGeometry";
+import { createFamilyRupture, type FamilyRupture } from "./familyRupture";
 
 /**
  * How violently a family comes apart. Every field is "how much of this thing",
@@ -68,6 +74,16 @@ export type FailBlowout = {
    * inside of the package showing through it, which then cools and chars.
    */
   rupture: number;
+  /**
+   * What the pieces that come off are LIKE (see fractureGeometry.ts):
+   *   flake     thin curled pieces of a coating — resistors, varnish, sleeves
+   *   chunk     broken lumps of a moulded package — epoxy semiconductors
+   *   confetti  torn paper and foil — what a vented can throws
+   * Defaults to chunk.
+   */
+  debris?: "flake" | "chunk" | "confetti";
+  /** What the broken faces show: the material under the outside finish. */
+  inner?: string;
 };
 
 export type BlowoutKit = {
@@ -339,6 +355,13 @@ export type BlowoutOptions = {
    * order, since the fire outlives the bang.
    */
   light: import("three").PointLight | null;
+  /**
+   * The family and the part's body, for the failures that have a shape of
+   * their own — an electrolytic's vent tearing open, an LED's die burning out
+   * inside its lens (familyRupture.ts). Without them the generic kit is used.
+   */
+  family?: string;
+  body?: import("three").Object3D | null;
 };
 
 /**
@@ -402,25 +425,53 @@ export function createBlowoutKit(
     resting: boolean;
   }[] = [];
   if (spec.shards > 0) {
+    // Vertex colours carry the outside finish on one face and the broken
+    // material on the rest, so one material serves every piece. The colour is
+    // white so the vertex colours are the colour.
     shardMaterial = new THREE.MeshStandardMaterial({
-      color: bodyColor.clone(),
-      roughness: 0.82,
-      metalness: 0.05,
+      color: "#ffffff",
+      vertexColors: true,
+      roughness: 0.78,
+      metalness: spec.debris === "confetti" ? 0.35 : 0.04,
       emissive: new THREE.Color("#ff5512"),
       emissiveIntensity: 0,
+      side: spec.debris === "chunk" ? THREE.FrontSide : THREE.DoubleSide,
     });
     disposables.push(shardMaterial);
+    const rng = seededRandom(Math.random() * 1e4 + 7);
+    const innerColor = new THREE.Color(spec.inner ?? "#3a3632");
+    const kraft = new THREE.Color("#9a7b55");
+    const foil = new THREE.Color("#c7cad0");
     for (let index = 0; index < spec.shards; index += 1) {
-      const geometry = new THREE.TetrahedronGeometry(spec.shardSize, 0);
+      // Many small pieces and few big ones, the way anything breaks: a
+      // power-law spread of sizes rather than every piece about the same.
+      const size = spec.shardSize * (0.35 + Math.pow(rng(), 2.4) * 1.5);
+      let thickness = 0.55 + rng() * 0.35;
+      let curl = 0;
+      let outer = bodyColor.clone();
+      let inner = innerColor;
+      if (spec.debris === "flake") {
+        thickness = 0.1 + rng() * 0.1;
+        curl = 0.4 + rng() * 0.9;
+      } else if (spec.debris === "confetti") {
+        thickness = 0.04;
+        curl = (rng() - 0.5) * 1.6;
+        // Paper and foil from the winding, not pieces of the can.
+        outer = rng() < 0.5 ? foil.clone() : kraft.clone();
+        inner = outer;
+      }
+      // A little soot on the outside of anything that left a burning part.
+      outer.lerp(new THREE.Color("#140d06"), rng() * 0.35);
+      const geometry = createFragmentGeometry(THREE, {
+        size,
+        thickness,
+        curl,
+        outer,
+        inner,
+        rng,
+      });
       disposables.push(geometry);
       const mesh = new THREE.Mesh(geometry, shardMaterial);
-      // A fragment is never a regular solid — squash each one differently so
-      // eight shards off one package don't read as eight copies of one shape.
-      mesh.scale.set(
-        0.6 + Math.random() * 0.8,
-        0.45 + Math.random() * 0.7,
-        0.6 + Math.random() * 0.8,
-      );
       mesh.visible = false;
       object.add(mesh);
       shards.push({
@@ -476,7 +527,15 @@ export function createBlowoutKit(
   // that is also being hinged apart is two failures in one part.
   const internals = options.internals ?? null;
 
-  if (spec.rupture > 0 && !internals) {
+  // The failures with a shape of their own: an electrolytic's vent tearing
+  // open, an LED's die burning out inside its lens. Either replaces the
+  // generic wound, for the same reason a modelled interior does.
+  const rupture: FamilyRupture | null =
+    !internals && options.family
+      ? createFamilyRupture(THREE, options.family, options.body ?? null)
+      : null;
+
+  if (spec.rupture > 0 && !internals && !rupture) {
     const cavityMaterial = new THREE.MeshStandardMaterial({
       color: new THREE.Color("#0d0806"),
       roughness: 1,
@@ -488,7 +547,12 @@ export function createBlowoutKit(
     // Low-poly on purpose: a smooth sphere reads as a bubble, a faceted one
     // reads as a torn cavity, and this is only ever seen at close range for a
     // couple of seconds.
-    const cavityGeometry = new THREE.SphereGeometry(1, 9, 6);
+    const cavityGeometry = createLumpGeometry(
+      THREE,
+      1,
+      0.6,
+      seededRandom(Math.random() * 1e4 + 11),
+    );
     disposables.push(cavityGeometry);
     cavity = new THREE.Mesh(cavityGeometry, cavityMaterial);
     cavity.position.y = bodyRadius * 0.45;
@@ -519,9 +583,25 @@ export function createBlowoutKit(
       emissiveIntensity: 0,
     });
     disposables.push(lipMaterial);
-    const LIP_COUNT = 3;
+    // Ragged pieces of the casing itself, still attached at the rim of the
+    // hole and bent back by the blast — not flat fan-shaped wedges, which is
+    // what they were and why the hole read as drawn rather than torn.
+    const LIP_COUNT = 4;
+    const lipRng = seededRandom(Math.random() * 1e4 + 13);
+    const lipInner = new THREE.Color(spec.inner ?? "#3a3632");
+    lipMaterial.vertexColors = true;
+    lipMaterial.color.set("#ffffff");
     for (let index = 0; index < LIP_COUNT; index += 1) {
-      const lipGeometry = new THREE.CircleGeometry(woundRadius * 1.15, 4, 0, 1.5);
+      const lipGeometry = createFragmentGeometry(THREE, {
+        size: woundRadius * (0.55 + lipRng() * 0.45),
+        thickness: 0.14,
+        curl: 0.5 + lipRng() * 0.7,
+        outer: bodyColor.clone(),
+        inner: lipInner,
+        rng: lipRng,
+      });
+      // Its attached edge at the hinge, its free edge pointing out of the hole.
+      lipGeometry.translate(0, 0, woundRadius * 0.45);
       disposables.push(lipGeometry);
       const lip = new THREE.Mesh(lipGeometry, lipMaterial);
       // A hinge parent per lip, so the lip swings about the rim rather than
@@ -529,9 +609,8 @@ export function createBlowoutKit(
       // a flap spinning in place.
       const hinge = new THREE.Group();
       hinge.position.y = bodyRadius * 0.42;
-      hinge.rotation.y = (Math.PI * 2 * index) / LIP_COUNT;
-      lip.rotation.x = -Math.PI / 2;
-      lip.position.z = woundRadius * 0.5;
+      hinge.rotation.y = (Math.PI * 2 * index) / LIP_COUNT + (lipRng() - 0.5) * 0.9;
+      lip.position.z = woundRadius * 0.35;
       hinge.add(lip);
       bodyObject.add(hinge);
       lips.push(hinge as unknown as import("three").Mesh);
@@ -622,6 +701,9 @@ export function createBlowoutKit(
   const flameColor = new THREE.Color();
   /** Soot. Held here so the per-frame cooling lerp allocates nothing. */
   const shardCharColor = new THREE.Color("#140d06");
+  const shardSootTint = new THREE.Color("#4a3c32");
+  /** Paper and foil are light: they flutter down instead of dropping. */
+  const flutter = spec.debris === "confetti";
   let flameCredit = 0;
 
   const spawnFlame = (flame: (typeof flames)[number]) => {
@@ -663,6 +745,7 @@ export function createBlowoutKit(
       if (internals) {
         internals.update(dt, sinceFail, open);
       }
+      rupture?.update(dt, sinceFail);
       if (cavity) {
         const scale = woundRadius * open * spec.rupture;
         cavity.scale.set(scale, scale * 0.72, scale);
@@ -687,13 +770,13 @@ export function createBlowoutKit(
         for (let index = 0; index < lips.length; index += 1) {
           // Each lip peels a different amount — a seam does not tear evenly.
           const bias = 0.7 + ((index * 37) % 11) / 18;
-          lips[index].rotation.x = open * 0.95 * bias * spec.rupture;
+          lips[index].rotation.x = -open * 0.95 * bias * spec.rupture;
           const lipMesh = lips[index].children[0] as import("three").Mesh;
           const lipMaterial = lipMesh.material as import("three").MeshStandardMaterial;
           lipMaterial.emissiveIntensity = insideHeat * 1.2;
           lipMaterial.color
-            .copy(bodyColor)
-            .lerp(shardCharColor, Math.min(sinceFail / 1200, 1) * 0.9);
+            .setRGB(1, 1, 1)
+            .lerp(shardCharColor, Math.min(sinceFail / 1200, 1) * 0.8);
         }
       }
 
@@ -716,15 +799,26 @@ export function createBlowoutKit(
         // the fragments as having come OUT of something that was on fire.
         const cool = Math.max(0, 1 - sinceFail / 2400);
         shardMaterial.emissiveIntensity = cool * cool * 2.2;
+        // The vertex colours are the pieces' own colours; this only darkens
+        // them as the soot settles on what came off a burning part.
         shardMaterial.color
-          .copy(bodyColor)
-          .lerp(shardCharColor, Math.min(sinceFail / 900, 1) * 0.85);
+          .setRGB(1, 1, 1)
+          .lerp(shardSootTint, Math.min(sinceFail / 1400, 1) * 0.45);
       }
       for (const shard of shards) {
         if (shard.resting) {
           continue;
         }
-        shard.vy -= SHARD_GRAVITY * seconds;
+        shard.vy -= SHARD_GRAVITY * (flutter ? 0.32 : 1) * seconds;
+        if (flutter) {
+          // Air drag on a flat scrap: it loses its launch speed fast and
+          // sideslips as it falls.
+          const drag = Math.exp(-seconds * 2.6);
+          shard.vx *= drag;
+          shard.vz *= drag;
+          if (shard.vy < -1.1) shard.vy = -1.1;
+          shard.vx += Math.sin(sinceFail * 0.006 + shard.spinX) * seconds * 0.9;
+        }
         shard.mesh.position.x += shard.vx * seconds;
         shard.mesh.position.y += shard.vy * seconds;
         shard.mesh.position.z += shard.vz * seconds;
@@ -852,6 +946,7 @@ export function createBlowoutKit(
       }
       woundCore?.material.dispose();
       internals?.dispose();
+      rupture?.dispose();
       object.parent?.remove(object);
       bodyObject.parent?.remove(bodyObject);
     },
@@ -877,31 +972,45 @@ export const BLOWOUT_BY_FAMILY: Record<string, FailBlowout> = {
   // between showing what happens and putting on a firework display. The
   // families that genuinely do come apart (electrolytic, MOSFET, cell) keep
   // their violence, which is what makes them read as different failures.
+  // Dec 21: thinner still. The coating crazes and flakes (the flakes are the
+  // shards: thin, curled, painted on one side), the film arcs open at its hot
+  // spot for a moment (a few sparks, not a shower), and a small flame takes
+  // on the burning coating and goes out. ROHM: the element melts open at the
+  // hot spot and "the main body may crack".
   resistor: {
-    shards: 3,
-    shardSpeed: 2.1,
-    shardSize: 0.055,
-    sparks: 8,
-    sparkSpeed: 2.6,
-    flameMs: 2600,
-    flameSize: 0.3,
+    shards: 6,
+    shardSpeed: 1.6,
+    shardSize: 0.06,
+    sparks: 3,
+    sparkSpeed: 2.2,
+    flameMs: 1500,
+    flameSize: 0.2,
     vent: "radial",
-    scorch: 0.85,
-    rupture: 0.35,
+    scorch: 0.7,
+    rupture: 0.25,
+    debris: "flake",
+    inner: "#e4dccb",
   },
   // The scored top splits and it fires upward — plug, paper and electrolyte.
   // Fastest, most directional event on the bench, and famously loud.
+  //
+  // Dec 21: no flame and no sparks. What comes out of a vent is hot
+  // electrolyte vapour, "not smoke" (Chemi-con, Panasonic), and molten metal
+  // is a short, not a vent. The pieces are scraps of paper and foil from the
+  // winding (familyRupture.ts tears the top itself open).
   capacitor: {
-    shards: 7,
-    shardSpeed: 4.6,
-    shardSize: 0.05,
-    sparks: 16,
-    sparkSpeed: 5.2,
-    flameMs: 900,
-    flameSize: 0.26,
+    shards: 9,
+    shardSpeed: 3.6,
+    shardSize: 0.06,
+    sparks: 0,
+    sparkSpeed: 2,
+    flameMs: 0,
+    flameSize: 0,
     vent: "up",
-    scorch: 0.7,
+    scorch: 0.45,
     rupture: 0.9,
+    debris: "confetti",
+    inner: "#9a7b55",
   },
   // The package survives; the die inside does not. Nothing flies, nothing
   // burns — this is the quiet death, and it has to stay quiet or every part on
@@ -936,6 +1045,8 @@ export const BLOWOUT_BY_FAMILY: Record<string, FailBlowout> = {
     vent: "radial",
     scorch: 0.5,
     rupture: 0.5,
+    debris: "chunk",
+    inner: "#4a4540",
   },
   // Insulation cooking off the windings: the longest, dirtiest burn on the
   // board, but the coil itself stays put.
@@ -950,6 +1061,8 @@ export const BLOWOUT_BY_FAMILY: Record<string, FailBlowout> = {
     vent: "up",
     scorch: 0.9,
     rupture: 0.3,
+    debris: "flake",
+    inner: "#6b4a22",
   },
   // A transformer is the coil's failure at twice the size: two windings
   // cooking, and an iron core that lets go of its laminations. Same physics —
@@ -968,6 +1081,8 @@ export const BLOWOUT_BY_FAMILY: Record<string, FailBlowout> = {
     vent: "up",
     scorch: 1.0,
     rupture: 0.35,
+    debris: "flake",
+    inner: "#6b4a22",
   },
   // Vents hot gas and burns for a long time afterwards. A cell that lets go is
   // the one failure on this bench that is genuinely dangerous.
@@ -982,6 +1097,8 @@ export const BLOWOUT_BY_FAMILY: Record<string, FailBlowout> = {
     vent: "up",
     scorch: 1.25,
     rupture: 0.75,
+    debris: "flake",
+    inner: "#8d8d8d",
   },
   // Doing its job. The element goes, the glass sooties, and NOTHING else
   // happens — a fuse that threw shrapnel would be a failed fuse.
@@ -1023,6 +1140,8 @@ export const BLOWOUT_BY_FAMILY: Record<string, FailBlowout> = {
     vent: "radial",
     scorch: 1,
     rupture: 1,
+    debris: "chunk",
+    inner: "#4a4540",
   },
   bjt: {
     shards: 7,
@@ -1035,6 +1154,8 @@ export const BLOWOUT_BY_FAMILY: Record<string, FailBlowout> = {
     vent: "radial",
     scorch: 0.95,
     rupture: 0.95,
+    debris: "chunk",
+    inner: "#4a4540",
   },
   // Contacts arcing. The body is undamaged, so it must throw NOTHING and burn
   // nothing — only sparks, and they come from a spot you cannot see into.
@@ -1081,6 +1202,8 @@ export const BLOWOUT_BY_FAMILY: Record<string, FailBlowout> = {
     vent: "up",
     scorch: 1.0,
     rupture: 0.3,
+    debris: "flake",
+    inner: "#6b4a22",
   },
   // A 5 mm bead. There is nothing in it to throw, so it must not.
   thermistor: {
@@ -1094,6 +1217,8 @@ export const BLOWOUT_BY_FAMILY: Record<string, FailBlowout> = {
     vent: "radial",
     scorch: 0.5,
     rupture: 0.25,
+    debris: "chunk",
+    inner: "#5a4a3a",
   },
   // The same junction as a diode, avalanching the other way. Same shape.
   zener_diode: {
@@ -1107,6 +1232,8 @@ export const BLOWOUT_BY_FAMILY: Record<string, FailBlowout> = {
     vent: "radial",
     scorch: 0.7,
     rupture: 0.5,
+    debris: "chunk",
+    inner: "#4a4540",
   },
   // A little die in a big epoxy body: the case takes the whole event and the
   // jet comes out of the split in the top.
@@ -1121,6 +1248,8 @@ export const BLOWOUT_BY_FAMILY: Record<string, FailBlowout> = {
     vent: "up",
     scorch: 0.9,
     rupture: 0.85,
+    debris: "chunk",
+    inner: "#4a4540",
   },
   // Melts rather than bursts — a TO-220 that slid into thermal shutdown sags on
   // its leads and weeps, so it throws almost nothing.
@@ -1135,6 +1264,8 @@ export const BLOWOUT_BY_FAMILY: Record<string, FailBlowout> = {
     vent: "up",
     scorch: 0.8,
     rupture: 0.25,
+    debris: "chunk",
+    inner: "#4a4540",
   },
   // The widest cavity in any plastic package here, emptied in one go: the
   // most violent of the three silicon families.
@@ -1149,6 +1280,8 @@ export const BLOWOUT_BY_FAMILY: Record<string, FailBlowout> = {
     vent: "up",
     scorch: 1.0,
     rupture: 1.0,
+    debris: "chunk",
+    inner: "#4a4540",
   },
   // A block of extruded aluminium, and the only part here with nothing that
   // CAN burn. Saturation discolours the anodising and leaves it hot: no
@@ -1179,6 +1312,8 @@ export const BLOWOUT_BY_FAMILY: Record<string, FailBlowout> = {
     vent: "radial",
     scorch: 0.1,
     rupture: 0.5,
+    debris: "chunk",
+    inner: "#d8d8d8",
   },
   // Nothing to rupture — the failure IS the jacket, burning along the run. So
   // no shards at all and the fire is spread along the part rather than
@@ -1206,6 +1341,8 @@ export const BLOWOUT_BY_FAMILY: Record<string, FailBlowout> = {
     vent: "radial",
     scorch: 0.7,
     rupture: 0.6,
+    debris: "chunk",
+    inner: "#3a3632",
   },
 };
 

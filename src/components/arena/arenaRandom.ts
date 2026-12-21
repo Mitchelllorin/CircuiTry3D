@@ -86,3 +86,50 @@ export function randomScenario(
   const current = scenarios.find((scenario) => scenario.id === currentId) ?? null;
   return pickOther(scenarios, current, rng);
 }
+
+/**
+ * A part-vs-part matchup: two to `count` parts of the SAME kind from different
+ * makers or specs — one maker's resistor against another's under the same load
+ * (Mitchell, 21 Dec: "Make it part vs part"). Only real catalogue parts (the
+ * ones with a maker) are dealt, because the point of the comparison is whose
+ * part holds; a kind with fewer than two of them is skipped.
+ */
+export function randomMatchup(
+  pool: readonly ComponentAction[],
+  count: number,
+  rng: Rng = Math.random,
+  avoidType?: string | null,
+): ComponentAction[] {
+  const byType = new Map<string, ComponentAction[]>();
+  for (const action of pool) {
+    const maker = (action.initialProperties as Record<string, unknown> | undefined)?.manufacturer;
+    if (!maker || !action.builderType) continue;
+    const list = byType.get(action.builderType) ?? [];
+    list.push(action);
+    byType.set(action.builderType, list);
+  }
+  const kinds = [...byType.entries()].filter(([, list]) => list.length >= 2).map(([type]) => type);
+  const type = pickOther(kinds, avoidType ?? null, rng);
+  if (!type) return [];
+  const choices = [...(byType.get(type) ?? [])];
+  const out: ComponentAction[] = [];
+  const size = Math.min(count, choices.length);
+  while (out.length < size) {
+    const index = Math.floor(rng() * choices.length);
+    out.push(choices.splice(index, 1)[0]);
+  }
+  return out;
+}
+
+/** True when every part is the same kind — a part-vs-part matchup. */
+export function isMatchup(types: readonly (string | undefined)[]): boolean {
+  return types.length >= 2 && types.every((type) => type && type === types[0]);
+}
+
+/**
+ * The line the strip reads in part-vs-part, as AutoMotive3D's parts mode does:
+ * "Which goes first: Pistons, Rods, Valves".
+ */
+export function whichGoesFirst(names: readonly string[]): string {
+  return `Which goes first: ${names.join(", ")}`;
+}

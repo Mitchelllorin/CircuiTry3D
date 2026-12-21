@@ -12,8 +12,33 @@ import {
   type BlowoutTextures,
 } from "./failureFx";
 import { createInternalsReveal, failedInternal } from "./componentInternals";
+import { findVentDisc } from "./familyRupture";
 import type { InternalsReveal } from "./componentInternals";
 import { failSignatureFor, type FailSmoke } from "./deathSignatures";
+import {
+  CARD_DELAY_MS,
+  CARD_LINE_MS,
+  CARD_REPORT_MS,
+  MOMENT_LEAD_MS,
+  MOMENT_RETURN_MS,
+  STRAIN_MS,
+  approachMoment,
+  breakRate,
+  breakTimeOf,
+  cancelApproach,
+  currentMoment,
+  easeSweep,
+  resetMoments,
+  strikeMoment,
+  tickMoments,
+} from "./failMoment";
+import {
+  applyDamageShader,
+  damageAt,
+  damageTakeFor,
+  placeDamage,
+  type DamageUniforms,
+} from "./damageShader";
 import { isMobile } from "../../utils/mobilePerformance";
 import type { Vec2 } from "../../schematic/types";
 import { STRESS_MAX, powerAt, voltageAt } from "./stressTest";
@@ -342,6 +367,41 @@ function createTerminalLabel(
   return sprite;
 }
 
+/**
+ * How close to its limit a part is when the camera sets off for it, in
+ * F.U.S.E. severity (2 is failure, 1.2 is "critical"). AutoMotive3D starts its
+ * approach "when a part nears its limit"; this is that point here.
+ */
+const APPROACH_SEVERITY = 1.5;
+
+/** How crooked a burst package is left on its leads: small, fixed per part. */
+function crookOf(phase: number): number {
+  const h = Math.sin(phase * 12.9898) * 43758.5453;
+  return ((h - Math.floor(h)) - 0.5) * 0.14;
+}
+
+/**
+ * Bodies whose coating or moulding crazes into cracks as it burns: lacquered
+ * film resistors, epoxy semiconductor packages, varnished windings.
+ */
+const CRACKING_FAMILIES = new Set([
+  "resistor",
+  "diode",
+  "zener_diode",
+  "bjt",
+  "mosfet",
+  "ic",
+  "opamp",
+  "voltage_regulator",
+  "thermistor",
+  "inductor",
+  "transformer",
+  "motor",
+  "capacitor",
+]);
+/** Clear bodies that cloud over where they burnt rather than charring. */
+const GLASS_FAMILIES = new Set(["led", "fuse", "lamp"]);
+
 /** How many puffs a single plume can have in the air at once. */
 const SMOKE_PUFFS = 36;
 
@@ -352,8 +412,77 @@ type SmokePlume = {
    * @param sinceFail ms since the part failed (drives emission + taper)
    */
   update: (dt: number, sinceFail: number) => void;
+  /**
+   * Thin wisps from a part that is cooking but has not failed yet: a real
+   * resistor smokes BEFORE it opens, and that warning is part of watching one
+   * go. `level` 0 → 1 is how close it is.
+   */
+  wisp: (dt: number, level: number) => void;
   dispose: () => void;
 };
+
+/**
+ * Smoke that looks like smoke.
+ *
+ * The plume was one soft round dot, the same dot thirty-six times, and a column
+ * of identical soft dots is the most recognisable fake-smoke tell there is.
+ * Real smoke is lumpy: billows inside billows, with ragged thin edges. These are
+ * drawn from a cluster of overlapping blobs with a little noise in the alpha,
+ * four different ones, so neighbouring puffs never match.
+ */
+function createSmokeTextures(
+  THREE: typeof import("three"),
+): import("three").CanvasTexture[] {
+  const out: import("three").CanvasTexture[] = [];
+  for (let variant = 0; variant < 4; variant += 1) {
+    const size = 128;
+    const canvas = document.createElement("canvas");
+    canvas.width = size;
+    canvas.height = size;
+    const context = canvas.getContext("2d");
+    if (context) {
+      let seed = 97 + variant * 131;
+      const rand = () => {
+        seed = (seed * 16807) % 2147483647;
+        return seed / 2147483647;
+      };
+      const blobs = 9 + Math.floor(rand() * 5);
+      for (let index = 0; index < blobs; index += 1) {
+        const angle = rand() * Math.PI * 2;
+        const reach = rand() * 30;
+        const x = 64 + Math.cos(angle) * reach;
+        const y = 64 + Math.sin(angle) * reach * 0.85;
+        const radius = 16 + rand() * 22;
+        const gradient = context.createRadialGradient(x, y, 0, x, y, radius);
+        const alpha = 0.22 + rand() * 0.2;
+        gradient.addColorStop(0, `rgba(255,255,255,${alpha})`);
+        gradient.addColorStop(0.6, `rgba(255,255,255,${alpha * 0.45})`);
+        gradient.addColorStop(1, "rgba(255,255,255,0)");
+        context.fillStyle = gradient;
+        context.beginPath();
+        context.arc(x, y, radius, 0, Math.PI * 2);
+        context.fill();
+      }
+      // Speckle the alpha so the edges are wispy rather than airbrushed.
+      const image = context.getImageData(0, 0, size, size);
+      for (let index = 3; index < image.data.length; index += 4) {
+        image.data[index] = Math.round(image.data[index] * (0.72 + rand() * 0.28));
+      }
+      // Fade to nothing at the quad's edge so no corner is ever seen.
+      for (let y = 0; y < size; y += 1) {
+        for (let x = 0; x < size; x += 1) {
+          const d = Math.hypot(x - 63.5, y - 63.5) / 64;
+          const fade = Math.max(0, Math.min(1, (1 - d) / 0.25));
+          const at = (y * size + x) * 4 + 3;
+          image.data[at] = Math.round(image.data[at] * fade);
+        }
+      }
+      context.putImageData(image, 0, 0);
+    }
+    out.push(new THREE.CanvasTexture(canvas));
+  }
+  return out;
+}
 
 /**
  * A puff-sprite plume that hangs off a failed part.
@@ -366,13 +495,13 @@ type SmokePlume = {
 function createSmokePlume(
   THREE: typeof import("three"),
   spec: FailSmoke,
-  texture: import("three").Texture,
+  textures: import("three").Texture[],
 ): SmokePlume {
   const object = new THREE.Group();
   const tint = new THREE.Color(spec.tint);
-  const puffs = Array.from({ length: SMOKE_PUFFS }, () => {
+  const puffs = Array.from({ length: SMOKE_PUFFS }, (_unused, index) => {
     const material = new THREE.SpriteMaterial({
-      map: texture,
+      map: textures[index % textures.length],
       color: tint,
       transparent: true,
       opacity: 0,
@@ -392,23 +521,31 @@ function createSmokePlume(
       vz: 0,
       sway: 0,
       spin: 0,
+      /** A pre-failure wisp: thinner, smaller, shorter-lived. */
+      thin: false,
+      /** Per-puff shade, so a plume is not one flat colour. */
+      shade: 1,
     };
   });
 
   let emitCredit = 0;
+  let wispCredit = 0;
+  const youngTint = tint.clone().multiplyScalar(0.62);
 
-  const spawn = (puff: (typeof puffs)[number]) => {
+  const spawn = (puff: (typeof puffs)[number], thin = false) => {
     // Smoke leaves from the top face of the body, not from a single point —
     // scatter the origin across the package so the column has width.
+    puff.thin = thin;
+    puff.shade = 0.82 + Math.random() * 0.36;
     const angle = Math.random() * Math.PI * 2;
-    const radius = Math.random() * 0.18;
+    const radius = Math.random() * (thin ? 0.08 : 0.18);
     puff.sprite.position.set(
       Math.cos(angle) * radius,
       0.05 + Math.random() * 0.08,
       Math.sin(angle) * radius,
     );
     puff.age = 0;
-    puff.life = 1400 + Math.random() * 1400;
+    puff.life = thin ? 1100 + Math.random() * 900 : 1400 + Math.random() * 1600;
     puff.vx = (Math.random() - 0.5) * spec.spread * 0.35;
     puff.vy = spec.rise * (0.7 + Math.random() * 0.6);
     puff.vz = (Math.random() - 0.5) * spec.spread * 0.35;
@@ -457,13 +594,37 @@ function createSmokePlume(
         puff.sprite.position.z += (puff.vz + Math.cos(puff.sway) * 0.06) * seconds * drag;
         // Swell as it disperses, and thin out with it: quick to appear,
         // slow to fade, which is what reads as "smoke" rather than "sparks".
-        const size = 0.34 + t * (0.95 + spec.spread);
-        puff.sprite.scale.set(size, size, 1);
+        // Fast at first and slower later: a puff billows out as it leaves
+        // the hot surface, then drifts.
+        const grow = 1 - (1 - t) * (1 - t);
+        const size = (puff.thin ? 0.16 : 0.26) + grow * (puff.thin ? 0.5 : 0.95 + spec.spread);
+        // Stretched upward a little: rising smoke is taller than it is wide.
+        puff.sprite.scale.set(size, size * 1.12, 1);
         puff.material.rotation += puff.spin * dt;
-        const fadeIn = Math.min(t / 0.12, 1);
-        const fadeOut = (1 - t) ** 1.5;
-        puff.material.opacity = spec.opacity * fadeIn * fadeOut;
+        const fadeIn = Math.min(t / 0.1, 1);
+        const fadeOut = (1 - t) ** 1.6;
+        puff.material.opacity =
+          spec.opacity * fadeIn * fadeOut * (puff.thin ? 0.45 : 1);
+        // Denser and darker where it leaves the part, paler as it thins.
+        puff.material.color
+          .copy(youngTint)
+          .lerp(tint, Math.min(1, t * 1.6))
+          .multiplyScalar(puff.shade);
       }
+    },
+    wisp(dt, level) {
+      wispCredit += spec.rate * 0.18 * Math.max(0, Math.min(1, level)) * (dt / 1000);
+      while (wispCredit >= 1) {
+        wispCredit -= 1;
+        const free = puffs.find((candidate) => candidate.age >= candidate.life);
+        if (!free) {
+          wispCredit = 0;
+          break;
+        }
+        spawn(free, true);
+      }
+      // Advance whatever is in the air without emitting the failure plume.
+      this.update(dt, Number.POSITIVE_INFINITY);
     },
     dispose() {
       for (const puff of puffs) {
@@ -1045,7 +1206,7 @@ const BENCH_BAR_CLEARANCE_PX = 52;
  * Long enough to read one line, short enough that a six-part run does not end
  * with a wall of text over the dome. Opening the card cancels the countdown.
  */
-const FUSE_CARD_DWELL_MS = 7000;
+const FUSE_CARD_DWELL_MS = CARD_LINE_MS;
 
 /**
  * How far in FRONT of the bottom rail the supply panel sits.
@@ -2033,11 +2194,21 @@ export function ArenaScene({
   // The card used to sit there until dismissed, so the last failure of a run
   // stayed parked over the scene indefinitely. It now clears itself — unless
   // it has been opened for reading, in which case it waits for the user.
+  //
+  // Dec 21, as AutoMotive3D's: an opened report takes itself down too, after
+  // CARD_REPORT_MS, so the last failure of a run never parks over the scene.
+  // The close button still works at any time.
   useEffect(() => {
-    if (!fuseCard || fuseExpanded) {
+    if (!fuseCard) {
       return;
     }
-    const timerId = window.setTimeout(() => setFuseCard(null), FUSE_CARD_DWELL_MS);
+    const timerId = window.setTimeout(
+      () => {
+        setFuseCard(null);
+        setFuseExpanded(false);
+      },
+      fuseExpanded ? CARD_REPORT_MS : FUSE_CARD_DWELL_MS,
+    );
     return () => window.clearTimeout(timerId);
   }, [fuseCard, fuseExpanded]);
 
@@ -2162,6 +2333,7 @@ export function ArenaScene({
     let renderer: import("three").WebGLRenderer | null = null;
     let controls: OrbitControlsInstance | null = null;
     let smokeTextureRef: import("three").CanvasTexture | null = null;
+    let smokeTexturesRef: import("three").CanvasTexture[] = [];
     let blowoutTexturesRef: BlowoutTextures | null = null;
     let flowSystemRef: CurrentFlowAnimationSystem | null = null;
     let lightningRef: LightningFlowSystem | null = null;
@@ -2186,6 +2358,10 @@ export function ArenaScene({
         }[];
         baseColor: import("three").Color;
         smoke: SmokePlume | null;
+        /** Heat-damage uniforms, one per material — see damageShader.ts. */
+        damage: DamageUniforms[];
+        /** An electrolytic's scored top, which domes as pressure builds. */
+        ventDisc: import("three").Mesh | null;
         /**
          * Casing fragments, flame, sparks and the scorch mark left on the
          * bench. Built LAZILY at the moment the part dies rather than up front:
@@ -2608,9 +2784,12 @@ export function ArenaScene({
       ring.position.y = 0.03;
       scene.add(ring);
 
-      // One soft round puff, shared by every plume and tinted per family.
+      // One soft round puff, still used for the failure flash's glare.
       const smokeTexture = createCanvasTexture(THREE, "rgba(255,255,255,0.85)");
       smokeTextureRef = smokeTexture;
+      // Lumpy billows for the plumes themselves — see createSmokeTextures.
+      const smokeTextures = createSmokeTextures(THREE);
+      smokeTexturesRef = smokeTextures;
 
       // Ember and scorch, built once for the whole bench. Every blowout kit
       // borrows these rather than baking its own — a canvas texture is uploaded
@@ -2690,6 +2869,19 @@ export function ArenaScene({
             materials.push(material);
           }
         });
+        // Heat damage is drawn into each surface from the part's own hot spot
+        // (damageShader.ts), patched in NOW with every amount at zero so the
+        // program compiles with the bench, not on the frame something burns.
+        // The battery and the switch never char, so they are left alone.
+        const damage: DamageUniforms[] = [];
+        if (agent.family !== "battery" && agent.family !== "switch") {
+          for (const material of materials) {
+            const uniforms = applyDamageShader(THREE, material);
+            uniforms.uDmgTake.value = damageTakeFor(material.metalness);
+            damage.push(uniforms);
+          }
+          placeDamage(THREE, heatBody, agent.family);
+        }
 
         // Only families that actually smoke get a plume, and it hangs off the
         // GROUP rather than the body — so the smoke keeps rising straight while
@@ -2700,7 +2892,7 @@ export function ArenaScene({
         ).smoke;
         let agentPlume: SmokePlume | null = null;
         if (agentSmokeSpec) {
-          agentPlume = createSmokePlume(THREE, agentSmokeSpec, smokeTexture);
+          agentPlume = createSmokePlume(THREE, agentSmokeSpec, smokeTextures);
           // Leaves from the top of the part, which now sits at rail height
           // rather than up on a plinth.
           agentPlume.object.position.y = CIRCUIT_RAIL_Y + 0.25;
@@ -2806,6 +2998,11 @@ export function ArenaScene({
             opacity: material.opacity,
           })),
           smoke: agentPlume,
+          damage,
+          ventDisc:
+            agent.family === "capacitor" && group.getObjectByName("core")
+              ? findVentDisc(group.getObjectByName("core") as import("three").Object3D)?.disc ?? null
+              : null,
           blowout: null,
           explodeReveal: null,
           pick: pickBox,
@@ -3502,6 +3699,8 @@ export function ArenaScene({
       // When each part first entered "failed", so the plume and the charring
       // can run on their own clock from the moment of failure.
       const failedAt = new Map<string, number>();
+      /** Each failed part's failure clock, paced by breakRate — see failMoment. */
+      const failClock = new Map<string, number>();
       let lastFrameTime = 0;
       // When the bench finished, so the survivor can cool down from that moment.
       let completedAt = 0;
@@ -3521,9 +3720,6 @@ export function ArenaScene({
       const heatHot = new THREE.Color("#ff5512");
       const heatWhite = new THREE.Color("#ffe2b0");
       const charColor = new THREE.Color("#140d06");
-      // Overheating discolouration, BEFORE anything is hot enough to glow: the
-      // scorched-toast brown a cooking resistor or a baked epoxy body goes.
-      const scorchColor = new THREE.Color("#4a2a11");
       // Dull cherry red — the FIRST visible light any material gives off (~600°C).
       const heatDullRed = new THREE.Color("#8c1400");
       const tmpHeatColor = new THREE.Color();
@@ -3576,14 +3772,6 @@ export function ArenaScene({
        */
       const CUT_TAU_MS = 300;
       /**
-       * How long the camera stays on a part after it dies.
-       *
-       * Long enough for the casing to tear, the flame to take and the debris
-       * to land — the blowout's own longest act is the burn, and cutting away
-       * mid-flame wastes the one shot the run is built around.
-       */
-      const FAILURE_HOLD_MS = 4200;
-      /**
        * How long the winner's shot holds before the camera gives the bench
        * back.
        *
@@ -3628,22 +3816,6 @@ export function ArenaScene({
       const INTRO_DWELL_MS = 1700;
       /** How far into each part's dwell its name appears — see the intro block. */
       const INTRO_CAPTION_DELAY_MS = 550;
-      /**
-       * The shortest a failure shot is held before the next death may take
-       * the camera.
-       *
-       * Newest-death-wins used to mean that on a bench of six, parts dying a
-       * second apart each stole the camera from the last before its casing had
-       * even opened — the camera spent the end of every run cutting between
-       * flashes and showed none of them. Deaths now queue: each one gets at
-       * least this long, which covers the pop and the flame taking hold.
-       */
-      const MIN_FAILURE_SHOT_MS = 1900;
-      /**
-       * A queued death older than this is skipped rather than shown late:
-       * by then the event is over and the shot would be of a charred body.
-       */
-      const STALE_DEATH_MS = 3200;
       const chaseLook = new THREE.Vector3();
       const chaseDesired = new THREE.Vector3();
       const chaseDir = new THREE.Vector3();
@@ -3720,35 +3892,22 @@ export function ArenaScene({
       // ── The failure queue ───────────────────────────────────────────────
       /** The death the camera is showing, or null. */
       let failureShotId: string | null = null;
-      let failureShotAt = 0;
+      /** The part the fail moment's sweep is travelling to, and from where. */
+      let sweepFor: string | null = null;
+      let sweepStart = 0;
+      const sweepFromPos = new THREE.Vector3();
+      const sweepFromLook = new THREE.Vector3();
+      /** The pull-back after a moment: eased, MOMENT_RETURN_MS long. */
+      let returnStart = -Infinity;
+      const returnFromPos = new THREE.Vector3();
+      const returnFromLook = new THREE.Vector3();
       /** When the last failure shot let go — the victor shot waits for it. */
       let failureShotEndedAt = 0;
       /** Deaths this run that have had their shot (or were skipped as stale). */
       const shotDeaths = new Set<string>();
       /** Deaths this run whose F.U.S.E. card has been raised. */
       const cardDeaths = new Set<string>();
-      /** Set on the frame a failure shot starts: that move is a cut, not a glide. */
-      let hardCut = false;
-      /** Whether the camera driver had the camera this frame — see syncFuseCards. */
-      let cameraFollowing = false;
 
-      /** Oldest death this run that is still owed a shot, or null. */
-      const nextDeathToShow = (time: number): string | null => {
-        let oldest = Infinity;
-        let id: string | null = null;
-        failedAt.forEach((failedTime, agentId) => {
-          if (failedTime < battleStartedAt || shotDeaths.has(agentId)) return;
-          if (time - failedTime > STALE_DEATH_MS) {
-            shotDeaths.add(agentId);
-            return;
-          }
-          if (failedTime < oldest) {
-            oldest = failedTime;
-            id = agentId;
-          }
-        });
-        return id;
-      };
 
       /**
        * The failure the camera should be on this frame, or null.
@@ -3758,35 +3917,23 @@ export function ArenaScene({
        * holds until the burn has had FAILURE_HOLD_MS.
        */
       const failureShot = (time: number): string | null => {
-        if (failureShotId) {
-          const held = time - failureShotAt;
-          if (held >= MIN_FAILURE_SHOT_MS) {
-            const next = nextDeathToShow(time);
-            if (next) {
-              failureShotId = next;
-              failureShotAt = time;
-              shotDeaths.add(next);
-              hardCut = true;
-              return next;
-            }
-            const sinceDeath = time - (failedAt.get(failureShotId) ?? 0);
-            if (sinceDeath >= FAILURE_HOLD_MS && held >= MIN_FAILURE_SHOT_MS) {
-              hideFuseCardRef.current(failureShotId);
-              failureShotId = null;
-              failureShotEndedAt = time;
-              return null;
-            }
+        // Dec 21: the shot list is the fail moment's (failMoment.ts), the same
+        // shot AutoMotive3D makes: the camera sets off while the part is still
+        // whole, the part strains, breaks and settles on camera, then the
+        // camera pulls back. It used to wait for the death and cut to it.
+        const moment = currentMoment();
+        if (moment) {
+          if (failureShotId !== moment.id) {
+            failureShotId = moment.id;
+            shotDeaths.add(moment.id);
           }
-          return failureShotId;
+          return moment.id;
         }
-        const next = nextDeathToShow(time);
-        if (next) {
-          failureShotId = next;
-          failureShotAt = time;
-          shotDeaths.add(next);
-          hardCut = true;
+        if (failureShotId) {
+          failureShotId = null;
+          failureShotEndedAt = time;
         }
-        return next;
+        return null;
       };
 
       /**
@@ -3801,12 +3948,11 @@ export function ArenaScene({
       const syncFuseCards = (time: number): void => {
         failedAt.forEach((failedTime, agentId) => {
           if (failedTime < battleStartedAt || cardDeaths.has(agentId)) return;
-          if (!cameraFollowing || agentId === failureShotId) {
-            cardDeaths.add(agentId);
-            showFuseCardRef.current(agentId);
-          } else if (time - failedTime > STALE_DEATH_MS + 200) {
-            cardDeaths.add(agentId);
-          }
+          // The card comes in after the break, not on it — the break is the
+          // shot, and a card over it hides the thing it names.
+          if (time - failedTime < CARD_DELAY_MS) return;
+          cardDeaths.add(agentId);
+          showFuseCardRef.current(agentId);
         });
       };
 
@@ -3901,7 +4047,6 @@ export function ArenaScene({
         // and every early return below (the user took the camera, there is no
         // subject) means there is nothing to isolate.
         isolateId = null;
-        cameraFollowing = false;
         if (!controls) {
           return false;
         }
@@ -3945,7 +4090,6 @@ export function ArenaScene({
           endIntro();
           return false;
         }
-        cameraFollowing = true;
 
         // A part the user has TAPPED outranks everything: they asked to watch
         // that one, and the camera arguing with them about which component is
@@ -4073,7 +4217,12 @@ export function ArenaScene({
           // Both wait out the establishing beat: the throw is a bench-wide
           // event, and a close-up before you have seen the whole board has
           // nothing to be close to.
-          if (time - battleStartedAt > ESTABLISH_MS) {
+          // ...and not while the camera is pulling back from a fail moment,
+          // which has to finish its move before the walk takes the camera.
+          if (
+            time - battleStartedAt > ESTABLISH_MS &&
+            time - failureShotEndedAt > MOMENT_RETURN_MS
+          ) {
             target = selection && agentObjects.has(selection)
               ? selection
               : walkTarget(time);
@@ -4088,7 +4237,21 @@ export function ArenaScene({
             return false;
           }
           // Nothing to look at: hand the shot back where it was taken from,
-          // then let go for good.
+          // then let go for good. After a fail moment this is the pull-back,
+          // eased over MOMENT_RETURN_MS like the sweep in.
+          if (sweepFor !== null) {
+            sweepFor = null;
+            returnStart = time;
+            returnFromPos.copy(camera.position);
+            returnFromLook.copy(controls.target);
+          }
+          const backT = (time - returnStart) / MOMENT_RETURN_MS;
+          if (backT >= 0 && backT < 1) {
+            const eased = easeSweep(backT);
+            camera.position.lerpVectors(returnFromPos, chaseHandoff, eased);
+            controls.target.lerpVectors(returnFromLook, cameraTarget, eased);
+            return true;
+          }
           camera.position.lerp(chaseHandoff, k);
           controls.target.lerp(cameraTarget, k);
           if (
@@ -4148,10 +4311,35 @@ export function ArenaScene({
         // breathe without the frame creeping.
         const changedSubject = target !== chaseSubject;
         chaseSubject = target;
-        if (hardCut) {
-          hardCut = false;
-          camera.position.copy(chaseDesired);
-          controls.target.copy(chaseLook);
+        // ── The fail moment's sweep ──────────────────────────────────────
+        // Eased in and out on a sine over MOMENT_LEAD_MS, from wherever the
+        // camera was, so the eye can follow the bench go out of frame and the
+        // part come in. Never a cut: a cut arrives after the part has gone.
+        const moment = currentMoment();
+        if (moment && moment.id === target) {
+          if (sweepFor !== moment.id) {
+            sweepFor = moment.id;
+            sweepStart = time;
+            sweepFromPos.copy(camera.position);
+            sweepFromLook.copy(controls.target);
+          }
+          const sweepT = easeSweep((time - sweepStart) / MOMENT_LEAD_MS);
+          if (sweepT < 1) {
+            camera.position.lerpVectors(sweepFromPos, chaseDesired, sweepT);
+            controls.target.lerpVectors(sweepFromLook, chaseLook, sweepT);
+          } else {
+            camera.position.lerp(chaseDesired, k);
+            controls.target.lerp(chaseLook, k);
+          }
+          // A short jolt as it lets go.
+          if (moment.breakAt != null) {
+            const joltT = (time - moment.breakAt) / 260;
+            if (joltT >= 0 && joltT < 1) {
+              const amp = 0.07 * (1 - joltT);
+              camera.position.x += (Math.random() - 0.5) * amp;
+              camera.position.y += (Math.random() - 0.5) * amp;
+            }
+          }
           return true;
         }
         const moveK = changedSubject ? kCut : k;
@@ -4222,9 +4410,10 @@ export function ArenaScene({
               holder.add(body);
               holder.updateMatrixWorld(true);
             }
-            const internals = body ? createInternalsReveal(THREE, agent.family, body) : null;
             const kit = createBlowoutKit(THREE, blowoutFor(agent.family, agent.failureVisual), {
-              internals,
+              internals: null,
+              family: agent.family,
+              body,
               railY: CIRCUIT_RAIL_Y,
               bodyColor: entry.materialColors[0] ?? entry.baseColor,
               popMs: failSignatureFor(agent.family, agent.failureVisual).popMs,
@@ -4276,6 +4465,37 @@ export function ArenaScene({
           ? Math.min(time - lastFrameTime, 64)
           : 16;
         lastFrameTime = time;
+
+        // ── The fail moment (failMoment.ts) ───────────────────────────────
+        // A part close to its limit gets the camera before it goes; a part
+        // that has reached it waits for the camera, strains, then breaks.
+        {
+          const runStatus = statusRef.current;
+          if (runStatus === "battling" || runStatus === "complete") {
+            for (const agent of agentsRef.current) {
+              if (agent.phase === "failed" && breakTimeOf(agent.id) == null) {
+                strikeMoment(agent.id, time);
+              }
+            }
+            const moment = currentMoment();
+            if (runStatus === "battling" && !moment) {
+              let nearest: ArenaBattleAgent | null = null;
+              for (const agent of agentsRef.current) {
+                if (agent.phase === "failed") continue;
+                if (agent.severity < APPROACH_SEVERITY) continue;
+                if (!nearest || agent.severity > nearest.severity) nearest = agent;
+              }
+              if (nearest) approachMoment(nearest.id, time);
+            } else if (moment?.pending) {
+              const subject = agentsRef.current.find((agent) => agent.id === moment.id);
+              // The load came off before it let go: back out.
+              if (!subject || (subject.phase !== "failed" && subject.severity < APPROACH_SEVERITY - 0.25)) {
+                cancelApproach();
+              }
+            }
+          }
+          tickMoments(time);
+        }
 
         // ── Adaptive resolution, averaged over 30-frame chunks ────────────
         // See the basePixelRatio note at the renderer. Averaged rather than
@@ -4434,14 +4654,17 @@ export function ArenaScene({
           if (statusRef.current === "complete") {
             completedAt = time;
           }
+          if (statusRef.current !== "complete") {
+            // A new run, or a reset: no shot is owed from the last one.
+            resetMoments();
+          }
           if (statusRef.current === "battling") {
             battleStartedAt = time;
             failureShotId = null;
             failureShotEndedAt = 0;
             shotDeaths.clear();
             cardDeaths.clear();
-            hardCut = false;
-            // A fresh shuffle per run — that is what stops a re-run of the
+                // A fresh shuffle per run — that is what stops a re-run of the
             // same bench from being the same film. Cleared rather than
             // reshuffled here so the order is drawn when the walk actually
             // starts, by which time the roster is settled.
@@ -4903,22 +5126,13 @@ export function ArenaScene({
         if (
           highlightState &&
           !suppressedLead &&
+          // A failure's flash belongs to its break, on camera (failMoment.ts),
+          // not to the tick the bench reached the limit.
+          highlightState.kind !== "fail" &&
           highlightState.token !== lastHighlightTokenRef.current
         ) {
           lastHighlightTokenRef.current = highlightState.token;
-          let flashMs = 320;
-          if (highlightState.kind === "fail") {
-            // A capacitor venting takes far longer to let go than an LED
-            // popping — each family dies on its own clock.
-            const failing = agentsRef.current.find(
-              (candidate) => candidate.id === highlightState.agentId,
-            );
-            const failSig = failSignatureFor(
-              failing?.family ?? "generic",
-              failing?.failureVisual ?? null,
-            );
-            flashMs = failSig.popMs;
-          }
+          const flashMs = 320;
           attackFlashUntil.set(highlightState.agentId, time + flashMs);
         }
 
@@ -4970,7 +5184,18 @@ export function ArenaScene({
           // Only the component body (core) ever moves under stress — the dais,
           // ring and the metrics nameplate stay rock-steady at the seat.
           const shaker = core ?? group;
-          const isFailed = agent.phase === "failed";
+          // A part that has reached its limit is not drawn failed straight
+          // away: it waits for the camera, strains whole on screen, and only
+          // then lets go (failMoment.ts). `strain` runs 0 → 1 over that beat.
+          const breakAt = breakTimeOf(agent.id);
+          const atLimit = agent.phase === "failed";
+          const isFailed = atLimit && breakAt != null && time >= breakAt;
+          const holding = atLimit && !isFailed;
+          const strain =
+            holding && breakAt != null
+              ? clampNum(1 - (breakAt - time) / STRAIN_MS, 0, 1)
+              : 0;
+          const strainWisp = holding ? 0.35 + strain * 0.65 : 0;
           /**
            * How far THIS part's package is opened.
            *
@@ -5007,10 +5232,15 @@ export function ArenaScene({
 
           // How hot the part is running (also drives the glow). Beyond 1 = over
           // the junction limit.
-          const heatT = clampNum(
-            (agent.tempC - 40) / Math.max(agent.ratings.junctionLimitC - 40, 30),
-            0,
-            1.4,
+          const heatT = Math.max(
+            clampNum(
+              (agent.tempC - 40) / Math.max(agent.ratings.junctionLimitC - 40, 30),
+              0,
+              1.4,
+            ),
+            // Straining at its limit: it is at least at the point of glowing,
+            // and climbs into it over the strain.
+            holding ? 1 + strain * 0.3 : 0,
           );
 
           if (isFailed) {
@@ -5018,14 +5248,16 @@ export function ArenaScene({
             // component dies the way that component actually dies.
             const sig = failSignatureFor(agent.family, agent.failureVisual);
             if (!failedAt.has(agent.id)) {
-              failedAt.set(agent.id, time);
+              failedAt.set(agent.id, breakAt ?? time);
             }
-            const sinceFail = time - (failedAt.get(agent.id) ?? time);
-            const flashEnd = attackFlashUntil.get(agent.id) ?? 0;
-            const popping = flashEnd > time;
-            const popT = popping
-              ? clampNum((flashEnd - time) / sig.popMs, 0, 1)
-              : 0; // 1 → 0
+            // The failure's own clock, run at the moment's break pace: at
+            // speed as it lets go, then slowing to watch it (breakRate).
+            const sinceFail =
+              (failClock.get(agent.id) ?? 0) +
+              frameDelta * breakRate(time - (breakAt ?? time));
+            failClock.set(agent.id, sinceFail);
+            const popping = sinceFail < sig.popMs;
+            const popT = popping ? clampNum(1 - sinceFail / sig.popMs, 0, 1) : 0; // 1 → 0
             // Seat stays put; the body alone reacts, then settles.
             group.position.set(seatX, 0, seatZ);
             const coreBase = core ? 1.15 : 1;
@@ -5033,31 +5265,34 @@ export function ArenaScene({
 
             switch (sig.motion) {
               case "vent": {
-                // Swells hard, splits, and jets — it puffs up before it goes.
+                // Dec 21: the can no longer balloons. A real can does not grow
+                // by a fifth; its top domes (familyRupture.ts) and the whole
+                // part kicks back once as the vent lets go — the recoil of the
+                // jet, which is the only motion an electrolytic makes.
                 const swell = Math.sin((1 - popT) * Math.PI); // 0 → 1 → 0
-                shaker.position.set(0, popping ? swell * 0.12 : 0, 0);
+                const kick = popping ? Math.max(0, popT - 0.7) / 0.3 : 0;
+                shaker.position.set(0, popping ? swell * 0.02 : 0, 0);
+                shaker.position.x = (Math.random() - 0.5) * kick * 0.05;
+                shaker.position.z = (Math.random() - 0.5) * kick * 0.05;
                 shaker.rotation.z = 0;
-                shaker.scale.set(
-                  coreBase * (1 + swell * 0.22),
-                  coreBase * (1 + swell * 0.45),
-                  coreBase * (1 + swell * 0.22),
-                );
-                flashT = popping ? swell : 0;
+                shaker.scale.setScalar(coreBase * (1 + swell * 0.015));
+                flashT = popping ? swell * 0.6 : 0;
                 break;
               }
               case "burst": {
-                // Splits the package: one hard punch, left small and crooked.
-                const shake = popping ? 0.3 * popT : 0;
+                // Dec 21: one hard jolt as the package splits, and it is left
+                // knocked slightly crooked on its leads. It used to swell to
+                // half again its size and shrink to two thirds, which no
+                // package does — it is cracked, not smaller.
+                const shake = popping ? 0.12 * popT * popT : 0;
                 shaker.position.x = (Math.random() - 0.5) * shake;
                 shaker.position.z = (Math.random() - 0.5) * shake;
-                shaker.position.y = popping ? 0.1 + popT * 0.5 : 0;
-                shaker.rotation.z = popping
-                  ? (Math.random() - 0.5) * 0.7 * popT
-                  : 0.3;
-                shaker.scale.setScalar(
-                  coreBase *
-                    (popping ? 0.7 + Math.sin(popT * Math.PI) * 0.85 : 0.66),
-                );
+                shaker.position.y = popping ? popT * popT * 0.06 : 0;
+                const settle = popping ? 1 - popT : 1;
+                shaker.rotation.z =
+                  (popping ? (Math.random() - 0.5) * 0.12 * popT : 0) +
+                  settle * crookOf(ph);
+                shaker.scale.setScalar(coreBase);
                 flashT = popT;
                 break;
               }
@@ -5086,17 +5321,19 @@ export function ArenaScene({
                 // Cooks and slumps: a brief convulsion, then settles charred.
                 const shake = popping ? 0.1 * popT : 0;
                 const slump = 1 - popT;
-                const squash = sig.motion === "sag" ? 0.4 : 0.12;
+                // Dec 21: a cooked part barely changes shape. A TO-220 that
+                // melts leans over on its softened leads rather than squashing.
+                const squash = sig.motion === "sag" ? 0.05 : 0.015;
                 shaker.position.x = (Math.random() - 0.5) * shake;
                 shaker.position.z = (Math.random() - 0.5) * shake;
                 shaker.position.y = popping ? 0.04 * popT : 0;
-                shaker.rotation.z = popping
-                  ? (Math.random() - 0.5) * 0.18 * popT
-                  : 0;
+                const lean = sig.motion === "sag" ? slump * 0.2 : 0;
+                shaker.rotation.z =
+                  (popping ? (Math.random() - 0.5) * 0.08 * popT : 0) + lean;
                 shaker.scale.set(
-                  coreBase * (1 + slump * 0.08),
+                  coreBase * (1 + slump * squash * 0.3),
                   coreBase * (1 - slump * squash),
-                  coreBase * (1 + slump * 0.08),
+                  coreBase * (1 + slump * squash * 0.3),
                 );
                 flashT = popT;
                 break;
@@ -5182,38 +5419,44 @@ export function ArenaScene({
               light.intensity = 0;
             }
 
-            // ── Charring ── the body itself blackens. Without this a "burnt"
-            // resistor keeps its factory beige and only the glow changes, which
-            // reads as a lighting effect rather than a destroyed part. Always
-            // lerped from the ORIGINAL colour so it can't creep frame to frame.
-            if (sig.char) {
-              const charT =
-                clampNum(sinceFail / Math.max(sig.popMs, 1), 0, 1) * sig.char;
+            // ── Charring ── the body itself burns, from its hot spot out.
+            // It used to blacken evenly from end to end, leads included, which
+            // is what made a burnt part look painted rather than burnt. The
+            // burn now spreads along a ragged front from where the part really
+            // failed, crazes into cracks that glow while it is still hot, and
+            // glass and clear epoxy cloud over where they burnt instead of
+            // going opaque all over (damageShader.ts).
+            {
+              const glassy = materialFinish.some((finish) => finish.opacity < 1);
+              const after = damageAt({
+                heat: null,
+                sinceMs: sinceFail,
+                char: sig.char ?? 0.6,
+                cracks: CRACKING_FAMILIES.has(agent.family),
+                glass: glassy && GLASS_FAMILIES.has(agent.family),
+                hotAfter: Boolean(sig.hot),
+              });
               materials.forEach((material, index) => {
                 const original = materialColors[index];
                 if (original) {
-                  material.color.copy(original).lerp(charColor, charT);
+                  material.color.copy(original);
                 }
-                // Soot scatters light. A burnt part must also go MATTE — left
-                // glossy, a darkened body just mirrors the arena's blue key
-                // light and reads as a cold purple sheen rather than as carbon.
                 const finish = materialFinish[index];
                 if (finish) {
-                  material.metalness = finish.metalness * (1 - charT * 0.95);
-                  material.roughness =
-                    finish.roughness + (0.96 - finish.roughness) * charT;
-                  // Soot is deposited ON the inside of the glass. A blown fuse,
-                  // a burnt-out lamp and a dead LED all go from see-through to
-                  // clouded — so the parts that are DELIBERATELY translucent
-                  // (fuse glass 0.6, lamp envelope 0.85, LED lens 0.7) must lose
-                  // that translucency as they blacken. Left transparent, a
-                  // failed part keeps showing the arena through its own corpse.
-                  if (finish.opacity < 1) {
-                    material.opacity =
-                      finish.opacity + (1 - finish.opacity) * charT;
-                  }
+                  material.metalness = finish.metalness;
+                  material.roughness = finish.roughness;
+                  material.opacity = finish.opacity;
                 }
               });
+              for (const uniforms of objectEntry.damage) {
+                uniforms.uDmgSpread.value = after.spread;
+                uniforms.uDmgBurn.value = after.burn;
+                uniforms.uDmgCrack.value = after.crack;
+                uniforms.uDmgGlow.value = after.glow;
+                uniforms.uDmgCloud.value = after.cloud;
+                // The ember, and the flash's own glow, live at the hot spot.
+                uniforms.uDmgLocalGlow.value = 1;
+              }
             }
 
             // ── Plume ── only for families that actually smoke.
@@ -5242,12 +5485,19 @@ export function ArenaScene({
               // built first because it decides whether the kit builds its generic
               // wound at all (see BlowoutOptions.internals). It parents itself to
               // the body, so the inside of a part convulses with the part.
-              const internals = createInternalsReveal(THREE, agent.family, core);
+              // No cutaway at a failure (Dec 21). The package used to be cut
+              // into hinged wedges and swung open onto a perfect model of its
+              // insides: a capacitor split down its length, a resistor fell
+              // into rings, an LED opened like a flower. No part fails like
+              // that, and it is what made the failures look computer-made.
+              // The cutaway stays where it is honest — the Explode dial.
               objectEntry.blowout = createBlowoutKit(
                 THREE,
                 blowoutFor(agent.family, agent.failureVisual),
                 {
-                  internals,
+                  internals: null,
+                  family: agent.family,
+                  body: core,
                   railY: CIRCUIT_RAIL_Y,
                   // Debris is made of the part it came off. materialColors[0]
                   // is the body's ORIGINAL colour — reading the live material
@@ -5305,7 +5555,7 @@ export function ArenaScene({
             // Without this the winner keeps breathing its heat glow on a dead
             // bench, which reads as "still under test".
             const coolT =
-              statusRef.current === "complete"
+              statusRef.current === "complete" && !holding
                 ? clampNum(1 - (time - completedAt) / 2600, 0, 1)
                 : 1;
             const stressLevel =
@@ -5337,8 +5587,12 @@ export function ArenaScene({
             // reads as measurement equipment instead of a video game.
             const shakeOn = componentShakeRef.current;
             const coreBase = core ? 1.15 : 1;
-            const jitterAmp = shakeOn ? 0.006 + stressLevel * 0.03 : 0;
-            const freq = 0.02 + stressLevel * 0.06;
+            // At its limit, it trembles whatever the setting: that is the
+            // strain beat of the fail moment, as AutoMotive3D's part does.
+            const jitterAmp =
+              (shakeOn ? 0.006 + stressLevel * 0.03 : 0) +
+              (holding ? 0.008 + strain * 0.022 : 0);
+            const freq = holding ? 0.09 : 0.02 + stressLevel * 0.06;
             group.position.set(seatX, 0, seatZ);
             shaker.position.x = Math.sin(time * freq * 1.3 + ph) * jitterAmp;
             shaker.position.z = Math.cos(time * freq + ph) * jitterAmp;
@@ -5370,19 +5624,56 @@ export function ArenaScene({
             //   1. SCORCH  — the body browns as it bakes. No light at all.
             //   2. GLOW    — only past the junction limit does it incandesce,
             //                and it starts at dull cherry red, not orange.
-            const scorchT = clampNum((heatShown - 0.5) / 0.5, 0, 1) * 0.6;
+            //
+            // Dec 21: the browning is no longer one colour poured over the
+            // whole part. It starts at the part's hot spot and spreads along
+            // a ragged front (damageShader.ts), so a cooking resistor browns
+            // in the middle of its film first and its bands go one at a time.
+            const liveSig = failSignatureFor(agent.family, agent.failureVisual);
+            const liveDamage = damageAt({
+              heat: heatShown,
+              sinceMs: null,
+              char: liveSig.char ?? 0.6,
+              cracks: false,
+              glass: false,
+              hotAfter: Boolean(liveSig.hot),
+            });
             materials.forEach((material, index) => {
               const original = materialColors[index];
               if (original) {
-                material.color.copy(original).lerp(scorchColor, scorchT);
+                material.color.copy(original);
               }
-              // Baked surfaces go matte as the finish breaks down.
               const finish = materialFinish[index];
               if (finish) {
-                material.roughness =
-                  finish.roughness + (0.9 - finish.roughness) * scorchT;
+                material.roughness = finish.roughness;
               }
             });
+            for (const uniforms of objectEntry.damage) {
+              uniforms.uDmgSpread.value = liveDamage.spread;
+              uniforms.uDmgBurn.value = liveDamage.burn;
+              uniforms.uDmgCrack.value = 0;
+              uniforms.uDmgGlow.value = 0;
+              uniforms.uDmgCloud.value = liveDamage.cloud;
+              uniforms.uDmgLocalGlow.value = 0;
+            }
+            // A part that is cooking smokes BEFORE it fails — thin wisps off
+            // the hot spot from just short of its limit. It is the warning a
+            // tech actually gets on a bench, and it is what makes the failure
+            // read as the end of something you watched build.
+            // An electrolytic's top domes under pressure before it vents —
+            // "internal pressure forced the terminal to bulge out".
+            if (objectEntry.ventDisc) {
+              const swell = clampNum((heatShown - 0.9) / 0.4, 0, 1);
+              objectEntry.ventDisc.scale.set(1 + swell * 0.04, 1 + swell * 2.4, 1 + swell * 0.04);
+            }
+            const livePlume = objectEntry.smoke;
+            if (livePlume) {
+              const wispLevel = clampNum((heatShown - 0.85) / 0.3, 0, 1) + strainWisp;
+              if (wispLevel > 0 || livePlume.object.visible) {
+                livePlume.object.visible = true;
+                livePlume.wisp(frameDelta, wispLevel);
+              }
+            }
 
             // Incandescence: 0 at the junction limit, full by ~40% over it.
             const glowT = clampNum((heatShown - 1) / 0.4, 0, 1);
@@ -5409,14 +5700,18 @@ export function ArenaScene({
               const rest = material.userData.restEmissive as
                 | import("three").Color
                 | undefined;
+              const uniforms = material.userData.damage as DamageUniforms | undefined;
               if (rest && glowT <= 0) {
                 material.emissive.copy(rest);
                 material.emissiveIntensity =
                   (material.userData.restEmissiveIntensity as number) * coolT +
                   (isFlashing ? 0.5 : 0);
+                if (uniforms) uniforms.uDmgLocalGlow.value = 0;
               } else {
                 material.emissive.copy(tmpHeatColor);
                 material.emissiveIntensity = emissiveIntensity;
+                // Incandescence comes from the hot spot, not the whole part.
+                if (uniforms) uniforms.uDmgLocalGlow.value = glowT > 0 ? 1 : 0;
               }
             }
             // Nothing drives the survivor once the bench is over, so its light
@@ -5430,8 +5725,9 @@ export function ArenaScene({
             // undamaged part: clear the char, the plume and the failure clock.
             // (Body colour/roughness are already rewritten from the originals
             // every frame above; metalness is only touched by charring.)
-            if (failedAt.has(agent.id)) {
+            if (failedAt.has(agent.id) && !holding) {
               failedAt.delete(agent.id);
+              failClock.delete(agent.id);
               materials.forEach((material, index) => {
                 const finish = materialFinish[index];
                 if (finish) {
@@ -5644,6 +5940,7 @@ export function ArenaScene({
       resizeObserver?.disconnect();
       controls?.dispose();
       smokeTextureRef?.dispose();
+      smokeTexturesRef.forEach((texture) => texture.dispose());
       blowoutTexturesRef?.dispose();
       flowSystemRef?.dispose();
       lightningRef?.dispose();

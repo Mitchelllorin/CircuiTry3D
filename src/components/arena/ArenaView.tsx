@@ -14,7 +14,14 @@ import {
 import { ArenaPartEditor } from "./ArenaPartEditor";
 import { ArenaDashboard } from "./ArenaDashboard";
 import { ArenaQuickBar } from "./ArenaQuickBar";
-import { randomField, randomPool, randomScenario } from "./arenaRandom";
+import {
+  isMatchup,
+  randomField,
+  randomMatchup,
+  randomPool,
+  randomScenario,
+  whichGoesFirst,
+} from "./arenaRandom";
 import { ARENA_SCENARIOS } from "./scenarios";
 import { UNIFIED_COMPONENT_ACTIONS } from "../builder/componentLibrary";
 import { ArenaScene } from "./ArenaScene";
@@ -66,7 +73,12 @@ export default function ArenaView({
   // Workspace variant: terminal exit sweep, distinct from the panel-driven camera.
   const [isExiting, setIsExiting] = useState(false);
   // Arena entry: solo bench first ("playable datasheet"), then head-to-head battle.
-  const [arenaMode, setArenaMode] = useState<"bench" | "battle">("bench");
+  /**
+   * Which bench: one part to failure (Solo), a field of different parts
+   * (Battle), or parts of the same kind from different makers against each
+   * other (Part vs part — Mitchell, 21 Dec: "Make it part vs part").
+   */
+  const [arenaMode, setArenaMode] = useState<"bench" | "battle" | "parts">("bench");
 
   useEffect(() => {
     const refreshPayload = () => setSessionPayload(loadArenaSessionPayload());
@@ -391,6 +403,10 @@ export default function ArenaView({
   // the switch is thrown — during the introduction or after it.
   const [introKey, setIntroKey] = useState(0);
   const dealRandomField = useCallback(() => {
+    if (arenaMode === "parts") {
+      dealMatchupRef.current();
+      return;
+    }
     const field = randomField(randomDeck, ARENA_ROSTER_MAX);
     if (field.length === 0) return;
     setArenaMode("battle");
@@ -400,7 +416,33 @@ export default function ArenaView({
     const next = randomScenario(ARENA_SCENARIOS, scenario.id);
     if (next) selectScenario(next.id);
     setIntroKey((key) => key + 1);
-  }, [randomDeck, scenario.id, selectScenario]);
+  }, [arenaMode, randomDeck, scenario.id, selectScenario]);
+
+  /**
+   * Part vs part's Random: two or three parts of ONE kind from different
+   * makers or specs, under new conditions. The same one-tap loop as Battle's,
+   * and the run still starts only when the switch is thrown.
+   */
+  const dealMatchupRef = useRef<() => void>(() => {});
+  dealMatchupRef.current = () => {
+    const currentType = rosterSources[0]?.type ?? null;
+    const matchup = randomMatchup(randomDeck, 2 + Math.floor(Math.random() * 2), Math.random, currentType);
+    if (matchup.length < 2) return;
+    setArenaMode("parts");
+    setRosterSources(matchup.map((action, index) => arenaSourceFromLibrary(action, index)));
+    pendingPickIndexRef.current = null;
+    setSelectedAgentId(null);
+    const next = randomScenario(ARENA_SCENARIOS, scenario.id);
+    if (next) selectScenario(next.id);
+    setIntroKey((key) => key + 1);
+  };
+  /** Into Part vs part: keep a same-kind field, otherwise deal one. */
+  const enterPartVsPart = useCallback(() => {
+    setArenaMode("parts");
+    if (!isMatchup(rosterSources.map((source) => source.type))) {
+      dealMatchupRef.current();
+    }
+  }, [rosterSources]);
 
   // ── The supply, now that the dashboard is DOM ─────────────────────────
   // These two used to live inside ArenaScene's closure, because the faders
@@ -585,6 +627,7 @@ export default function ArenaView({
           <ArenaBenchView
             roster={arenaAgents}
             onSwitchToBattle={() => setArenaMode("battle")}
+            onSwitchToParts={enterPartVsPart}
             // One selection and one roster across both arena modes, so walking
             // from the bench into a battle keeps the part you were looking at.
             selectedAgentId={selectedAgentId}
@@ -725,6 +768,13 @@ export default function ArenaView({
           onRemoveAgent={handleRemoveAgent}
           onEditAgent={setEditingAgentId}
           rosterFull={rosterSources.length >= ARENA_ROSTER_MAX}
+          // Part vs part reads the question it answers, as AutoMotive3D's
+          // parts mode does: "Which goes first: …".
+          fieldLabel={
+            arenaMode === "parts"
+              ? whichGoesFirst(agents.map((agent) => agent.name))
+              : undefined
+          }
           scenario={scenario}
           onSelectScenario={selectScenario}
           onInsetChange={setTopInset}
@@ -785,9 +835,11 @@ export default function ArenaView({
           onSeriesOhmsChange={(ohms) => applySupply(voltsMultiple, ohms)}
           onHeightChange={setDashHeight}
           onThrowSwitch={status === "battling" ? resetTest : startTest}
-          mode="battle"
+          mode={arenaMode === "parts" ? "parts" : "battle"}
           onSwitchMode={(next) => {
             if (next === "bench") setArenaMode("bench");
+            else if (next === "battle") setArenaMode("battle");
+            else enterPartVsPart();
           }}
           onReset={resetTest}
           thermal={thermal}
@@ -802,9 +854,13 @@ export default function ArenaView({
             className="arena-next6"
             style={{ insetBlockEnd: `${dashHeight + 52}px` }}
             onClick={dealRandomField}
-            aria-label="Next 6: six new random parts and new conditions. Throw the switch to run them."
+            aria-label={
+              arenaMode === "parts"
+                ? "Next matchup: new parts of one kind and new conditions. Throw the switch to run them."
+                : "Next 6: six new random parts and new conditions. Throw the switch to run them."
+            }
           >
-            ⚄ Next 6
+            {arenaMode === "parts" ? "⚄ Next matchup" : "⚄ Next 6"}
           </button>
         ) : null}
         {/* The params panel that sat here is gone — see ArenaBenchView for why,
