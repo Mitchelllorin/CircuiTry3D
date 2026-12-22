@@ -53,6 +53,8 @@ export type ArenaSolveResult = {
   equivalentOhms: number;
   /** Volts left across the rails after the cell's internal drop. */
   terminalVolts: number;
+  /** True when the supply hit its current limit and dropped its voltage. */
+  limited: boolean;
 };
 
 const EMPTY = (count: number): ArenaSolveResult => ({
@@ -61,6 +63,7 @@ const EMPTY = (count: number): ArenaSolveResult => ({
   totalAmps: 0,
   equivalentOhms: Number.POSITIVE_INFINITY,
   terminalVolts: 0,
+  limited: false,
 });
 
 const at = (x: number, z: number): Vec2 => ({ x, z });
@@ -86,8 +89,14 @@ export function solveArenaCircuit(params: {
   sourceOhms: number;
   /** An open switch is an open circuit — nothing flows anywhere. */
   switchClosed: boolean;
+  /**
+   * The supply's current limit, A. A bench supply in constant-current mode
+   * lowers its own voltage until the load draws no more than this. Omitted or
+   * non-positive: no limit.
+   */
+  currentLimitAmps?: number;
 }): ArenaSolveResult {
-  const { geometry, branches, railVolts, sourceOhms, switchClosed } = params;
+  const { geometry, branches, railVolts, sourceOhms, switchClosed, currentLimitAmps } = params;
   const { halfX, halfZ, batteryHalf, seats } = geometry;
 
   if (!switchClosed || !branches.length || !(railVolts > 0)) {
@@ -232,7 +241,7 @@ export function solveArenaCircuit(params: {
     return { ...EMPTY(branches.length), status: solution.status };
   }
 
-  const branchAmps = branchElementIds.map((elementId) => {
+  let branchAmps = branchElementIds.map((elementId) => {
     if (!elementId) return 0;
     const solved = solution.elementCurrents.get(elementId);
     return solved ? Math.abs(solved.amps) : 0;
@@ -240,14 +249,29 @@ export function solveArenaCircuit(params: {
 
   // Total is the sum of the branch currents by KCL — read off the solve rather
   // than re-derived, so it cannot disagree with the parts.
-  const totalAmps = branchAmps.reduce((sum, amps) => sum + amps, 0);
-  const equivalentOhms =
-    totalAmps > 1e-9 ? railVolts / totalAmps : Number.POSITIVE_INFINITY;
+  let totalAmps = branchAmps.reduce((sum, amps) => sum + amps, 0);
+
+  // ── Constant-current limit ────────────────────────────────────────────────
+  // The network is linear with one source, so every current scales with the
+  // supply's voltage. A supply that hits its limit turns its voltage down by
+  // exactly the ratio that brings the total back to the limit.
+  let effectiveVolts = railVolts;
+  let limited = false;
+  if (currentLimitAmps != null && currentLimitAmps > 0 && totalAmps > currentLimitAmps) {
+    const k = currentLimitAmps / totalAmps;
+    branchAmps = branchAmps.map((amps) => amps * k);
+    totalAmps = currentLimitAmps;
+    effectiveVolts = railVolts * k;
+    limited = true;
+  }
 
   // What is actually left across the rails once the cell's own resistance has
   // taken its share. Barely different from the EMF on a healthy bench; most of
   // it is gone while a part is shorted, which is what starves the others.
-  const terminalVolts = Math.max(0, railVolts - totalAmps * Math.max(sourceOhms, 0));
+  const terminalVolts = Math.max(0, effectiveVolts - totalAmps * Math.max(sourceOhms, 0));
+  // The load on the rails: what the parts themselves add up to.
+  const equivalentOhms =
+    totalAmps > 1e-9 ? terminalVolts / totalAmps : Number.POSITIVE_INFINITY;
 
-  return { status: "solved", branchAmps, totalAmps, equivalentOhms, terminalVolts };
+  return { status: "solved", branchAmps, totalAmps, equivalentOhms, terminalVolts, limited };
 }

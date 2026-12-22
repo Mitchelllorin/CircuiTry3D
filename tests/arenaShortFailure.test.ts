@@ -64,6 +64,46 @@ describe("arena short failures: the circuit", () => {
   });
 });
 
+describe("arena supply current limit", () => {
+  const branches = (short: boolean) => [
+    { id: "a", ohms: 100, open: false },
+    { id: "b", ohms: 200, open: short, short },
+    { id: "c", ohms: 400, open: false },
+  ];
+  const run = (short: boolean, currentLimitAmps?: number) =>
+    solveArenaCircuit({
+      geometry,
+      branches: branches(short),
+      railVolts: 12,
+      sourceOhms: SOURCE_OHMS,
+      switchClosed: true,
+      currentLimitAmps,
+    });
+
+  it("leaves a healthy board alone", () => {
+    const free = run(false);
+    const limited = run(false, free.totalAmps * 1.5);
+    expect(limited.limited).toBe(false);
+    expect(limited.totalAmps).toBeCloseTo(free.totalAmps, 6);
+  });
+
+  it("holds a short to the limit by turning its voltage down", () => {
+    const healthy = run(false);
+    const limit = healthy.totalAmps * 1.5;
+    const shorted = run(true, limit);
+    expect(shorted.limited).toBe(true);
+    expect(shorted.totalAmps).toBeCloseTo(limit, 6);
+    // Nearly all of the limited current goes into the short...
+    expect(shorted.branchAmps[1]).toBeGreaterThan(limit * 0.99);
+    // ...and the rails are down to millivolts, so the others get nothing.
+    expect(shorted.terminalVolts).toBeLessThan(0.05);
+    expect(shorted.branchAmps[0]).toBeLessThan(healthy.branchAmps[0] * 0.01);
+    // KCL still holds after the scaling.
+    const sum = shorted.branchAmps.reduce((a, b) => a + b, 0);
+    expect(sum).toBeCloseTo(shorted.totalAmps, 9);
+  });
+});
+
 describe("arena short failures: which parts and when", () => {
   it("resistors, LEDs, lamps and fuses always fail open", () => {
     for (const family of ["resistor", "led", "lamp", "fuse", "generic"]) {

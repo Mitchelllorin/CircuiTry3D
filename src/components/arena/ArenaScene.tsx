@@ -1118,6 +1118,8 @@ const SERIES_OHMS_MAX = 1000;
  * an unbounded current, and the solver is right to. Real supplies droop.
  */
 const ARENA_SOURCE_OHMS = 0.5;
+/** The bench supply's current limit, A: a common bench supply's rating. */
+const ARENA_SUPPLY_LIMIT_AMPS = 5;
 
 /**
  * Metric nameplate anchoring, copied from the main workspace's floating
@@ -3082,6 +3084,8 @@ export function ArenaScene({
       let benchAmps = 0;
       let benchOhms = Number.POSITIVE_INFINITY;
       let benchWatts = 0;
+      /** The supply is holding its current limit (constant-current mode). */
+      let benchLimited = false;
 
       // ── The throw ────────────────────────────────────────────────────────
       // The lever used to ease between its two positions on an exponential
@@ -3468,14 +3472,13 @@ export function ArenaScene({
             (highest, agent) => Math.max(highest, agent.metrics.voltage),
             0,
           ) * load;
-        const solution = solveArenaCircuit({
-          geometry: {
-            halfX: boardHalfX,
-            halfZ: CIRCUIT_HALF_Z,
-            batteryHalf,
-            seats: boardSeats,
-          },
-          branches: agents.map((agent) => {
+        const geometry = {
+          halfX: boardHalfX,
+          halfZ: CIRCUIT_HALF_Z,
+          batteryHalf,
+          seats: boardSeats,
+        };
+        const branches = agents.map((agent) => {
             // A part that has reached its limit still conducts while it waits
             // for the camera and strains on screen; it is open once it has
             // broken, or a dead short until it burns clear (shortFailure.ts).
@@ -3491,11 +3494,24 @@ export function ArenaScene({
               open: failed && (broke == null || flowNow >= broke),
               short: stage === "short",
             };
-          }),
+        });
+        // ── The supply's current limit ────────────────────────────────────
+        // A fixed limit, as on a real bench supply. Most boards never reach
+        // it. A short does, and so does a board with a fuse on it, because a
+        // fuse is a rung straight across the rails and nearly a short by
+        // design. Either way the supply drops its voltage to hold the limit
+        // (CC on the I readout) instead of pouring hundreds of amps through one
+        // spot. Only the totals and the bolts follow this: each part's stress
+        // is judged on its own operating point, so it does not change who fails.
+        const solution = solveArenaCircuit({
+          geometry,
+          branches,
           railVolts,
           sourceOhms: ARENA_SOURCE_OHMS,
           switchClosed: true,
+          currentLimitAmps: ARENA_SUPPLY_LIMIT_AMPS,
         });
+        benchLimited = solution.status === "solved" && solution.limited;
         // If the solve fails, fall back to the old per-part figure rather than
         // killing the current entirely — a dead board reads as a bug, and the
         // ramp is still meaningful even without the exact distribution.
@@ -4927,15 +4943,19 @@ export function ArenaScene({
             benchWatts >= 1
               ? `${benchWatts.toFixed(2)} W`
               : `${(benchWatts * 1000).toFixed(0)} mW`,
+          // "CC" is the bench supply's own legend for constant-current: it is
+          // holding its limit, and the voltage beside it has been turned down.
           i:
-            benchAmps >= 1
+            (benchAmps >= 1
               ? `${benchAmps.toFixed(2)} A`
-              : `${(benchAmps * 1000).toFixed(0)} mA`,
+              : `${(benchAmps * 1000).toFixed(0)} mA`) + (benchLimited ? " CC" : ""),
           r: !Number.isFinite(benchOhms)
             ? "∞ Ω"
             : benchOhms >= 1000
               ? `${(benchOhms / 1000).toFixed(1)} kΩ`
-              : `${benchOhms.toFixed(0)} Ω`,
+              : benchOhms >= 10
+                ? `${benchOhms.toFixed(0)} Ω`
+                : `${benchOhms.toFixed(2)} Ω`,
           e: `${benchVolts.toFixed(1)} V`,
         };
         if (readoutUpdaters) {
