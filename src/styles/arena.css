@@ -4151,6 +4151,47 @@
   padding: 0 10px !important;
 }
 
+/* ── Three modes no longer share a line with the faders and the switch ──
+   Part vs part plus its note made the bench row ~360px wide. On a phone it
+   crushed both faders to nothing and pushed the switch off the right edge
+   (measured at 360×640: switch at x=390). So on narrow screens the bench row
+   takes its own line under them; the faders and the switch keep the top line. */
+@media (max-width: 560px) {
+  .arena-dash__controls {
+    flex-wrap: wrap !important;
+    row-gap: 0 !important;
+  }
+  .arena-dash__bench-row {
+    order: 9;
+    flex: 1 1 100% !important;
+  }
+}
+/* A phone on its side: 30vh is 108px, the console now needs ~132, and its
+   overflow:hidden cut the switch row in half (switch bottom at y=380 of 360).
+   Let it take what it needs, up to 40vh, rather than lose the switch. */
+@media (orientation: landscape) and (max-height: 430px) {
+  .arena-dash {
+    max-height: 40vh !important;
+  }
+}
+/* Wide screens have the room: keep the note inline so the row stays one line
+   tall and the dashboard does not grow down over the bench. */
+@media (min-width: 561px) {
+  .arena-dash__bench-row {
+    flex-wrap: nowrap !important;
+    flex: 0 1 auto !important;
+  }
+  .arena-dash__mode-note {
+    order: 0;
+    flex: 0 1 auto;
+    min-inline-size: 0;
+    margin-block-start: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
 /* ============================================================
    3. THE MEASUREMENTS: MARGIN, DERATING, EXPLODE, RAMP AXIS
    ============================================================ */
