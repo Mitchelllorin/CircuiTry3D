@@ -174,7 +174,11 @@ function fmtOhms(ohms: number): string {
   if (!Number.isFinite(ohms)) return "—";
   if (ohms >= 1e6) return `${(ohms / 1e6).toFixed(1)}MΩ`;
   if (ohms >= 1000) return `${(ohms / 1000).toFixed(1)}kΩ`;
-  return `${Math.round(ohms)}Ω`;
+  // A fuse, a coil winding or a dead short is a fraction of an ohm, and
+  // rounding it read "0Ω" on a plate whose I and E said otherwise.
+  if (ohms >= 10) return `${Math.round(ohms)}Ω`;
+  if (ohms >= 1) return `${ohms.toFixed(1)}Ω`;
+  return `${Math.round(ohms * 1000)}mΩ`;
 }
 
 function fmtWatts(watts: number): string {
@@ -374,34 +378,6 @@ function createTerminalLabel(
  * A short line of silkscreen on the board, such as a series load's value. The
  * terminal labels' look (fill with a dark outline) on a wider canvas.
  */
-function createValueLabel(
-  THREE: typeof import("three"),
-  text: string,
-  color: string,
-): import("three").Sprite {
-  const canvas = document.createElement("canvas");
-  canvas.width = 512;
-  canvas.height = 128;
-  const context = canvas.getContext("2d");
-  if (context) {
-    context.font = "bold 72px system-ui, -apple-system, sans-serif";
-    context.textAlign = "center";
-    context.textBaseline = "middle";
-    context.lineWidth = 12;
-    context.lineJoin = "round";
-    context.strokeStyle = "rgba(0,0,0,0.88)";
-    context.strokeText(text, 256, 68);
-    context.fillStyle = color;
-    context.fillText(text, 256, 68);
-  }
-  const texture = new THREE.CanvasTexture(canvas);
-  const sprite = new THREE.Sprite(
-    new THREE.SpriteMaterial({ map: texture, transparent: true, depthWrite: false }),
-  );
-  sprite.scale.set(1.2, 0.3, 1);
-  return sprite;
-}
-
 /**
  * How close to its limit a part is when the camera sets off for it, in
  * F.U.S.E. severity (2 is failure, 1.2 is "critical"). AutoMotive3D starts its
@@ -1951,9 +1927,8 @@ function createCircuitBoard(
   // ends, and a bead on the rail at the tap.
   for (const seat of seats) {
     board.add(createWire(THREE, wireMaterial, seat.x, -CIRCUIT_HALF_Z, seat.x, -seat.halfZ));
-    // A fuse is wired in series with the load it protects (seriesLoad.ts): a
-    // resistor on the stub between the top rail and the fuse, with its value
-    // printed beside it. Furniture like the battery: no ring, never on trial.
+    // Each part is wired in series with its load (seriesLoad.ts): a resistor
+    // on the stub between the top rail and the part. Furniture like the battery: no ring, never on trial.
     if (seat.loadOhms && seat.loadOhms > 0) {
       const load = createComponentGroup(THREE, "resistor", "#ffffff", { ring: false });
       const stubLength = CIRCUIT_HALF_Z - seat.halfZ;
@@ -1964,9 +1939,9 @@ function createCircuitBoard(
       load.position.set(seat.x, 0, loadZ);
       load.name = "seriesLoad";
       board.add(load);
-      const loadLabel = createValueLabel(THREE, `${formatLoadOhms(seat.loadOhms)} load`, "#cfe3f7");
-      loadLabel.position.set(seat.x + 0.62, CIRCUIT_RAIL_Y + 0.3, loadZ);
-      board.add(loadLabel);
+      // Its value is printed on the part's own nameplate ("in series with"),
+      // not floated beside it: a sprite on the board sat under the HTML
+      // plates, which always draw on top, and was hidden on a full bench.
     }
     board.add(createWire(THREE, wireMaterial, seat.x, seat.halfZ, seat.x, CIRCUIT_HALF_Z));
     addNode(seat.x, -CIRCUIT_HALF_Z);
@@ -2291,6 +2266,12 @@ export function ArenaScene({
   const fuseInternal = fuseCard ? failedInternal(fuseCard.family) : null;
 
   const healthBarAgents = useMemo(() => agents, [agents]);
+  // The rail at 1× load, for the "in series with" line on each nameplate:
+  // the same figure the board sizes its load resistors from.
+  const plateNominalRail = useMemo(
+    () => nominalRailOf(agents.map((agent) => agent.metrics)),
+    [agents],
+  );
 
   /**
    * Identical parts share ONE readout plate, and the plate says how many.
@@ -6517,6 +6498,15 @@ export function ArenaScene({
                   <b>{isFailed ? "—" : fmtVolts(liveVolts)}</b>
                 </span>
               </div>
+              {/* The resistor drawn on the part's rung, between the top rail
+                  and the part (seriesLoad.ts). The part with the highest
+                  voltage needs none, and its plate says nothing. */}
+              {seriesLoadOhms(agent.metrics, plateNominalRail) > 0 ? (
+                <div className="arena-nameplate__series">
+                  in series with{" "}
+                  <b>{formatLoadOhms(seriesLoadOhms(agent.metrics, plateNominalRail))}</b>
+                </div>
+              ) : null}
               {/* Temperature is not a W.I.R.E. quantity, but it is what actually
                   kills the part, so it stays — always against its rated limit,
                   never as a bare number. */}

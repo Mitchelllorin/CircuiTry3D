@@ -159,8 +159,22 @@ describe("the bench runs on real specs", () => {
   it("charges a capacitor only the heat it makes (I²·ESR)", () => {
     const cap = partNamed("EEU-FM1E101");
     const esr = cap.properties.esr as number;
-    expect(cap.metrics.power).toBeCloseTo(cap.metrics.current ** 2 * esr, 9);
+    // Below the 0.1 µW floor every part is given, so the floor is what shows.
+    expect(cap.metrics.power).toBeCloseTo(Math.max(cap.metrics.current ** 2 * esr, 1e-7), 12);
     expect(cap.metrics.power).toBeLessThan(0.05);
+  });
+
+  it("passes only a capacitor's leakage on the DC bench, and fails it on voltage", () => {
+    const cap = partNamed("EEU-FM1E101");
+    // Panasonic's stated leakage, not the 455 mA AC ripple rating.
+    expect(cap.metrics.current).toBeCloseTo(25e-6, 12);
+    expect(cap.metrics.voltage).toBeCloseTo(12.5, 6);
+    const solo = runSolo(cap, "bench");
+    expect(solo.phase).toBe("failed");
+    // Dielectric breakdown fires past 1.2× the 25 V rating: about 2.4× its
+    // 12.5 V working voltage.
+    expect(solo.failedAtLoad!).toBeGreaterThan(2);
+    expect(stress.evaluateStress(cap, 1, 1).loadPercent).toBeCloseTo(50, 3);
   });
 
   it("derates a resistor's watts in a hot room", () => {

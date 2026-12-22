@@ -745,6 +745,23 @@
   color: rgba(245, 250, 255, 0.96);
 }
 
+/* "in series with 80 Ω": the load resistor on the part's rung. Same quiet
+   weight as the temperature line; the value is the figure, so it is bold. */
+.arena-nameplate__series {
+  margin-block-start: 1px;
+  font-size: 0.62rem;
+  font-weight: 600;
+  color: rgba(214, 228, 242, 0.9);
+  font-variant-numeric: tabular-nums;
+}
+.arena-nameplate__series b {
+  font-weight: 800;
+  color: rgba(245, 250, 255, 0.96);
+}
+.arena-nameplate--compact .arena-nameplate__series {
+  display: none;
+}
+
 .arena-nameplate__temp {
   margin-block-start: 1px;
   font-size: 0.62rem;

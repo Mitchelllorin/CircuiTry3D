@@ -200,6 +200,44 @@ function positive(value: number | null | undefined): number | null {
   return typeof value === "number" && Number.isFinite(value) && value > 0 ? value : null;
 }
 
+/**
+ * A capacitor's DC leakage current, A, at a working voltage.
+ *
+ * Aluminium electrolytic datasheets specify it as I = 0.01·C·V µA (C in µF)
+ * or 3 µA, whichever is greater. A ceramic (MLCC) is specified by insulation
+ * resistance instead, typically 500 Ω·F (500 MΩ·µF) capped at 10 GΩ, which
+ * leaks nanoamps.
+ */
+export function capacitorLeakageAmps(
+  capacitanceF: number,
+  volts: number,
+  ceramic: boolean,
+): number {
+  const microfarads = Math.max(capacitanceF, 0) * 1e6;
+  if (ceramic) {
+    const insulationOhms = Math.min(10e9, 500 / Math.max(capacitanceF, 1e-12));
+    return volts / insulationOhms;
+  }
+  return Math.max(3e-6, 0.01 * microfarads * volts * 1e-6);
+}
+
+/**
+ * Capacitance in farads. The catalogue stores farads (100e-6); a part placed
+ * from the builder library arrives in microfarads (100). Nothing on the bench
+ * is a farad-scale supercapacitor, so a figure above 1 is microfarads.
+ */
+function capacitanceFarads(value: number): number {
+  return value > 1 ? value * 1e-6 : value;
+}
+
+function isCeramicCapacitor(
+  component: ArenaSourceComponent,
+  properties: Record<string, unknown>,
+): boolean {
+  const text = `${component.type ?? ""} ${component.name ?? ""} ${String(properties.dielectric ?? "")}`.toLowerCase();
+  return /ceramic|mlcc|x7r|x5r|c0g|np0/.test(text);
+}
+
 /** Heat inside the part at a given E and I, W (see `deriveMetrics`). */
 function heatAt(
   family: string,
@@ -215,8 +253,6 @@ function heatAt(
       return current * ((num(["dropoutVoltage"]) ?? 2) + 2);
     case "motor":
       return current * current * (num(["resistance"]) ?? 8);
-    case "transformer":
-      return 0.08 * voltage * current;
     default:
       return voltage * current;
   }
@@ -294,12 +330,23 @@ function deriveMetrics(
       break;
     }
     case "capacitor": {
-      // Working voltage at half the rating; the heat is ripple current through
-      // the ESR. A capacitor is not a resistor: it dissipates almost nothing.
+      // Working voltage at half the rating. The bench is DC, and a charged
+      // capacitor on DC passes only its leakage current: it blocks DC, which
+      // is the whole point of one. It used to run at its AC ripple current,
+      // as if the bench were an AC supply, which put a steady amp-scale bolt
+      // through a part that carries microamps. On DC the heat is next to
+      // nothing and what kills it is voltage: the dielectric breaks down.
       const maxV = num(["maxVoltage", "maxVoltageV"]) ?? 50;
       const esr = num(["esr"]) ?? 0.1;
       voltage = DESIGN_DERATING * maxV;
-      current = DESIGN_DERATING * (num(["rippleCurrent"]) ?? 0.02);
+      // The datasheet's own leakage figure when the part states one.
+      current =
+        num(["leakageCurrent", "leakageCurrentA"]) ??
+        capacitorLeakageAmps(
+          capacitanceFarads(num(["capacitance"]) ?? 1e-6),
+          voltage,
+          isCeramicCapacitor(component, properties),
+        );
       power = current * current * esr;
       break;
     }
@@ -418,11 +465,22 @@ function deriveMetrics(
       break;
     }
     case "transformer": {
-      voltage = num(["primaryVoltage", "ratedVoltage"]) ?? 12;
+      // On a DC bench a transformer's primary is a coil of copper and nothing
+      // more: there is no changing flux, so it transforms nothing and the
+      // only voltage across it is its winding's I·R. It used to sit at its AC
+      // primary voltage as if the bench were mains. It still carries its
+      // rated primary current (VA / primary volts), and the winding heats by
+      // I²R. A part's own primaryResistance is used when it states one;
+      // otherwise the winding is sized from a small transformer's copper
+      // loss, about 8 % of what it carries, so it heats exactly as before.
+      const primaryVolts = num(["primaryVoltage", "ratedVoltage"]) ?? 12;
       const va = DESIGN_DERATING * ratings.powerRating;
-      current = va / voltage;
-      // Copper and core losses of a small transformer: about 8 % of what it carries.
-      power = 0.08 * va;
+      current = va / primaryVolts;
+      const winding =
+        positive(readNumeric(own, ["primaryResistance", "dcResistance"])) ??
+        (current > 0 ? (0.08 * va) / (current * current) : 1);
+      voltage = current * winding;
+      power = current * current * winding;
       break;
     }
     case "wire": {

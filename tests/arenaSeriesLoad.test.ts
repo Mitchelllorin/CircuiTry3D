@@ -89,3 +89,12 @@ describe("every rung is a part in series with its load", () => {
     expect(shorted.terminalVolts).toBeLessThan(2);
   });
 });
+
+describe("AC parts on the DC bench", () => {
+  it("leaks an electrolytic at 0.01·C·V µA, at least 3 µA, and a ceramic at nanoamps", async () => {
+    const { capacitorLeakageAmps } = await import("../src/components/arena/arenaData");
+    expect(capacitorLeakageAmps(470e-6, 12.5, false)).toBeCloseTo(58.75e-6, 12);
+    expect(capacitorLeakageAmps(1e-6, 10, false)).toBeCloseTo(3e-6, 12);
+    expect(capacitorLeakageAmps(0.1e-6, 25, true)).toBeLessThan(1e-8);
+  });
+});
