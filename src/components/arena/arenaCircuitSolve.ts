@@ -21,6 +21,7 @@
 import { solveDCCircuit } from "../../sim/dcSolver";
 import type { DCSolveStatus } from "../../sim/dcSolver";
 import type { SchematicElement, Vec2 } from "../../schematic/types";
+import { SHORT_OHMS } from "./shortFailure";
 
 export type ArenaBranchInput = {
   id: string;
@@ -28,6 +29,11 @@ export type ArenaBranchInput = {
   ohms: number;
   /** A failed part is an open branch — no resistor is emitted for it at all. */
   open: boolean;
+  /**
+   * A part that failed SHORT: a fraction of an ohm straight across the rails
+   * (shortFailure.ts). Wins over `open` — a shorted part has failed too.
+   */
+  short?: boolean;
 };
 
 export type ArenaCircuitGeometry = {
@@ -45,6 +51,8 @@ export type ArenaSolveResult = {
   totalAmps: number;
   /** Equivalent resistance the supply sees, Ω (Infinity when open). */
   equivalentOhms: number;
+  /** Volts left across the rails after the cell's internal drop. */
+  terminalVolts: number;
 };
 
 const EMPTY = (count: number): ArenaSolveResult => ({
@@ -52,6 +60,7 @@ const EMPTY = (count: number): ArenaSolveResult => ({
   branchAmps: new Array(count).fill(0),
   totalAmps: 0,
   equivalentOhms: Number.POSITIVE_INFINITY,
+  terminalVolts: 0,
 });
 
 const at = (x: number, z: number): Vec2 => ({ x, z });
@@ -188,7 +197,11 @@ export function solveArenaCircuit(params: {
       path: [at(seat.x, seat.halfZ), at(seat.x, halfZ)],
     } as SchematicElement);
 
-    if (branch.open || !(branch.ohms > 0)) {
+    // A dead short is a wire across the supply. Emitted as a tiny resistance
+    // rather than a wire so the solver still has a branch to read a current
+    // from, and so the cell's internal resistance is what limits it.
+    const ohms = branch.short ? SHORT_OHMS : branch.ohms;
+    if ((branch.open && !branch.short) || !(ohms > 0)) {
       // No resistor emitted: the branch is genuinely open in the solve, so its
       // neighbours carry on. That is the whole reason the bench is parallel.
       branchElementIds.push(null);
@@ -200,7 +213,7 @@ export function solveArenaCircuit(params: {
       ...common,
       id: elementId,
       kind: "resistor",
-      label: `${branch.ohms}Ω`,
+      label: `${ohms}Ω`,
       start: at(seat.x, -seat.halfZ),
       end: at(seat.x, seat.halfZ),
       orientation: "vertical",
@@ -231,5 +244,10 @@ export function solveArenaCircuit(params: {
   const equivalentOhms =
     totalAmps > 1e-9 ? railVolts / totalAmps : Number.POSITIVE_INFINITY;
 
-  return { status: "solved", branchAmps, totalAmps, equivalentOhms };
+  // What is actually left across the rails once the cell's own resistance has
+  // taken its share. Barely different from the EMF on a healthy bench; most of
+  // it is gone while a part is shorted, which is what starves the others.
+  const terminalVolts = Math.max(0, railVolts - totalAmps * Math.max(sourceOhms, 0));
+
+  return { status: "solved", branchAmps, totalAmps, equivalentOhms, terminalVolts };
 }

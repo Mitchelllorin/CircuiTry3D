@@ -753,6 +753,8 @@ export function buildArenaAgents(
       energyJ: 0,
       survivedLoad: 1,
       failedAtMs: null,
+      failMode: undefined,
+      shortHoldMs: undefined,
       failedAtLoad: null,
       score: 0,
       rank: 0,

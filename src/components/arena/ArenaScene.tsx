@@ -42,6 +42,7 @@ import {
 import { isMobile } from "../../utils/mobilePerformance";
 import type { Vec2 } from "../../schematic/types";
 import { STRESS_MAX, powerAt, voltageAt } from "./stressTest";
+import { SHORT_CLEAR_POP_MS, SHORT_OHMS, shortStage } from "./shortFailure";
 import type {
   ArenaBattleAgent,
   ArenaBattleHighlight,
@@ -2109,6 +2110,12 @@ export function ArenaScene({
    * conditions that KILLED it, not the conditions once it is dead.
    */
   const [fuseCard, setFuseCard] = useState<ArenaBattleAgent | null>(null);
+  /**
+   * Parts that are a dead short RIGHT NOW, comma-joined. Set from the render
+   * loop because a short plays out in screen time while the bench clock holds,
+   * so nothing else would re-render the plates when it starts or burns clear.
+   */
+  const [shortedIds, setShortedIds] = useState("");
   /** Compact by default; the full post-mortem is one tap away. */
   const [fuseExpanded, setFuseExpanded] = useState(false);
   const reportedFailuresRef = useRef<Set<string>>(new Set());
@@ -3449,6 +3456,7 @@ export function ArenaScene({
         // charge the bench for it twice.
         const load = stressFactorRef.current;
         const agents = agentsRef.current;
+        const flowNow = performance.now();
         const railVolts =
           agents.reduce(
             (highest, agent) => Math.max(highest, agent.metrics.voltage),
@@ -3461,11 +3469,23 @@ export function ArenaScene({
             batteryHalf,
             seats: boardSeats,
           },
-          branches: agents.map((agent) => ({
-            id: agent.id,
-            ohms: agent.metrics.resistance,
-            open: agent.phase === "failed",
-          })),
+          branches: agents.map((agent) => {
+            // A part that has reached its limit still conducts while it waits
+            // for the camera and strains on screen; it is open once it has
+            // broken, or a dead short until it burns clear (shortFailure.ts).
+            const broke = breakTimeOf(agent.id);
+            const failed = agent.phase === "failed";
+            const stage =
+              failed && broke != null
+                ? shortStage(agent.failMode, agent.shortHoldMs, flowNow - broke)
+                : "none";
+            return {
+              id: agent.id,
+              ohms: agent.metrics.resistance,
+              open: failed && (broke == null || flowNow >= broke),
+              short: stage === "short",
+            };
+          }),
           railVolts,
           sourceOhms: ARENA_SOURCE_OHMS,
           switchClosed: true,
@@ -3482,7 +3502,10 @@ export function ArenaScene({
         //
         // E is the rail voltage, I the total the supply delivers, R what it
         // sees, and W the product. NOT the sum of the parts' rated draws.
-        benchVolts = railVolts;
+        // What is left across the rails, not the cell's EMF: the same on a
+        // healthy bench, and most of it gone while a part is shorted.
+        benchVolts =
+          solution.status === "solved" ? solution.terminalVolts : railVolts;
         benchAmps = solution.status === "solved" ? solution.totalAmps : 0;
         benchOhms =
           solution.status === "solved"
@@ -3699,6 +3722,10 @@ export function ArenaScene({
       // When each part first entered "failed", so the plume and the charring
       // can run on their own clock from the moment of failure.
       const failedAt = new Map<string, number>();
+      /** When the scene first saw a part that failed SHORT, as a backstop. */
+      const shortSeenAt = new Map<string, number>();
+      /** The shorted set last handed to React, so it only re-renders on change. */
+      let shortedKey = "";
       /** Each failed part's failure clock, paced by breakRate — see failMoment. */
       const failClock = new Map<string, number>();
       let lastFrameTime = 0;
@@ -4770,7 +4797,39 @@ export function ArenaScene({
         // The bench's state, and the moment the circuit comes alive. Driven by
         // `kaChunk` rather than a lerp so the lever has mass: it resists, goes
         // over centre, and slams into its stop.
-        const switchClosed = statusRef.current === "battling";
+        // A part that failed SHORT keeps the circuit live until it has burned
+        // clear, even when it was the last part standing and the run is over:
+        // the surge and the starved rails ARE that failure, and an open switch
+        // would hide them.
+        let shortPending = false;
+        for (const agent of agentsRef.current) {
+          if (agent.phase !== "failed" || agent.failMode !== "short") continue;
+          if (!shortSeenAt.has(agent.id)) shortSeenAt.set(agent.id, time);
+          const broke = breakTimeOf(agent.id);
+          const until =
+            broke != null
+              ? broke + (agent.shortHoldMs ?? 0) + SHORT_CLEAR_POP_MS
+              : (shortSeenAt.get(agent.id) ?? time) + 60000;
+          if (time < until) shortPending = true;
+        }
+        const switchClosed = statusRef.current === "battling" || shortPending;
+        {
+          const nowShorted = agentsRef.current
+            .filter((agent) => {
+              const broke = breakTimeOf(agent.id);
+              return (
+                agent.phase === "failed" &&
+                broke != null &&
+                shortStage(agent.failMode, agent.shortHoldMs, time - broke) === "short"
+              );
+            })
+            .map((agent) => agent.id)
+            .join(",");
+          if (nowShorted !== shortedKey) {
+            shortedKey = nowShorted;
+            setShortedIds(nowShorted);
+          }
+        }
         if (switchClosed !== leverWasClosed) {
           leverWasClosed = switchClosed;
           // Start from wherever the lever actually IS, so a throw reversed
@@ -5419,6 +5478,47 @@ export function ArenaScene({
               light.intensity = 0;
             }
 
+            // ── Failed SHORT (shortFailure.ts) ──────────────────────────────
+            // A dead short carries the whole cell's current through one die:
+            // it glows from inside, hums, and lights its seat orange. Then it
+            // fuses open with a second, sharper white pop, and goes dark.
+            const shortSince = time - (breakAt ?? time);
+            const stage = shortStage(agent.failMode, agent.shortHoldMs, shortSince);
+            if (stage === "short") {
+              const rise = clampNum(shortSince / 500, 0, 1);
+              const flicker =
+                0.72 + 0.28 * Math.sin(time * 0.09 + ph) * Math.sin(time * 0.031 + ph);
+              const glow = rise * flicker;
+              for (const material of materials) {
+                material.emissive.copy(heatHot);
+                material.emissiveIntensity = Math.max(
+                  material.emissiveIntensity,
+                  0.25 + glow * 0.75,
+                );
+              }
+              flashLight.color.copy(heatHot);
+              flashLight.intensity = Math.max(flashLight.intensity, glow * 6);
+              shaker.position.x += (Math.random() - 0.5) * 0.008 * glow;
+              shaker.position.z += (Math.random() - 0.5) * 0.008 * glow;
+            } else if (stage === "clearing") {
+              const k = clampNum(
+                1 - (shortSince - (agent.shortHoldMs ?? 0)) / SHORT_CLEAR_POP_MS,
+                0,
+                1,
+              ); // 1 → 0
+              flashLight.color.copy(heatWhite);
+              flashLight.intensity = k * k * Math.max(sig.flash, 3) * 8;
+              flashCore.visible = true;
+              flashCore.material.color.copy(heatWhite);
+              flashCore.material.opacity = Math.min(k * 1.3, 1);
+              flashCore.scale.setScalar(0.3 + k * 0.9);
+              const shell = 1 - k;
+              flashHalo.visible = true;
+              flashHalo.material.color.copy(heatWhite);
+              flashHalo.material.opacity = Math.min(k, 0.6) * (1 - shell * shell);
+              flashHalo.scale.setScalar(0.5 + shell * 3.2);
+            }
+
             // ── Charring ── the body itself burns, from its hot spot out.
             // It used to blacken evenly from end to end, leads included, which
             // is what made a burnt part look painted rather than burnt. The
@@ -5727,6 +5827,7 @@ export function ArenaScene({
             // every frame above; metalness is only touched by charring.)
             if (failedAt.has(agent.id) && !holding) {
               failedAt.delete(agent.id);
+              shortSeenAt.delete(agent.id);
               failClock.delete(agent.id);
               materials.forEach((material, index) => {
                 const finish = materialFinish[index];
@@ -6171,6 +6272,9 @@ export function ArenaScene({
         {nameplates &&
           healthBarAgents.map((agent) => {
           const isFailed = agent.phase === "failed";
+          // A dead short reads as one: no watts left in it worth the name, the
+          // current says SHORT, and R is the fraction of an ohm it has become.
+          const isShorted = isFailed && shortedIds.split(",").includes(agent.id);
           // This part's plate is the group's plate — see `plateTwin`.
           const twin = plateTwin.get(agent.id);
           const twinCount = twin && twin.count > 1 ? twin.count : 0;
@@ -6287,11 +6391,11 @@ export function ArenaScene({
                 </span>
                 <span className="ct-term ct-term-current">
                   <em>I</em>
-                  <b>{isFailed ? "OPEN" : fmtAmps(liveAmps)}</b>
+                  <b>{isShorted ? "SHORT" : isFailed ? "OPEN" : fmtAmps(liveAmps)}</b>
                 </span>
                 <span className="ct-term ct-term-resistance">
                   <em>R</em>
-                  <b>{fmtOhms(liveOhms)}</b>
+                  <b>{fmtOhms(isShorted ? SHORT_OHMS : liveOhms)}</b>
                 </span>
                 <span className="ct-term ct-term-voltage">
                   <em>E</em>

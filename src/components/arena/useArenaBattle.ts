@@ -1,4 +1,5 @@
 import { startScaledTicker } from "./failMoment";
+import { resolveFailMode, shortLogNote } from "./shortFailure";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ArenaScenario } from "./scenarios";
 import { DEFAULT_SCENARIO, getScenario } from "./scenarios";
@@ -229,6 +230,12 @@ export function step(prev: ArenaBattleState): ArenaBattleState {
       updated.integrity = 0;
       updated.failedAtMs = elapsedMs;
       updated.failedAtLoad = stressFactor;
+      const mode = resolveFailMode(
+        out.failureFamily ?? agent.family,
+        `${agent.id}:${elapsedMs}`,
+      );
+      updated.failMode = mode.failMode;
+      updated.shortHoldMs = mode.shortHoldMs;
       failOrder.push(agent.id);
       newLogs.push({
         id: `fail-${agent.id}-${elapsedMs}`,
@@ -239,7 +246,7 @@ export function step(prev: ArenaBattleState): ArenaBattleState {
           out.failureName ?? "failed"
         } at ${sf}× load · ${Math.round(out.tempC)}°C · ${Math.round(
           out.loadPercent,
-        )}% of rating.`,
+        )}% of rating.${shortLogNote(mode.failMode)}`,
       });
       highlight = { agentId: agent.id, kind: "fail", token: elapsedMs };
     } else if (out.phase === "critical" && prevPhase !== "critical") {

@@ -1,4 +1,5 @@
 import { startScaledTicker } from "./failMoment";
+import { resolveFailMode, shortLogNote } from "./shortFailure";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ArenaScenario } from "./scenarios";
 import { DEFAULT_SCENARIO, getScenario } from "./scenarios";
@@ -244,6 +245,8 @@ function freshAgent(agent: ArenaBattleAgent): ArenaBattleAgent {
     energyJ: 0,
     survivedLoad: 1,
     failedAtMs: null,
+    failMode: undefined,
+    shortHoldMs: undefined,
     failedAtLoad: null,
     score: 0,
     rank: 0,
@@ -391,6 +394,12 @@ function step(prev: BenchState): BenchState {
     updated.integrity = 0;
     updated.failedAtMs = elapsedMs;
     updated.failedAtLoad = stressFactor;
+    const mode = resolveFailMode(
+      out.failureFamily ?? agent.family,
+      `${agent.id}:${elapsedMs}`,
+    );
+    updated.failMode = mode.failMode;
+    updated.shortHoldMs = mode.shortHoldMs;
     envelope.failAt = value;
     envelope.failTempC = out.tempC;
     envelope.failureName = out.failureName;
@@ -403,7 +412,9 @@ function step(prev: BenchState): BenchState {
       actorId: agent.id,
       message: `Failed at ${formatAxisValue(value, stressor)} — ${
         out.failureName ?? "failed"
-      } · ${Math.round(out.tempC)}°C · ${Math.round(out.loadPercent)}% of rating.`,
+      } · ${Math.round(out.tempC)}°C · ${Math.round(out.loadPercent)}% of rating.${shortLogNote(
+        mode.failMode,
+      )}`,
     });
   } else {
     // Survived this tick — keep ramping past the rated peak into overdrive until
