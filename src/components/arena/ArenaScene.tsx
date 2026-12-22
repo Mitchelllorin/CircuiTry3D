@@ -43,6 +43,7 @@ import { isMobile } from "../../utils/mobilePerformance";
 import type { Vec2 } from "../../schematic/types";
 import { STRESS_MAX, powerAt, voltageAt } from "./stressTest";
 import { SHORT_CLEAR_POP_MS, SHORT_OHMS, shortStage } from "./shortFailure";
+import { formatSI } from "./formatSI";
 import { formatLoadOhms, nominalRailOf, operatingOhms, seriesLoadOhms } from "./seriesLoad";
 import { parallelOhms as rungBankOhms } from "./supplyLoad";
 import type {
@@ -160,31 +161,22 @@ const PHASE_LABEL: Record<string, string> = {
   failed: "FAILED",
 };
 
+// Plate readings keep three significant figures (formatSI.ts): rounding to
+// whole milli-units read 3.54 mA as "4mA" and a 25 µA leak as "0mA".
 function fmtAmps(amps: number): string {
-  if (!Number.isFinite(amps)) return "—";
-  return amps >= 1 ? `${amps.toFixed(2)}A` : `${Math.round(amps * 1000)}mA`;
+  return formatSI(amps, "A");
 }
 
 function fmtVolts(volts: number): string {
-  if (!Number.isFinite(volts)) return "—";
-  return volts >= 1 ? `${volts.toFixed(1)}V` : `${Math.round(volts * 1000)}mV`;
+  return formatSI(volts, "V");
 }
 
 function fmtOhms(ohms: number): string {
-  if (!Number.isFinite(ohms)) return "—";
-  if (ohms >= 1e6) return `${(ohms / 1e6).toFixed(1)}MΩ`;
-  if (ohms >= 1000) return `${(ohms / 1000).toFixed(1)}kΩ`;
-  // A fuse, a coil winding or a dead short is a fraction of an ohm, and
-  // rounding it read "0Ω" on a plate whose I and E said otherwise.
-  if (ohms >= 10) return `${Math.round(ohms)}Ω`;
-  if (ohms >= 1) return `${ohms.toFixed(1)}Ω`;
-  return `${Math.round(ohms * 1000)}mΩ`;
+  return formatSI(ohms, "Ω");
 }
 
 function fmtWatts(watts: number): string {
-  if (!Number.isFinite(watts)) return "—";
-  if (watts >= 1) return `${watts.toFixed(2)}W`;
-  return `${Math.round(watts * 1000)}mW`;
+  return formatSI(watts, "W");
 }
 
 
@@ -5009,24 +5001,12 @@ export function ArenaScene({
         // second copy of this auto-ranging would eventually drift and show the
         // bench two different currents.
         const wireText = {
-          w:
-            benchWatts >= 1
-              ? `${benchWatts.toFixed(2)} W`
-              : `${(benchWatts * 1000).toFixed(0)} mW`,
+          w: formatSI(benchWatts, "W", { space: true }),
           // "CC" is the bench supply's own legend for constant-current: it is
           // holding its limit, and the voltage beside it has been turned down.
-          i:
-            (benchAmps >= 1
-              ? `${benchAmps.toFixed(2)} A`
-              : `${(benchAmps * 1000).toFixed(0)} mA`) + (benchLimited ? " CC" : ""),
-          r: !Number.isFinite(benchOhms)
-            ? "∞ Ω"
-            : benchOhms >= 1000
-              ? `${(benchOhms / 1000).toFixed(1)} kΩ`
-              : benchOhms >= 10
-                ? `${benchOhms.toFixed(0)} Ω`
-                : `${benchOhms.toFixed(2)} Ω`,
-          e: `${benchVolts.toFixed(1)} V`,
+          i: formatSI(benchAmps, "A", { space: true }) + (benchLimited ? " CC" : ""),
+          r: !Number.isFinite(benchOhms) ? "∞ Ω" : formatSI(benchOhms, "Ω", { space: true }),
+          e: formatSI(benchVolts, "V", { space: true, maxScale: 1 }),
         };
         if (readoutUpdaters) {
           readoutUpdaters.w?.(wireText.w);
@@ -5168,10 +5148,7 @@ export function ArenaScene({
 
           const ohmsEl = dialLabel.querySelector<HTMLElement>("[data-fader='ohms']");
           if (ohmsEl) {
-            ohmsEl.textContent =
-              seriesOhms >= 1000
-                ? `${(seriesOhms / 1000).toFixed(2)} kΩ`
-                : `${seriesOhms.toFixed(0)} Ω`;
+            ohmsEl.textContent = formatSI(seriesOhms, "Ω", { space: true });
           }
 
           // The four totals are written further up, outside this block — the

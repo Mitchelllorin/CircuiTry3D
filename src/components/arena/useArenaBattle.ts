@@ -18,6 +18,7 @@ import type {
   ArenaBattleStatus,
   ArenaBattleSummary,
 } from "./types";
+import { formatSI } from "./formatSI";
 
 type UseArenaBattleOptions = {
   initialAgents: ArenaBattleAgent[];
@@ -51,12 +52,12 @@ function clamp(value: number, min: number, max: number): number {
 
 function formatCurrent(amps: number): string {
   if (!Number.isFinite(amps)) return "—";
-  return amps >= 1 ? `${amps.toFixed(2)} A` : `${Math.round(amps * 1000)} mA`;
+  return formatSI(amps, "A", { space: true });
 }
 
 function formatPower(watts: number): string {
   if (!Number.isFinite(watts)) return "—";
-  return watts >= 1 ? `${watts.toFixed(2)} W` : `${Math.round(watts * 1000)} mW`;
+  return formatSI(watts, "W", { space: true });
 }
 
 function ratingSummary(agent: ArenaBattleAgent): string {

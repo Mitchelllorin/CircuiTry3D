@@ -1,11 +1,10 @@
 import { useEffect } from "react";
 import type { ThermalReport } from "./thermalModel";
+import { formatSI } from "./formatSI";
 
 function fmtW(watts: number): string {
   if (!Number.isFinite(watts)) return "—";
-  if (watts >= 1) return `${watts.toFixed(2)} W`;
-  if (watts >= 0.01) return `${watts.toFixed(3)} W`;
-  return `${(watts * 1000).toFixed(0)} mW`;
+  return formatSI(watts, "W", { space: true });
 }
 
 function fmtC(celsius: number): string {
@@ -14,9 +13,7 @@ function fmtC(celsius: number): string {
 
 function fmtOhms(ohms: number): string {
   if (!Number.isFinite(ohms)) return "—";
-  if (ohms >= 1e6) return `${(ohms / 1e6).toFixed(2)} MΩ`;
-  if (ohms >= 1000) return `${(ohms / 1000).toFixed(2)} kΩ`;
-  return `${ohms.toFixed(ohms < 10 ? 2 : 0)} Ω`;
+  return formatSI(ohms, "Ω", { space: true });
 }
 
 /**

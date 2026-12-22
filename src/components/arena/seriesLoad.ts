@@ -25,6 +25,8 @@
  * correct and accurate now? if not make it so".
  */
 
+import { formatSI } from "./formatSI";
+
 /** The parts of an operating point this needs. */
 export type OperatingPoint = {
   voltage: number;
@@ -69,8 +71,5 @@ export function rungOhms(point: OperatingPoint, nominalRailVolts: number): numbe
 
 /** The load's value as printed beside it on the board. */
 export function formatLoadOhms(ohms: number): string {
-  if (ohms >= 1_000_000) return `${(ohms / 1_000_000).toFixed(1)} MΩ`;
-  if (ohms >= 1000) return `${(ohms / 1000).toFixed(ohms >= 10000 ? 0 : 1)} kΩ`;
-  if (ohms >= 10) return `${ohms.toFixed(0)} Ω`;
-  return `${ohms.toFixed(1)} Ω`;
+  return formatSI(ohms, "Ω", { space: true });
 }

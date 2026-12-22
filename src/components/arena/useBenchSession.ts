@@ -18,6 +18,7 @@ import type {
   ArenaBattleStatus,
   ArenaTestPhase,
 } from "./types";
+import { formatSI } from "./formatSI";
 
 /**
  * SOLO performance bench — stress ONE component until it leaves its safe zone and
@@ -128,9 +129,7 @@ export function formatAxisValue(value: number, stressor: BenchStressor): string 
       return `${value.toFixed(1)} ${STRESSOR_UNIT.time}`;
     case "current":
     default:
-      return value >= 1
-        ? `${value.toFixed(2)} ${STRESSOR_UNIT.current}`
-        : `${Math.round(value * 1000)} mA`;
+      return formatSI(value, STRESSOR_UNIT.current, { space: true });
   }
 }
 
