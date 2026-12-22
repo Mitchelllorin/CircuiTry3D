@@ -1,4 +1,5 @@
 import type { ArenaBattleAgent } from "./types";
+import { nominalRailOf, rungOhms } from "./seriesLoad";
 
 /** Top of the series-resistance fader's travel. */
 export const SERIES_OHMS_MAX = 1000;
@@ -18,10 +19,14 @@ export const ARENA_SOURCE_OHMS = 0.5;
  * as the run goes on.
  */
 export function parallelOhms(agents: ArenaBattleAgent[]): number {
+  // Each rung is the part in series with its load (seriesLoad.ts), sized
+  // against the rail the WHOLE board was laid out for, dead parts included:
+  // a part failing does not resize anyone else's load.
+  const nominalRail = nominalRailOf(agents.map((agent) => agent.metrics));
   let conductance = 0;
   for (const agent of agents) {
     if (agent.phase === "failed") continue;
-    const ohms = agent.metrics.resistance;
+    const ohms = rungOhms(agent.metrics, nominalRail);
     if (ohms > 0) conductance += 1 / ohms;
   }
   return conductance > 0 ? 1 / conductance : Number.POSITIVE_INFINITY;

@@ -43,6 +43,8 @@ import { isMobile } from "../../utils/mobilePerformance";
 import type { Vec2 } from "../../schematic/types";
 import { STRESS_MAX, powerAt, voltageAt } from "./stressTest";
 import { SHORT_CLEAR_POP_MS, SHORT_OHMS, shortStage } from "./shortFailure";
+import { formatLoadOhms, nominalRailOf, operatingOhms, seriesLoadOhms } from "./seriesLoad";
+import { parallelOhms as rungBankOhms } from "./supplyLoad";
 import type {
   ArenaBattleAgent,
   ArenaBattleHighlight,
@@ -365,6 +367,38 @@ function createTerminalLabel(
     }),
   );
   sprite.scale.setScalar(0.5);
+  return sprite;
+}
+
+/**
+ * A short line of silkscreen on the board, such as a series load's value. The
+ * terminal labels' look (fill with a dark outline) on a wider canvas.
+ */
+function createValueLabel(
+  THREE: typeof import("three"),
+  text: string,
+  color: string,
+): import("three").Sprite {
+  const canvas = document.createElement("canvas");
+  canvas.width = 512;
+  canvas.height = 128;
+  const context = canvas.getContext("2d");
+  if (context) {
+    context.font = "bold 72px system-ui, -apple-system, sans-serif";
+    context.textAlign = "center";
+    context.textBaseline = "middle";
+    context.lineWidth = 12;
+    context.lineJoin = "round";
+    context.strokeStyle = "rgba(0,0,0,0.88)";
+    context.strokeText(text, 256, 68);
+    context.fillStyle = color;
+    context.fillText(text, 256, 68);
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  const sprite = new THREE.Sprite(
+    new THREE.SpriteMaterial({ map: texture, transparent: true, depthWrite: false }),
+  );
+  sprite.scale.set(1.2, 0.3, 1);
   return sprite;
 }
 
@@ -1120,6 +1154,8 @@ const SERIES_OHMS_MAX = 1000;
 const ARENA_SOURCE_OHMS = 0.5;
 /** The bench supply's current limit, A: a common bench supply's rating. */
 const ARENA_SUPPLY_LIMIT_AMPS = 5;
+/** ...raised to this much over the board's own draw when a test needs more. */
+const ARENA_LIMIT_HEADROOM = 1.25;
 
 /**
  * Metric nameplate anchoring, copied from the main workspace's floating
@@ -1790,7 +1826,7 @@ function createCircuitBoard(
   THREE: typeof import("three"),
   // One entry per part, already built and measured, so each stub can stop at
   // the real end of the real component rather than at a guessed radius.
-  seats: { x: number; halfZ: number }[],
+  seats: { x: number; halfZ: number; loadOhms?: number }[],
   /**
    * Whether to build the 3D supply console — the faceplate, its two faders,
    * its lit tiles, the switch and the lead that feeds the cell.
@@ -1915,6 +1951,23 @@ function createCircuitBoard(
   // ends, and a bead on the rail at the tap.
   for (const seat of seats) {
     board.add(createWire(THREE, wireMaterial, seat.x, -CIRCUIT_HALF_Z, seat.x, -seat.halfZ));
+    // A fuse is wired in series with the load it protects (seriesLoad.ts): a
+    // resistor on the stub between the top rail and the fuse, with its value
+    // printed beside it. Furniture like the battery: no ring, never on trial.
+    if (seat.loadOhms && seat.loadOhms > 0) {
+      const load = createComponentGroup(THREE, "resistor", "#ffffff", { ring: false });
+      const stubLength = CIRCUIT_HALF_Z - seat.halfZ;
+      const loadHalf = (load.userData.halfSpan as number) ?? 0.75;
+      const fit = Math.min(1, (stubLength * 0.42) / Math.max(loadHalf, 0.01));
+      load.scale.setScalar(fit);
+      const loadZ = -(CIRCUIT_HALF_Z + seat.halfZ) / 2;
+      load.position.set(seat.x, 0, loadZ);
+      load.name = "seriesLoad";
+      board.add(load);
+      const loadLabel = createValueLabel(THREE, `${formatLoadOhms(seat.loadOhms)} load`, "#cfe3f7");
+      loadLabel.position.set(seat.x + 0.62, CIRCUIT_RAIL_Y + 0.3, loadZ);
+      board.add(loadLabel);
+    }
     board.add(createWire(THREE, wireMaterial, seat.x, seat.halfZ, seat.x, CIRCUIT_HALF_Z));
     addNode(seat.x, -CIRCUIT_HALF_Z);
     addNode(seat.x, CIRCUIT_HALF_Z);
@@ -2813,7 +2866,9 @@ export function ArenaScene({
       const seatCount = agentsRef.current.length;
       // Measured as each part is built, then handed to the board so every stub
       // wire stops at the real end of the real component.
-      const boardSeats: { x: number; halfZ: number }[] = [];
+      const boardSeats: { x: number; halfZ: number; loadOhms?: number }[] = [];
+      // The rail at 1× load, for sizing a fuse's series load (seriesLoad.ts).
+      const boardNominalRail = nominalRailOf(agentsRef.current.map((agent) => agent.metrics));
 
       agentsRef.current.forEach((agent, seatIndex) => {
         const group = createComponentGroup(THREE, agent.renderType, agent.accent);
@@ -2825,6 +2880,7 @@ export function ArenaScene({
         boardSeats.push({
           x: seat.x,
           halfZ: (group.userData.halfSpan as number) ?? 0.75,
+          loadOhms: seriesLoadOhms(agent.metrics, boardNominalRail),
         });
         scene.add(group);
         // Collect the materials that HEAT and CHAR — the component body and its
@@ -3167,15 +3223,9 @@ export function ArenaScene({
        * "× nominal" load the stress engine still speaks, because the series
        * fader's effect depends entirely on what it is dividing against.
        */
-      const parallelOhms = (): number => {
-        let conductance = 0;
-        for (const agent of agentsRef.current) {
-          if (agent.phase === "failed") continue;
-          const ohms = agent.metrics.resistance;
-          if (ohms > 0) conductance += 1 / ohms;
-        }
-        return conductance > 0 ? 1 / conductance : Number.POSITIVE_INFINITY;
-      };
+      // The live rungs in parallel, each part with its series load: the one
+      // shared definition (supplyLoad.ts), so the fader and the dashboard agree.
+      const parallelOhms = (): number => rungBankOhms(agentsRef.current);
 
       /**
        * Report the load the two faders jointly produce. Series resistance forms
@@ -3472,6 +3522,18 @@ export function ArenaScene({
             (highest, agent) => Math.max(highest, agent.metrics.voltage),
             0,
           ) * load;
+        // The rail at 1× load: what a fuse's series load is sized against, the
+        // same figure the board used when it drew that load.
+        const nominalRail = nominalRailOf(agents.map((agent) => agent.metrics));
+        // `load` already has the supply's own droop in it (supplyLoad's divider
+        // counts ARENA_SOURCE_OHMS), so `railVolts` is what reaches the rails.
+        // The solver models that droop as well, so it is handed the EMF that
+        // droops TO railVolts, not railVolts itself, or the droop is charged
+        // twice and every current comes out a few percent low.
+        const liveBank = parallelOhms();
+        const supplyEmf = Number.isFinite(liveBank) && liveBank > 0
+          ? (railVolts * (liveBank + ARENA_SOURCE_OHMS)) / liveBank
+          : railVolts;
         const geometry = {
           halfX: boardHalfX,
           halfZ: CIRCUIT_HALF_Z,
@@ -3490,9 +3552,12 @@ export function ArenaScene({
                 : "none";
             return {
               id: agent.id,
-              ohms: agent.metrics.resistance,
+              // The part at its own operating point (V / I), with the series
+              // load that keeps it there (seriesLoad.ts).
+              ohms: operatingOhms(agent.metrics),
               open: failed && (broke == null || flowNow >= broke),
               short: stage === "short",
+              seriesOhms: seriesLoadOhms(agent.metrics, nominalRail),
             };
         });
         // ── The supply's current limit ────────────────────────────────────
@@ -3503,13 +3568,37 @@ export function ArenaScene({
         // (CC on the I readout) instead of pouring hundreds of amps through one
         // spot. Only the totals and the bolts follow this: each part's stress
         // is judged on its own operating point, so it does not change who fails.
+        // Never below what the healthy board itself needs: a tech running a
+        // test sets the limit above the test's own draw, or the supply would
+        // hold the parts back from the very load the ramp is applying to them.
+        let currentLimitAmps = ARENA_SUPPLY_LIMIT_AMPS;
+        if (branches.some((branch) => branch.short)) {
+          const healthy = solveArenaCircuit({
+            geometry,
+            branches: branches.map((branch) =>
+              branch.short ? { ...branch, short: false, open: false } : branch,
+            ),
+            railVolts: supplyEmf,
+            sourceOhms: ARENA_SOURCE_OHMS,
+            switchClosed: true,
+          });
+          if (healthy.status === "solved") {
+            currentLimitAmps = Math.max(
+              ARENA_SUPPLY_LIMIT_AMPS,
+              healthy.totalAmps * ARENA_LIMIT_HEADROOM,
+            );
+          }
+        }
         const solution = solveArenaCircuit({
           geometry,
           branches,
-          railVolts,
+          railVolts: supplyEmf,
           sourceOhms: ARENA_SOURCE_OHMS,
           switchClosed: true,
-          currentLimitAmps: ARENA_SUPPLY_LIMIT_AMPS,
+          // Only a short can reach it: a healthy board draws less by design.
+          currentLimitAmps: branches.some((branch) => branch.short)
+            ? currentLimitAmps
+            : undefined,
         });
         benchLimited = solution.status === "solved" && solution.limited;
         // If the solve fails, fall back to the old per-part figure rather than

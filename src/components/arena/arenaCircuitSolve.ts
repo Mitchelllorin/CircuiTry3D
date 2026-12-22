@@ -34,6 +34,11 @@ export type ArenaBranchInput = {
    * (shortFailure.ts). Wins over `open` — a shorted part has failed too.
    */
   short?: boolean;
+  /**
+   * A load in series with the part, Ω, on the top stub between the rail and
+   * the part (seriesLoad.ts). 0 or omitted: the part bridges the rails alone.
+   */
+  seriesOhms?: number;
 };
 
 export type ArenaCircuitGeometry = {
@@ -193,12 +198,27 @@ export function solveArenaCircuit(params: {
     }
     // Stubs from each rail in to the part's real ends, always — they are the
     // wires you can see, failed part or not.
-    elements.push({
-      ...common,
-      id: `arena-stub-top-${index}`,
-      kind: "wire",
-      path: [at(seat.x, -halfZ), at(seat.x, -seat.halfZ)],
-    } as SchematicElement);
+    // A part wired in series with a load has that load where the top stub was:
+    // rail → load → part → rail.
+    const seriesOhms = branch.seriesOhms ?? 0;
+    if (seriesOhms > 0) {
+      elements.push({
+        ...common,
+        id: `arena-load-${index}`,
+        kind: "resistor",
+        label: `${seriesOhms}Ω`,
+        start: at(seat.x, -halfZ),
+        end: at(seat.x, -seat.halfZ),
+        orientation: "vertical",
+      } as SchematicElement);
+    } else {
+      elements.push({
+        ...common,
+        id: `arena-stub-top-${index}`,
+        kind: "wire",
+        path: [at(seat.x, -halfZ), at(seat.x, -seat.halfZ)],
+      } as SchematicElement);
+    }
     elements.push({
       ...common,
       id: `arena-stub-bottom-${index}`,
