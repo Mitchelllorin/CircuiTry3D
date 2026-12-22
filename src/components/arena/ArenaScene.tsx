@@ -3419,6 +3419,12 @@ export function ArenaScene({
       const lightningGroup = new THREE.Group();
       scene.add(lightningGroup);
       lightningRef = new LightningFlowSystem(THREE, lightningGroup);
+      // The bench runs in milliamps until a part shorts and pulls tens of amps.
+      // At the default ceiling that surge drew bolts twice as wide, with an
+      // extra strand, right where the camera is closest — they covered the
+      // part. Capped here, a short still blazes (the colour climbs with the
+      // current) but stays a bolt in the frame rather than the frame.
+      lightningRef.setEnergyCap(0.85);
       // Backed off from the app-wide standard on purpose. The bench runs a rung
       // per part between two rails and you see every one of them at once, so
       // full-strength bolts stack into a curtain of light that the components
