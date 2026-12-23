@@ -674,6 +674,7 @@ const EMITTERS: Record<
   "continuum-transfunctioner": { emissive: 2.6, light: 3.2, lightColor: "#7ef9a0" },
   "warp-drive": { emissive: 2.8, light: 3.6, lightColor: "#8ff6ff" },
   "dilithium-crystal": { emissive: 2.4, light: 3.0, lightColor: "#ff9de0" },
+  "nova-core": { emissive: 2.6, light: 3.2, lightColor: "#ffb04d" },
 };
 
 function createComponentGroup(

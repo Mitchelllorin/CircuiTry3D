@@ -1482,30 +1482,18 @@
             font-feature-settings: "tnum" 1;
         }
         
-        /* A line somebody says on their way out. Deliberately built like a nameplate
-           and not like a speech bubble: no background, no border, no padding, just
-           text with a shadow hard enough to survive whatever is behind it. A padded
-           slab floating over the board would read as UI, and UI is the one thing this
-           gag must not look like. */
-        .walk-speech {
-            position: absolute;
+        /* House lights down for the idle show: dark everywhere but round the
+           dancer. Opacity only, never catches a touch, and removed on waking. */
+        .idle-show-veil {
+            --at: 50% 50%;
+            position: fixed;
+            inset: 0;
             pointer-events: none;
-            z-index: 12;
-            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-            font-style: italic;
-            font-weight: 600;
-            color: #e8eef6;
-            white-space: nowrap;
-            width: max-content;
-            text-shadow:
-                0 0 2px rgba(0, 0, 0, 0.95),
-                0 0 8px rgba(0, 0, 0, 0.85);
-            transform: translate(-50%, -100%);
-            inset-block-start: 0;
-            inset-inline-start: 0;
-            will-change: transform, opacity;
-            backface-visibility: hidden;
+            z-index: 0;
             opacity: 0;
+            background: radial-gradient(ellipse 78vmin 92vmin at var(--at),
+                rgba(4, 6, 16, 0) 0%, rgba(4, 6, 16, 0.08) 48%,
+                rgba(4, 6, 16, 0.62) 82%, rgba(4, 6, 16, 0.8) 100%);
         }
 
         .branding-overlay {
@@ -3645,6 +3633,8 @@
         }, 1200);
     </script>
     <script src="js/component-failure-engine.js?v=6"></script>
+    <script src="js/novelty-parts.js?v=1"></script>
+    <script src="js/idle-show.js?v=1"></script>
     <!-- FUSE™ runtime guard: if component-failure-engine.js failed to execute
          (network error, stale SW cache, MIME mismatch) the following inline block
          detects the missing export and attempts a forced cache-bypass reload of the
@@ -5667,120 +5657,17 @@ body.android-optimized .zoom-btn {
         // see the frame-rate and label notes there.
         let _idleOrbitActive   = false;
 
-        // ── Easter egg: end of shift ─────────────────────────────────────────────
-        // Leave the board alone long enough and the components decide the day is
-        // over. They stand up on little legs, file out toward the same imaginary
-        // door, loiter offstage, then wander back and sit down again.
+        // ── Easter egg: the idle show ────────────────────────────────────────────
+        // Leave the board alone and the parts take turns to dance, each in its own
+        // shoes and hat (js/idle-show.js). It replaced the end-of-shift walk-off
+        // (Mitchell, 23 Dec 2026: "the dancing idea is good but our execution is
+        // pretty bad ... real shoes and hats and they each do a separate cool dance").
         //
-        // The whole thing is a lie told to the GPU. It drives `mesh.position` and
-        // `mesh.rotation` ONLY — never `component.position`, which is what the
-        // netlist, the solver, Arrange and every save file read. So an idle timer
-        // can never corrupt a circuit somebody spent an hour on, and the maths never
-        // notices anyone left their post. Touch anything and resetIdleWalk() puts
-        // every part back on the exact transform it rose from, in a single frame,
-        // with no scurrying-back animation: the joke only works if you can never
-        // catch them in the act.
-        //
-        // Wires deliberately do NOT follow. wire.updatePath() only runs when
-        // something asks it to, so the harness hangs there with gaps in it — the
-        // circuit is still built, the staff have simply gone home.
-        const IDLE_WALK_DELAY_MS = 45000;  // stillness before the first one stands
-        // ── Pacing: an end of shift, not a fire drill ────────────────────────────
-        // The first cut released everybody 300 ms apart, so on any real board the
-        // entire staff was up and moving inside a second and a half. That is a
-        // evacuation. What was asked for is a shift ending: people leave in ones and
-        // twos, somebody is still packing up while the pair ahead are halfway to the
-        // door, and it takes a while for the place to empty.
-        //
-        // So they go out in PAIRS, and a pair does not stand until the pair ahead of
-        // them is most of the way off the board. Two on their feet at once is the
-        // ceiling, and most of the time it is two who are nowhere near each other in
-        // the cycle — one leaving, one already strolling back. WALK_STAGGER_MS is
-        // deliberately just under stand + out, which is what enforces that.
-        const WALK_PAIR_SIZE     = 2;      // how many clock out together
-        const WALK_PAIR_OFFSET_MS = 1100;  // the second of a pair follows a beat behind
-        // Long enough for three beats, because the gag is a sequence and not a pose:
-        // stand up, hat on, pick up the briefcase. At 700 ms they happened on top of
-        // each other and read as one blurry twitch. Slower now to match the stroll —
-        // a part that snaps to its feet and then ambles off reads as two animations.
-        const WALK_STAND_MS      = 1800;   // pushing up, then hat, then briefcase
-        // A stroll, not a sprint. The first cut moved them 20 world units in 2.6 s,
-        // which cleared the screen so fast the board was simply empty two seconds in —
-        // you never saw anybody walk, which is the entire joke.
-        // Measured, not guessed: at the default framing the camera sits ~21 world units
-        // out and the parts span the full screen width, so a part on the far side needs
-        // ~17 units of travel to actually clear the frame. The exit distance therefore
-        // has to stay large — shrink it and they stop half-visible and stand there,
-        // which kills the "they've gone home" illusion. The speed is what got tuned
-        // instead: ~17 units over 9 s is ~1.9 units/s, an unhurried walking pace, and
-        // slow enough that you can watch one particular part make the whole trip.
-        const WALK_OUT_MS        = 9000;   // the stroll off the board
-        const WALK_AWAY_MS       = 2600;   // offstage
-        const WALK_BACK_MS       = 9000;   // the stroll back
-        const WALK_SIT_MS        = 1400;   // hat off, case down, settling onto the bench
-        // ── The goodbyes ─────────────────────────────────────────────────────────
-        // Ralph Wolf and Sam Sheepdog, which is the reference the user gave: they
-        // spend the whole day trying to kill each other and then clock out on
-        // first-name terms, perfectly cordial. The comedy is entirely in how ORDINARY
-        // it is, so the lines are flat and short and nobody is doing a bit.
-        const WALK_TALK_AT_MS    = 2400;   // into the stroll before the first one speaks
-        const WALK_TALK_REPLY_MS = 1800;   // the beat before the answer comes back
-        const WALK_TALK_HOLD_MS  = 2800;   // how long a line stays up
-        const WALK_TALK_FADE_MS  = 320;    // in and out
-        const WALK_CYCLE_MS      = WALK_STAND_MS + WALK_OUT_MS + WALK_AWAY_MS
-                                 + WALK_BACK_MS + WALK_SIT_MS;
-        // Gap between one pair clocking out and the next pair standing. A whole cycle
-        // plus a breath, and that number is not arbitrary: anything shorter and pair
-        // N is still strolling back while pair N+1 is heading out, which puts FOUR
-        // parts on the floor at once and is exactly the fire-drill look this was
-        // supposed to replace. One pair on the floor at a time is the whole brief.
-        // The cost is honest — a board of eight parts takes four cycles to empty and
-        // refill — but this only ever runs on a phone somebody has already put down.
-        const WALK_STAGGER_MS    = WALK_CYCLE_MS + 800;
-        const WALK_LIFT          = 0.95;   // how far the body rides above its seat
-        // Paces per second. Tied to the travel speed, not chosen for its own sake: at
-        // ~1.9 units/s this is ~1.2 units per pace. Leave it at the old 2.6 Hz and the
-        // legs scissor away far faster than the body advances — they moonwalk.
-        const WALK_STEP_HZ       = 1.6;
-        const WALK_TURN_RATE     = 0.006;  // how fast they pivot toward the door
-
-        // ── The payroll ──────────────────────────────────────────────────────────
-        // Names for the goodbyes, and the user drew a hard line around them:
-        //
-        //   "whatever we do it cannot affect anything else of course but ya sure
-        //    assign them names ... so long as this is all just for the gag ... but it
-        //    cant affect anything else its not even there doesnt exist its a myth"
-        //
-        // So this is the SAME safety argument as mesh.position vs component.position,
-        // one level up. A name is never written to the component's data, never
-        // serialised, never shown on a nameplate, never seen by the solver, the
-        // netlist, a save file or the parts list. It is computed onto a transient
-        // `_walkName` when somebody stands up and wiped by resetIdleWalk when they sit
-        // back down. Outside the twelve seconds of the gag these people do not exist.
-        // drive-101 asserts it: the component payload has to come back byte-identical.
-        //
-        // Deliberately unremarkable, and of a period with the bowler hat. A name that
-        // is trying to be funny kills the joke, which is that this is just Tuesday.
-        const WALK_NAMES = {
-            battery: 'Gus',      resistor: 'Bill',     led: 'Ralph',      switch: 'Mac',
-            capacitor: 'Doug',   'capacitor-ceramic': 'Pete',             inductor: 'Hank',
-            diode: 'Vern',       'zener-diode': 'Hal', photodiode: 'Merle',
-            thermistor: 'Otis',  crystal: 'Cliff',     bjt: 'Marv',       'bjt-npn': 'Wally',
-            'bjt-pnp': 'Dutch',  darlington: 'Curtis', mosfet: 'Rex',     fuse: 'Stan',
-            potentiometer: 'Dale', lamp: 'Chuck',      ground: 'Earl',    ac_source: 'Roy',
-            motor: 'Sam',        speaker: 'Lou',       opamp: 'Sid',      transformer: 'Walt',
-            relay: 'Norm',       'voltage-regulator': 'Frank',
-        };
-        // For the second resistor on the board. Sharing a name would read as a bug.
-        const WALK_SPARE_NAMES = ['Ernie', 'Floyd', 'Wendell', 'Buster', 'Sarge', 'Moe',
-                                  'Cy', 'Rube', 'Elmer', 'Ike', 'Woody', 'Pinky'];
-
-        let _idleWalkActive   = false;  // a part is off its seat this frame
-        let _idleWalkStartedAt = 0;     // performance.now() when the shift ended
-        let _idleWalkPrevTime = 0;      // for frame-rate-independent turning
-        let _walkers          = [];     // components currently clocked out
-        let _walkExitDir      = null;   // THREE.Vector3, the way out (screen-right)
-        let _walkExitDist     = 0;      // how far along it before they are gone
+        // It moves `mesh` transforms only, never `component.position`, which is what
+        // the solver, Arrange and every save file read. Any touch puts every part,
+        // the lights and the camera back in one frame.
+        const IDLE_SHOW_DELAY_MS = 45000;  // stillness before the first one stands
+        let _idleShow = null;              // built the first time it is needed
 
         // Payoff-circuit safety net — see ensurePayoffCircuitLoaded. Declared here
         // because `_userTouchedWorkspace` is set by the input handler just below.
@@ -5804,8 +5691,8 @@ body.android-optimized .zoom-btn {
             (evt) => document.addEventListener(evt, noteWorkspaceInput, { capture: true, passive: true })
         );
         // The host's rail, Library and zoom column are outside this document, so
-        // building entirely from them looked idle here: 45 s in, the parts grew
-        // legs and walked off mid-build. Same origin, so listen there too.
+        // building entirely from them looked idle here: 45 s in, the parts got
+        // up and left mid-build. Same origin, so listen there too.
         try {
             if (window.parent && window.parent !== window && window.parent.document) {
                 ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(
@@ -6538,7 +6425,7 @@ body.android-optimized .zoom-btn {
                 this.runtimeMetrics = null;
                 
                 // Assign component number
-                componentCounters[type]++;
+                componentCounters[type] = (componentCounters[type] || 0) + 1;
                 this.componentNumber = componentCounters[type];
                 this.id = type + '_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
                 
@@ -6631,8 +6518,10 @@ body.android-optimized .zoom-btn {
                     case 'speaker': return `SPK${this.componentNumber}`;
                     case 'opamp': return `OP${this.componentNumber}`;
                     case 'transformer': return `T${this.componentNumber}`;
-                    case 'flux-capacitor': return `FC${this.componentNumber}`;
-                    default: return `C${this.componentNumber}`;
+                    default: {
+                        const novelty = window.NoveltyParts && window.NoveltyParts.PARTS[this.type];
+                        return `${novelty ? novelty.ref : 'C'}${this.componentNumber}`;
+                    }
                 }
             }
 
@@ -6848,6 +6737,13 @@ body.android-optimized .zoom-btn {
                                 : 'TIME CIRCUITS OFF',
                             color: this.properties.timeCircuitsOn ? '#7df9ff' : '#ff4444' // electric cyan when fluxing
                         };
+                    case 'continuum-transfunctioner':
+                    case 'warp-drive':
+                    case 'dilithium-crystal':
+                    case 'nova-core': {
+                        const novelty = window.NoveltyParts && window.NoveltyParts.PARTS[this.type];
+                        return { text: novelty ? novelty.reading : '', color: novelty ? novelty.color : '#ffffff' };
+                    }
                     default:
                         return { text: '', color: '#ffffff' };
                 }
@@ -6996,14 +6892,9 @@ body.android-optimized .zoom-btn {
             updateLabelPosition(canvasRect) {
                 if (!this.labelDiv || !this.mesh) return;
 
-                // A part that has clocked out gets no readout. Nameplates are pinned to
-                // mesh.matrixWorld, and a walking part bobs on every pace — so the live
-                // metrics were physically bouncing up and down a couple of times a
-                // second, which on screen is just the numbers shaking. Hiding them is
-                // also the honest answer: the readout describes a part sitting in the
-                // circuit, and this one has gone home. It comes straight back when they
-                // sit down, and resetIdleWalk clears the flag if you touch anything.
-                if (this._walkOff) {
+                // No readouts during the idle show: they are pinned to the mesh, so a
+                // live number would bounce with every step. stopIdleShow clears this.
+                if (this._onStage) {
                     this.labelDiv.style.display = 'none';
                     return;
                 }
@@ -7179,6 +7070,11 @@ body.android-optimized .zoom-btn {
                         break;
                     case 'flux-capacitor':
                         this.createFluxCapacitorMesh(group);
+                        break;
+                    default:
+                        // The other special parts used to have no case here at all, so
+                        // placing one put an invisible part on the board.
+                        if (window.NoveltyParts) window.NoveltyParts.buildMesh(THREE, this.type, group, isMobile);
                         break;
                 }
 
@@ -9711,17 +9607,15 @@ body.android-optimized .zoom-btn {
         let _flowWatchdogAttempts = 0;
 
         // ── Explode driver ───────────────────────────────────────────────────
-        // Called once per frame from _animateBody, after the idle walk and before
+        // Called once per frame from _animateBody, after the idle show and before
         // the failure motion (which owns its own part and adds the lift itself).
         const _riserGeomCache = new Map(); // radius → unit-height cylinder
 
         function setExplodeAmount(amount) {
             const v = Number(amount);
             _explodeTarget = Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 0;
-            // A crew that has clocked out cannot also be lifted off the board.
-            if (_explodeTarget > 0 && typeof resetIdleWalk === 'function' && _walkers.length) {
-                resetIdleWalk();
-            }
+            // A part that is dancing cannot also be lifted off the board.
+            if (_explodeTarget > 0 && typeof stopIdleShow === 'function') stopIdleShow();
         }
 
         function _riserGeometry(radius) {
@@ -9970,11 +9864,9 @@ body.android-optimized .zoom-btn {
             // to settle first, or every label spends the frame projected against the
             // camera's previous position and trails the board it is pinned to.
             updateIdleOrbit(currentTime);
-            // Must follow updateIdleOrbit — see the note on updateIdleWalk. It reads
-            // the _lastUserInputAt that updateIdleOrbit has just re-stamped for
-            // blockers, which is how the walk inherits every one of the turntable's
-            // hold conditions without duplicating them.
-            updateIdleWalk(currentTime);
+            // Must follow updateIdleOrbit — see the note on updateIdleShow.
+            updateIdleShow(currentTime);
+            updateNoveltyPower(currentTime);
             updateExplode(currentTime);
 
             globalFlowTime++;
@@ -10024,7 +9916,7 @@ body.android-optimized .zoom-btn {
             //
             // They used to move every LABEL_UPDATE_INTERVAL frames (5 Hz on Android)
             // with a growing list of exemptions — idle turntable, drag, placing,
-            // rotating, panning, cinematic, walk-off — each added after that motion
+            // rotating, panning, cinematic, idle show — each added after that motion
             // was caught making the text hop behind its part. A list like that is
             // only ever as complete as the last bug report: the failure camera shake
             // was never on it. Any time the camera or a part moves at frame rate, the
@@ -10065,7 +9957,7 @@ body.android-optimized .zoom-btn {
             for (let i = 0; i < componentCount; i++) {
                 const component = components[i];
                 // Same staleness on the part's side: a mesh moved this frame (drag,
-                // placement, the walk-off) keeps last frame's matrixWorld until render.
+                // placement, the idle show) keeps last frame's matrixWorld until render.
                 if (component.mesh) component.mesh.updateWorldMatrix(true, false);
                 if (component.updateLabelPosition) {
                     component.updateLabelPosition(canvasRect);
@@ -10749,7 +10641,7 @@ body.android-optimized .zoom-btn {
         // frame). Readable from the host as `iframe.contentWindow.__ct3dIdle`, which
         // is the only way to find out WHY the turntable is holding: every blocker
         // below looks identical from the outside, namely a workspace that sits still.
-        const __ct3dIdle = { blocked: false, reason: 'none', msSinceInput: 0, drifting: false, walking: false };
+        const __ct3dIdle = { blocked: false, reason: 'none', msSinceInput: 0, drifting: false, dancing: false };
         window.__ct3dIdle = __ct3dIdle;
 
         // Read-only look at what the pointer gestures did: what is selected, and
@@ -10789,12 +10681,12 @@ body.android-optimized .zoom-btn {
         };
 
         // Nobody is waiting 45 s to look at the easter egg. Winds the idle clock back
-        // so the crew clocks out on the next frame. Any real input still cancels it,
-        // so this cannot leave the workspace stuck in a walk.
-        window.__ct3dWalkNow = function () {
-            _lastUserInputAt = performance.now() - IDLE_WALK_DELAY_MS;
-            return 'clocking out';
+        // so the show starts on the next frame. Any real input still cancels it.
+        window.__ct3dShowNow = function () {
+            _lastUserInputAt = performance.now() - IDLE_SHOW_DELAY_MS;
+            return 'on with the show';
         };
+        window.__ct3dShow = () => _idleShow;
 
         function idleOrbitBlocked(now) {
             let reason = null;
@@ -10846,12 +10738,8 @@ body.android-optimized .zoom-btn {
                 _idleOrbitPrevTime = 0;
                 return;
             }
-            // Hold the camera still while the crew is clocking out. The turntable has
-            // been drifting for the whole 45 s by then, and letting it keep swinging
-            // through the walk means the parts and the camera are both moving: you
-            // cannot follow anybody, and the one readable beat in the gag — a lamp
-            // strolling off across the floor — turns into visual soup.
-            if (_idleWalkStartedAt) {
+            // The show has its own camera.
+            if (_idleShow && _idleShow.running) {
                 _idleOrbitPrevTime = 0;
                 return;
             }
@@ -10876,393 +10764,76 @@ body.android-optimized .zoom-btn {
             updateCameraPosition();
         }
 
-        // Two stubby legs, hidden until the shift ends. Built once per component and
-        // parented to its mesh group, so they inherit COMPONENT_SCALE and ride along
-        // with every camera move for free. Each leg hangs off a hip pivot at the top,
-        // so rotating the pivot swings the leg from the hip instead of spinning it
-        // about its own middle.
-        function ensureWalkLegs(component) {
-            if (component._walkLegs) return component._walkLegs;
-
-            // Measure the bare part FIRST — before any kit is parented to it, so the
-            // legs hanging below and the case sticking out to the side cannot pollute
-            // the numbers the kit is then placed from.
-            //
-            // Yaw is zeroed for the measurement and put straight back. Box3 is
-            // axis-aligned in WORLD space, so a part sitting at 90° would otherwise
-            // report its length as its width and hand the briefcase a nonsense offset.
-            // Measuring unrotated gives the part's own extents, which is what the kit
-            // (parented into that same rotating frame) actually needs.
-            // Only the parts you can SEE. setFromObject would swallow the invisible
-            // selection box, which is deliberately far bigger than the component it
-            // catches taps for — measuring that put the hat floating in the air above
-            // the head and the briefcase hovering out in space beside the part rather
-            // than in its hand. The connection nubs are skipped for the same reason.
-            const savedRot = component.mesh.rotation.clone();
-            component.mesh.rotation.set(0, 0, 0);
-            component.mesh.updateMatrixWorld(true);
-            const bbox = new THREE.Box3();
-            component.mesh.traverse((o) => {
-                if (!o.isMesh) return;
-                if (o.userData && (o.userData.isSelectionBox || o.userData.isConnectionPoint)) return;
-                bbox.expandByObject(o);
-            });
-            component.mesh.rotation.copy(savedRot);
-            component.mesh.updateMatrixWorld(true);
-            const local = (v, fallback) => Number.isFinite(v) ? v / COMPONENT_SCALE : fallback;
-            const topY  = local(bbox.max.y - component.mesh.position.y, 0.7);
-            const halfX = local(bbox.max.x - component.mesh.position.x, 0.5);
-
-            const legs = new THREE.Group();
-            legs.visible = false;
-            const legMat  = new THREE.MeshStandardMaterial({ color: 0x2f3542, roughness: 0.75, metalness: 0.1 });
-            const shinGeo = new THREE.CylinderGeometry(0.075, 0.065, 0.8, 6);
-            const footGeo = new THREE.BoxGeometry(0.26, 0.1, 0.4);
-            component._walkHips = [];
-            for (const side of [-1, 1]) {
-                const hip = new THREE.Group();
-                hip.position.set(side * 0.22, -0.35, 0);
-                const shin = new THREE.Mesh(shinGeo, legMat);
-                shin.position.y = -0.4;              // hangs below the hip pivot
-                hip.add(shin);
-                const foot = new THREE.Mesh(footGeo, legMat);
-                foot.position.set(0, -0.83, 0.07);
-                hip.add(foot);
-                legs.add(hip);
-                component._walkHips.push(hip);
-            }
-            component.mesh.add(legs);
-            component._walkLegs = legs;
-
-            // A bowler. Nothing else reads as "clocking off" at this size.
-            const hat     = new THREE.Group();
-            hat.visible   = false;
-            const feltMat = new THREE.MeshStandardMaterial({ color: 0x23262e, roughness: 0.9, metalness: 0.05 });
-            const brim    = new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.32, 0.035, 12), feltMat);
-            const crown   = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.19, 0.20, 12), feltMat);
-            crown.position.y = 0.11;
-            hat.add(brim, crown);
-            hat.userData.restY = topY + 0.06;
-            component.mesh.add(hat);
-            component._walkHat = hat;
-
-            // Briefcase, carried at the side. No arms to hang it from, so it floats at
-            // hand height and swings against the stride — at this scale the eye reads
-            // the swing and does not go looking for the arm.
-            //
-            // Parked just CLEAR of the measured body rather than at a fixed offset. A
-            // fixed 0.5 put it inside anything longer than a resistor: on screen the
-            // case stopped reading as luggage and became a brown slab bolted through
-            // the part, closer to the camera than the body it was covering.
-            const briefcase = new THREE.Group();
-            briefcase.visible = false;
-            const caseMat = new THREE.MeshStandardMaterial({ color: 0x6b4423, roughness: 0.65, metalness: 0.08 });
-            const body    = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.22, 0.10), caseMat);
-            const handle  = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.045, 0.028), caseMat);
-            handle.position.y = 0.13;
-            briefcase.add(body, handle);
-            briefcase.position.set(halfX + 0.24, -0.15, 0.05);
-            component.mesh.add(briefcase);
-            component._walkCase = briefcase;
-
-            return legs;
-        }
-
-        // Puts everybody back exactly where they were sitting, in one frame. Restores
-        // the rotation SNAPSHOT taken when they stood rather than recomputing it, so a
-        // part that was leaning or rotated goes back leaning and rotated.
-        function resetIdleWalk() {
-            for (const component of _walkers) {
-                if (!component.mesh) continue;
-                component.mesh.position.copy(component.position);
-                if (component._walkHomeRot) component.mesh.rotation.copy(component._walkHomeRot);
-                if (component._walkLegs) component._walkLegs.visible = false;
-                if (component._walkHat)  component._walkHat.visible  = false;
-                if (component._walkCase) component._walkCase.visible = false;
-                component._walkFace = 0;
-                // Back on the payroll: the nameplate is allowed to show again, and
-                // updateLabelPosition puts it back on the next label pass.
-                component._walkOff = false;
-                // The name goes with them. It exists for the length of the gag and
-                // then it does not exist at all — see the note on WALK_NAMES.
-                component._walkName = undefined;
-                if (component._walkSpeech) {
-                    component._walkSpeech.remove();
-                    component._walkSpeech = null;
-                }
-            }
-            _walkers = [];
-            _idleWalkStartedAt = 0;
-            _idleWalkPrevTime  = 0;
-            _idleWalkActive    = false;
-        }
-
-        // How long the i-th part in the queue waits before it stands. Whole pairs move
-        // together, one pair per WALK_STAGGER_MS, and the second of each pair trails
-        // its partner by a beat so the two are never in lockstep — nothing looks more
-        // mechanical than two parts standing on the same frame.
-        function walkerDelay(i) {
-            if (i <= 0) return 0;
-            return Math.floor(i / WALK_PAIR_SIZE) * WALK_STAGGER_MS
-                 + (i % WALK_PAIR_SIZE) * WALK_PAIR_OFFSET_MS;
-        }
-
-        // Hands out first names for the length of the gag and no longer. Uniqueness
-        // matters — two parts answering to Bill reads as a bug, not a coincidence — so
-        // a duplicate takes the next unused spare. Nothing here touches the component's
-        // real data; see the note on WALK_NAMES.
-        function assignWalkNames(walkers) {
-            const taken = new Set();
-            for (const c of walkers) {
-                let name = WALK_NAMES[c.type] || 'Bud';
-                if (taken.has(name)) {
-                    name = WALK_SPARE_NAMES.find(s => !taken.has(s)) || (name + ' Jr');
-                }
-                taken.add(name);
-                c._walkName = name;
-            }
-        }
-
-        // What the i-th walker says on the way out, or '' for the stretch of the walk
-        // where nobody is saying anything — which is most of it.
-        //
-        // Both halves of a pair are timed off the PAIR's clock rather than their own,
-        // because their own clocks are already staggered by WALK_PAIR_OFFSET_MS and
-        // stacking one offset on the other put the answer a full three seconds after
-        // the question. Off the shared clock the reply lands on the beat.
-        function walkSpeechFor(i, pairT) {
-            const seat    = i % WALK_PAIR_SIZE;
-            const partner = _walkers[seat === 0 ? i + 1 : i - 1];
-            const sayAt   = WALK_STAND_MS + WALK_TALK_AT_MS + seat * WALK_TALK_REPLY_MS;
-            const since   = pairT - sayAt;
-            if (since < 0 || since > WALK_TALK_HOLD_MS) return null;
-
-            // Ramp in, hold, ramp out. Never a hard cut — a line that appears fully
-            // formed reads as a notification.
-            const fade = Math.min(1, since / WALK_TALK_FADE_MS,
-                                     (WALK_TALK_HOLD_MS - since) / WALK_TALK_FADE_MS);
-
-            // Odd number of parts, so the last one walks out alone. Somebody muttering
-            // goodnight to an empty room is funnier than pretending they have company.
-            if (!partner || !partner._walkName) {
-                return seat === 0 ? { text: 'Night.', fade } : null;
-            }
-            return {
-                text: seat === 0 ? `See ya tomorrow, ${partner._walkName}.`
-                                 : `Same to you, ${partner._walkName}.`,
-                fade
-            };
+        function stopIdleShow() {
+            if (!_idleShow || !_idleShow.running) return;
+            _idleShow.stop();
+            for (const component of components) component._onStage = false;
+            updateCameraPosition();
         }
 
         // Runs immediately after updateIdleOrbit, and that ordering is load-bearing:
         // updateIdleOrbit re-stamps _lastUserInputAt on every blocked frame, so "is
-        // anything in the way" — a host panel, the Circuit Sweep tour, a cinematic, a
-        // carried part, a live selection — is already answered by the time the clock is
-        // read here. Blocked reads as "no idle time has passed", which sends the crew
-        // straight back to their seats and makes them wait the full delay again once
-        // the blocker clears.
-        function updateIdleWalk(now) {
-            _idleWalkActive = false;
-            __ct3dIdle.walking = false;
-
-            if (!_lastUserInputAt || !components.length ||
-                    _explodeTarget > 0 || _explodeLiftNow > 0 ||
-                    now - _lastUserInputAt < IDLE_WALK_DELAY_MS) {
-                if (_walkers.length) resetIdleWalk();
+        // anything in the way" (a host panel, a tour, a cinematic, a carried part, a
+        // live selection) is already answered by the time the clock is read here.
+        function updateIdleShow(now) {
+            const due = _lastUserInputAt && components.length && window.IdleShow &&
+                !(_explodeTarget > 0 || _explodeLiftNow > 0) &&
+                now - _lastUserInputAt >= IDLE_SHOW_DELAY_MS;
+            __ct3dIdle.dancing = false;
+            if (!due) {
+                stopIdleShow();
                 return;
             }
+            if (!_idleShow) {
+                _idleShow = window.IdleShow.create({
+                    THREE, scene, camera, isMobile,
+                    floorHalf: isMobile ? 10 : 20,
+                    overlayParent: document.body,
+                    getCanvas: () => renderer && renderer.domElement,
+                    getInsets: () => viewInsets,
+                    powerOf: window.NoveltyParts ? window.NoveltyParts.powerOf : null,
+                    createPower: window.NoveltyParts ? (type) => window.NoveltyParts.createPower(THREE, type) : null,
+                });
+            }
+            if (!_idleShow.running) {
+                if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+                // A failed part stays where it fell; its own motion owns it.
+                const cast = components.filter((c) => c.mesh && !workspaceFailureState.get(c.id)?.failed);
+                if (!_idleShow.start(cast, now, { target: cameraTarget })) return;
+                for (const component of components) component._onStage = true;
+            }
+            _idleShow.update(now);
+            __ct3dIdle.dancing = true;
+        }
 
-            if (!_idleWalkStartedAt) {
-                _idleWalkStartedAt = now;
-                _idleWalkPrevTime  = now;
-                // The door is wherever screen-right happens to be. A fixed world
-                // direction was a coin flip: the idle turntable has already been
-                // orbiting for the whole 45 s, so by clock-out time +X can be pointing
-                // straight at the camera or straight away from it, and the crew either
-                // strolls off sideways or marches into the lens. Taking the camera's
-                // right vector (flattened onto the floor) means they always file out
-                // across the screen, whatever angle you left the board at.
-                _walkExitDir = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0);
-                _walkExitDir.y = 0;
-                if (_walkExitDir.lengthSq() < 1e-6) _walkExitDir.set(1, 0, 0); // top-down view
-                _walkExitDir.normalize();
-                // Far enough to actually be gone, scaled to how far out you are zoomed —
-                // a fixed distance leaves them loitering in frame on a wide shot.
-                _walkExitDist = Math.max(14, cameraDistance * 0.85);
-                // Nearest the door leaves first, so they file out in a queue rather
-                // than crossing through each other.
-                _walkers = components.filter(c => c.mesh)
-                    .sort((a, b) => b.position.dot(_walkExitDir) - a.position.dot(_walkExitDir));
-                assignWalkNames(_walkers);
-                for (const c of _walkers) {
-                    c._walkHomeRot = c.mesh.rotation.clone();
-                    c._walkFace    = 0;
-                    ensureWalkLegs(c);
+        // ── What the special parts can do ────────────────────────────────────────
+        // Pick one up or tap it and its power goes off once, where it sits. Only a
+        // picture: nothing here touches the part, the circuit or a reading.
+        let _powerShow = null, _powerSeen = null;
+        const POWER_SHOW_MS = 3200;
+        function updateNoveltyPower(now) {
+            if (selectedComponent !== _powerSeen) {
+                _powerSeen = selectedComponent;
+                if (selectedComponent && selectedComponent.mesh && window.NoveltyParts &&
+                        window.NoveltyParts.isNovelty(selectedComponent.type) &&
+                        !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+                    if (_powerShow) _powerShow.fx.dispose();
+                    const fx = window.NoveltyParts.createPower(THREE, selectedComponent.type);
+                    scene.add(fx.group);
+                    _powerShow = { fx, on: selectedComponent, at: now };
                 }
             }
-
-            const dt = Math.min(now - _idleWalkPrevTime, 100); // clamp: a backgrounded
-            _idleWalkPrevTime = now;                           // tab must not snap-turn
-            const elapsed   = now - _idleWalkStartedAt;
-            const stepPhase = (now / 1000) * WALK_STEP_HZ * Math.PI * 2;
-
-            // Everyone home and seated → clear the stage and restart the countdown, so
-            // an abandoned phone gets another clock-out one full delay later.
-            if (elapsed > WALK_CYCLE_MS + walkerDelay(_walkers.length - 1)) {
-                resetIdleWalk();
-                _lastUserInputAt = now;
+            if (!_powerShow) return;
+            const p = (now - _powerShow.at) / POWER_SHOW_MS, on = _powerShow.on;
+            if (p >= 1 || !components.includes(on) || (_idleShow && _idleShow.running)) {
+                _powerShow.fx.dispose();
+                _powerShow = null;
                 return;
             }
-
-            for (let i = 0; i < _walkers.length; i++) {
-                const c = _walkers[i];
-                if (!c.mesh) continue;
-
-                let t = elapsed - walkerDelay(i);        // this one's own clock
-                // The pair's shared clock, which is what the goodbyes are timed off.
-                const pairT = elapsed - Math.floor(i / WALK_PAIR_SIZE) * WALK_STAGGER_MS;
-                let lift = 0, travel = 0, stepping = false, faceTarget = 0;
-                let hatOn = 0, caseOn = 0;
-                const ramp = (x) => Math.max(0, Math.min(1, x));
-
-                if (t <= 0) {
-                    // Still waiting their turn — untouched on their seat.
-                } else if (t < WALK_STAND_MS) {
-                    // Overlapping beats, in the order it was asked for: up on the legs
-                    // first, hat while still straightening, briefcase last.
-                    const p = t / WALK_STAND_MS;
-                    lift   = ramp(p / 0.55);
-                    hatOn  = ramp((p - 0.40) / 0.30);
-                    caseOn = ramp((p - 0.65) / 0.30);
-                    faceTarget = Math.PI / 2;                       // turning to the door
-                } else if ((t -= WALK_STAND_MS) < WALK_OUT_MS) {
-                    lift = 1; hatOn = 1; caseOn = 1;
-                    travel = t / WALK_OUT_MS; stepping = true;
-                    faceTarget = Math.PI / 2;
-                } else if ((t -= WALK_OUT_MS) < WALK_AWAY_MS) {
-                    lift = 1; hatOn = 1; caseOn = 1; travel = 1;
-                    faceTarget = -Math.PI / 2;                      // turns around offstage
-                } else if ((t -= WALK_AWAY_MS) < WALK_BACK_MS) {
-                    lift = 1; hatOn = 1; caseOn = 1;
-                    travel = 1 - t / WALK_BACK_MS; stepping = true;
-                    faceTarget = -Math.PI / 2;
-                } else if ((t -= WALK_BACK_MS) < WALK_SIT_MS) {
-                    // Case down, hat off, then sit — the morning routine in reverse.
-                    const p = t / WALK_SIT_MS;
-                    lift   = 1 - p;
-                    caseOn = 1 - ramp(p / 0.45);
-                    hatOn  = 1 - ramp(p / 0.60);
-                } else {
-                    lift = 0; travel = 0;                           // home, seated
-                }
-
-                // ── Gait ─────────────────────────────────────────────────────────
-                // The first cut swung the legs and left the body bolt upright, which
-                // read as Riverdance: furious footwork under a torso that has no idea
-                // it is happening. A body walks too. Three things move together, all
-                // riding on `lift` so they fade out as somebody sits rather than
-                // twitching at the moment they land on the bench:
-                //   RISE  — twice per stride, once per foot, hence the abs(). This is
-                //           the one that was already here, at a third of the size.
-                //   ROLL  — the weight shifts onto whichever leg is planted, so the
-                //           body tips toward it. Once per stride, in step with the hips
-                //           below (same stepPhase, no abs), which is what ties the
-                //           torso to the legs instead of leaving them independent.
-                //   LEAN  — you fall forwards into a walk and catch yourself. A
-                //           constant tilt while travelling; it comes off when they stop.
-                const gait = stepping ? lift : 0;
-                const bob  = Math.abs(Math.sin(stepPhase)) * 0.16 * gait;
-                const roll = Math.sin(stepPhase) * 0.11 * gait;
-                const lean = 0.12 * gait;
-                const along = _walkExitDist * travel;
-                c.mesh.position.set(
-                    c.position.x + _walkExitDir.x * along,
-                    c.position.y + WALK_LIFT * lift + bob,
-                    c.position.z + _walkExitDir.z * along
-                );
-
-                // Time-based turn, so the pivot takes the same wall-clock time at 30,
-                // 60 or 120 fps.
-                c._walkFace += (faceTarget - c._walkFace) * Math.min(1, dt * WALK_TURN_RATE);
-                c.mesh.rotation.set(
-                    c._walkHomeRot.x + lean,
-                    c._walkHomeRot.y + c._walkFace,
-                    c._walkHomeRot.z + roll,
-                    c._walkHomeRot.order
-                );
-
-                const legs = c._walkLegs;
-                if (legs) {
-                    legs.visible = lift > 0.01;
-                    const swing = stepping ? Math.sin(stepPhase) * 0.6 : 0;
-                    if (c._walkHips) {
-                        c._walkHips[0].rotation.x =  swing;
-                        c._walkHips[1].rotation.x = -swing;   // opposite leg, obviously
-                    }
-                }
-
-                const hat = c._walkHat;
-                if (hat) {
-                    hat.visible = hatOn > 0.01;
-                    hat.scale.setScalar(hatOn);
-                    // Drops the last bit onto the head instead of fading in on it, so
-                    // you read "putting a hat on" rather than "a hat appeared".
-                    hat.position.y = hat.userData.restY + (1 - hatOn) * 0.7;
-                }
-
-                const briefcase = c._walkCase;
-                if (briefcase) {
-                    briefcase.visible = caseOn > 0.01;
-                    briefcase.scale.setScalar(caseOn);
-                    briefcase.rotation.z = stepping ? Math.sin(stepPhase) * 0.28 : 0;
-                }
-
-                // Read by updateLabelPosition: a part that is off its seat carries no
-                // nameplate, so the live metrics cannot ride the walk bob and shake.
-                c._walkOff = lift > 0.01 || travel > 0.001;
-                if (c._walkOff) _idleWalkActive = true;
-
-                // ── Goodbyes ─────────────────────────────────────────────────────
-                // Anchored to the SEAT plus the travel, deliberately leaving out `bob`
-                // and `roll`. The nameplates had to be hidden during the walk because
-                // they rode the gait and shook (see updateLabelPosition); hanging a
-                // line of dialogue off the same bouncing transform would have walked
-                // straight back into it. The text glides, the part underneath it bobs.
-                const line = c._walkOff ? walkSpeechFor(i, pairT) : null;
-                if (line) {
-                    if (!c._walkSpeech) {
-                        c._walkSpeech = document.createElement('div');
-                        c._walkSpeech.className = 'walk-speech';
-                        c._walkSpeech.style.fontSize = isMobile ? '15px' : '13px';
-                        document.body.appendChild(c._walkSpeech);
-                    }
-                    if (c._walkSpeech.textContent !== line.text) {
-                        c._walkSpeech.textContent = line.text;
-                        c._walkSpeechHalfW = null;   // new line, new box — measure once
-                    }
-                    const say = worldToScreen(new THREE.Vector3(
-                        c.position.x + _walkExitDir.x * along,
-                        c.position.y + WALK_LIFT * lift + 2.9,
-                        c.position.z + _walkExitDir.z * along
-                    ));
-                    // Same rule as the nameplates: a composited transform on whole
-                    // device pixels, never left/top. See updateLabelPosition.
-                    if (c._walkSpeechHalfW == null && c._walkSpeech.offsetWidth > 0) {
-                        c._walkSpeechHalfW = c._walkSpeech.offsetWidth / 2;
-                        c._walkSpeechH     = c._walkSpeech.offsetHeight;
-                    }
-                    const sdpr = window.devicePixelRatio || 1;
-                    const ssnap = (v) => Math.round(v * sdpr) / sdpr;
-                    c._walkSpeech.style.transform = c._walkSpeechHalfW != null
-                        ? `translate3d(${ssnap(say.x - c._walkSpeechHalfW)}px, ${ssnap(say.y - c._walkSpeechH)}px, 0)`
-                        : `translate3d(${ssnap(say.x)}px, ${ssnap(say.y)}px, 0) translate(-50%, -100%)`;
-                    c._walkSpeech.style.opacity = say.z > 1 ? 0 : line.fade;
-                } else if (c._walkSpeech) {
-                    c._walkSpeech.style.opacity = 0;
-                }
-            }
-
-            __ct3dIdle.walking = _idleWalkActive;
+            _powerShow.fx.group.position.copy(on.mesh.position);
+            _powerShow.fx.group.rotation.y = on.mesh.rotation.y;
+            _powerShow.fx.group.userData.floorY = 0.02 - on.mesh.position.y;
+            _powerShow.fx.update(p, now / 1000, 0.62 * COMPONENT_SCALE);
         }
 
         function zoomIn() {
@@ -15876,6 +15447,11 @@ body.android-optimized .zoom-btn {
             'darlington': 'Darlington Pair',
             'opamp': 'Op-Amp',
             'voltage-regulator': 'Voltage Reg.',
+            'flux-capacitor': 'Flux Capacitor',
+            'continuum-transfunctioner': 'Continuum Transfunctioner',
+            'warp-drive': 'Warp Drive',
+            'dilithium-crystal': 'Dilithium Crystal',
+            'nova-core': 'Nova Core',
         };
 
         function getComponentFriendlyName(entity) {
@@ -15927,6 +15503,11 @@ body.android-optimized .zoom-btn {
             'transformer': 'Couples AC between primary and secondary coils to step voltage up or down via magnetic induction.',
             'relay': 'Electromagnetic switch — coil current creates a magnetic field that opens or closes contact terminals.',
             'voltage-regulator': 'Three-terminal IC that maintains a fixed output voltage regardless of input fluctuations or load.',
+            'flux-capacitor': 'Makes time travel possible. Bends time: its dance runs backwards. Tap it and the clock runs back.',
+            'continuum-transfunctioner': 'Its mystery is exceeded only by its power. When it dances, everything on the board dances.',
+            'warp-drive': 'Folds the space it sits in. Winds up, jumps to warp and drops back in.',
+            'dilithium-crystal': 'Cannot stay broken. Shatters, orbits itself and grows back whole.',
+            'nova-core': 'A pocket star in gyroscope rings. Its power is gravity: tap it and planets circle it.',
         };
 
         function getComponentDescription(entity) {
@@ -19319,6 +18900,10 @@ Made with ? for visual learners everywhere!
                 case 'motor':
                 case 'speaker':
                 case 'flux-capacitor':
+                case 'continuum-transfunctioner':
+                case 'warp-drive':
+                case 'dilithium-crystal':
+                case 'nova-core':
                     return ['left', 'right'];
                 default:
                     return [];
@@ -19386,6 +18971,10 @@ Made with ? for visual learners everywhere!
             }
 
             if (component.type === 'fuse') {
+                return Number(component.properties?.resistance) || 0.05;
+            }
+
+            if (component.type !== 'flux-capacitor' && window.NoveltyParts && window.NoveltyParts.isNovelty(component.type)) {
                 return Number(component.properties?.resistance) || 0.05;
             }
 
@@ -21613,11 +21202,12 @@ Made with ? for visual learners everywhere!
             // - 'positive'/'negative' (polarity-based)
             // - 'left'/'right' (position-based)
             // We create internal paths for ALL terminal pairs to handle both conventions.
-            const conductingTypes = ['resistor', 'led', 'switch', 'lamp', 'inductor', 'capacitor', 'capacitor-ceramic', 'fuse', 'thermistor', 'diode', 'zener-diode', 'photodiode', 'motor', 'speaker', 'relay', 'voltage-regulator'];
+            const conductingTypes = ['resistor', 'led', 'switch', 'lamp', 'inductor', 'capacitor', 'capacitor-ceramic', 'fuse', 'thermistor', 'diode', 'zener-diode', 'photodiode', 'motor', 'speaker', 'relay', 'voltage-regulator', 'flux-capacitor', 'continuum-transfunctioner', 'warp-drive', 'dilithium-crystal', 'nova-core'];
             allComponents.forEach(comp => {
                 if (conductingTypes.includes(comp.type)) {
                     // Only conduct if switch is ON
                     if (comp.type === 'switch' && !comp.properties?.isOn) return;
+                    if (comp.type === 'flux-capacitor' && comp.properties?.timeCircuitsOn === false) return;
 
                     // Failed components act as open circuits — no current flows through them.
                     if (workspaceFailureState.get(comp.id)?.failed) return;
