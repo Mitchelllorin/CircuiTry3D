@@ -1808,6 +1808,27 @@ function createSupplyPanel(
 }
 
 /**
+ * How big a rung's series load is drawn, against the most its stub has room
+ * for. At full size it looked like one more part on trial.
+ */
+const SERIES_LOAD_SIZE = 0.6;
+
+/**
+ * Fade a series load toward the bench so it reads as wiring. Its colours are
+ * mixed, not made see-through: the wire runs through the middle of it.
+ */
+function dimSeriesLoad(THREE: typeof import("three"), load: import("three").Object3D) {
+  const bench = new THREE.Color("#2b3442");
+  load.traverse((child) => {
+    const material = (child as import("three").Mesh).material;
+    if (material instanceof THREE.MeshStandardMaterial) {
+      material.color.lerp(bench, 0.6);
+      material.roughness = Math.max(material.roughness, 0.8);
+    }
+  });
+}
+
+/**
  * The board itself: two rails, the branch stubs that run out to each part, the
  * junction nodes where they meet, and the battery and switch closing the ends.
  *
@@ -1949,10 +1970,13 @@ function createCircuitBoard(
       const load = createComponentGroup(THREE, "resistor", "#ffffff", { ring: false });
       const stubLength = CIRCUIT_HALF_Z - seat.halfZ;
       const loadHalf = (load.userData.halfSpan as number) ?? 0.75;
-      const fit = Math.min(1, (stubLength * 0.42) / Math.max(loadHalf, 0.01));
+      const fit =
+        Math.min(1, (stubLength * 0.42) / Math.max(loadHalf, 0.01)) * SERIES_LOAD_SIZE;
       load.scale.setScalar(fit);
       const loadZ = -(CIRCUIT_HALF_Z + seat.halfZ) / 2;
-      load.position.set(seat.x, 0, loadZ);
+      // Scaling pulls the body down toward the floor; lift it back onto the wire.
+      load.position.set(seat.x, CIRCUIT_RAIL_Y * (1 - fit), loadZ);
+      dimSeriesLoad(THREE, load);
       load.name = "seriesLoad";
       board.add(load);
       // Its value is printed on the part's own nameplate ("in series with"),
