@@ -79,7 +79,6 @@ CircuiTry3D is a 3D, interactive, electric circuit builder that utilizes Ohm's l
 ### Deployment
 - The project is deployed on GitHub Pages
 - Deployment is triggered automatically on push to `main` via `.github/workflows/deploy.yml`
-- PR previews are deployed to `gh-pages/pr-preview/pr-<number>/` via `.github/workflows/pr-preview.yml`
 - Build command: `npm run build`
 - Publish directory: `dist`
 
