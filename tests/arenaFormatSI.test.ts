@@ -11,6 +11,7 @@ describe("readings keep three significant figures", () => {
     expect(formatSI(0.22, "Ω")).toBe("220mΩ");
     expect(formatSI(0.05, "Ω", { space: true })).toBe("50.0 mΩ");
     expect(formatSI(10000, "Ω")).toBe("10.0kΩ");
+    expect(formatSI(5e9, "Ω")).toBe("5.00GΩ");
   });
   it("carries 999.7 into the next prefix", () => {
     expect(formatSI(0.9997, "W")).toBe("1.00W");

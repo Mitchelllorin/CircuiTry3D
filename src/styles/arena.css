@@ -755,6 +755,8 @@
   font-variant-numeric: tabular-nums;
 }
 .arena-nameplate__series b {
+  /* "4.79 kΩ" is one reading: it never breaks between number and unit. */
+  white-space: nowrap;
   font-weight: 800;
   color: rgba(245, 250, 255, 0.96);
 }

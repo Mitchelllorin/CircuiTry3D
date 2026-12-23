@@ -940,6 +940,9 @@ function createComponentGroup(
   // part's end — the difference between a circuit and parts near some wires.
   core.updateMatrixWorld(true);
   const laidBounds = new THREE.Box3().setFromObject(core);
+  // The body's own box, ring excluded, relative to the seat. Its nameplate is
+  // laid out against this so the plate never covers the part it names.
+  group.userData.bodyBox = laidBounds.clone();
   group.userData.halfSpan =
     targetAxis === "z"
       ? Math.max(laidBounds.max.z, -laidBounds.min.z)
@@ -1163,6 +1166,26 @@ const ARENA_LIMIT_HEADROOM = 1.25;
  * above its part at any zoom, which is what "attached to it" means.
  */
 const NAMEPLATE_LIFT_PX = 26;
+
+/**
+ * Whether a plate centred at x with its bottom edge at `bottom` covers a
+ * part's body on screen (by more than a sliver).
+ */
+function plateOverlapsBody(
+  x: number,
+  bottom: number,
+  width: number,
+  height: number,
+  body: { left: number; right: number; top: number; bottom: number },
+): boolean {
+  const sliver = 4;
+  return (
+    x - width / 2 < body.right - sliver &&
+    x + width / 2 > body.left + sliver &&
+    bottom - height < body.bottom - sliver &&
+    bottom > body.top + sliver
+  );
+}
 const NAMEPLATE_GAP_PX = 3;
 
 /**
@@ -3797,7 +3820,10 @@ export function ArenaScene({
         width: number;
         height: number;
         visible: boolean;
+        /** The part's own body on screen, px: the plate may not cover it. */
+        body: { left: number; right: number; top: number; bottom: number } | null;
       }[] = [];
+      const bodyCorner = new THREE.Vector3();
       // Reusable target for the panel-open preview: a slow cinematic sway that
       // keeps the framed hero shot feeling alive without handing over control.
       const previewDrift = new THREE.Vector3();
@@ -5946,9 +5972,46 @@ export function ArenaScene({
           tempVector.set(seatX, CIRCUIT_RAIL_Y + 0.35, seatZ);
           tempVector.project(camera);
 
+          // The part's body on screen: the eight corners of its resting box,
+          // projected from the stable seat (not the shaking group).
+          //
+          // The plate used to hang a fixed 26 px above a point just over the
+          // rail. In the wide shot that cleared every part; but selecting a
+          // part pushes the camera in, and a tall part (a motor, a can) then
+          // reaches far above that point, so its own full plate sat across its
+          // body. Anchoring on the body's real top on screen fixes that at any
+          // zoom. (Mitchell, 22 Dec 2026: "fix the plate thing".)
+          const bodyBox = group.userData.bodyBox as import("three").Box3 | undefined;
+          let body: { left: number; right: number; top: number; bottom: number } | null = null;
+          if (bodyBox) {
+            let left = Infinity;
+            let right = -Infinity;
+            let top = Infinity;
+            let bottom = -Infinity;
+            let behind = false;
+            for (let corner = 0; corner < 8; corner += 1) {
+              bodyCorner.set(
+                seatX + (corner & 1 ? bodyBox.max.x : bodyBox.min.x),
+                corner & 2 ? bodyBox.max.y : bodyBox.min.y,
+                seatZ + (corner & 4 ? bodyBox.max.z : bodyBox.min.z),
+              );
+              bodyCorner.project(camera);
+              if (bodyCorner.z > 1) behind = true;
+              const sx = (bodyCorner.x * 0.5 + 0.5) * root.clientWidth;
+              const sy = (-bodyCorner.y * 0.5 + 0.5) * root.clientHeight;
+              left = Math.min(left, sx);
+              right = Math.max(right, sx);
+              top = Math.min(top, sy);
+              bottom = Math.max(bottom, sy);
+            }
+            if (!behind) body = { left, right, top, bottom };
+          }
+
           const rawX = (tempVector.x * 0.5 + 0.5) * root.clientWidth;
-          const rawY =
-            (-tempVector.y * 0.5 + 0.5) * root.clientHeight - NAMEPLATE_LIFT_PX;
+          const rawY = Math.min(
+            (-tempVector.y * 0.5 + 0.5) * root.clientHeight - NAMEPLATE_LIFT_PX,
+            body ? body.top - NAMEPLATE_GAP_PX : Infinity,
+          );
           // A part hidden by the isolation takes its plate with it. The plate
           // is DOM projected from a 3D anchor, so hiding the mesh alone left
           // its readout hovering over an empty board.
@@ -5966,12 +6029,26 @@ export function ArenaScene({
           const plateW = healthBar.offsetWidth || 140;
           const plateH = healthBar.offsetHeight || 44;
           const halfW = plateW / 2 + 6;
-          const x = Math.min(Math.max(rawX, halfW), root.clientWidth - halfW);
+          let x = Math.min(Math.max(rawX, halfW), root.clientWidth - halfW);
           // Clamp on the plate's real extent: it occupies from (y - height - gap)
           // up to y, so the TOP is what can clip off-frame.
           const lowest = root.clientHeight - 6;
           const highest = plateH + NAMEPLATE_GAP_PX + plateCeiling;
-          const y = Math.min(Math.max(rawY, highest), lowest);
+          let y = Math.min(Math.max(rawY, highest), lowest);
+          // No room above the part (it fills the top of the frame): the plate
+          // goes beside it instead, on whichever side has more room, level
+          // with the body. Clamping it down would have put it back on the part.
+          if (body && plateOverlapsBody(x, y - NAMEPLATE_GAP_PX, plateW, plateH, body)) {
+            const roomRight = root.clientWidth - body.right;
+            const roomLeft = body.left;
+            const sideX =
+              roomRight >= roomLeft
+                ? body.right + NAMEPLATE_LIFT_PX / 2 + plateW / 2
+                : body.left - NAMEPLATE_LIFT_PX / 2 - plateW / 2;
+            x = Math.min(Math.max(sideX, halfW), root.clientWidth - halfW);
+            const level = (body.top + body.bottom) / 2 + plateH / 2;
+            y = Math.min(Math.max(level, highest), lowest);
+          }
           healthBar.style.opacity = isVisible ? "1" : "0";
           // Collected rather than written: a plate cannot know whether it
           // overlaps another until every plate has been projected. The stack is
@@ -5983,6 +6060,7 @@ export function ArenaScene({
             width: plateW,
             height: plateH,
             visible: isVisible,
+            body,
           });
         });
 
@@ -6027,6 +6105,14 @@ export function ArenaScene({
 
           /** True when a plate whose bottom sits at `bottom` hides one already placed. */
           const clashes = (bottom: number): boolean => {
+            // A plate never covers the part it names, wherever it is pushed.
+            if (
+              plate.body &&
+              bottom !== natural &&
+              plateOverlapsBody(plate.x, bottom, plate.width, plate.height, plate.body)
+            ) {
+              return true;
+            }
             for (let j = 0; j < i; j += 1) {
               const placed = plateLayout[j]!;
               if (!placed.visible) {

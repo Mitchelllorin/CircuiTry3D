@@ -1,6 +1,6 @@
 /**
  * A reading in engineering form: three significant figures, scaled through
- * the SI prefixes (n, µ, m, none, k, M) so the figure always sits between 1
+ * the SI prefixes (n, µ, m, none, k, M, G) so the figure always sits between 1
  * and 999.
  *
  * The plates and the dashboard used to round to whole milli-units or to fixed
@@ -11,6 +11,7 @@
  * Mitchell, 22 Dec 2026: "fix the rounding".
  */
 const PREFIXES: readonly { scale: number; symbol: string }[] = [
+  { scale: 1e9, symbol: "G" },
   { scale: 1e6, symbol: "M" },
   { scale: 1e3, symbol: "k" },
   { scale: 1, symbol: "" },
@@ -24,12 +25,12 @@ export type FormatSIOptions = {
   digits?: number;
   /** A space between the number and the unit ("3.54 mA"), default false. */
   space?: boolean;
-  /** The largest prefix allowed, e.g. 1 to keep volts out of kV. Default 1e6. */
+  /** The largest prefix allowed, e.g. 1 to keep volts out of kV. Default 1e9. */
   maxScale?: number;
 };
 
 export function formatSI(value: number, unit: string, options: FormatSIOptions = {}): string {
-  const { digits = 3, space = false, maxScale = 1e6 } = options;
+  const { digits = 3, space = false, maxScale = 1e9 } = options;
   const gap = space ? " " : "";
   if (!Number.isFinite(value)) return `—${gap}${unit}`;
   if (value === 0) return `0${gap}${unit}`;

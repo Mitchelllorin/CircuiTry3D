@@ -540,7 +540,9 @@ function deriveMetrics(
 
   return {
     voltage: Math.max(voltage, 0.001),
-    current: Math.min(Math.max(current, 1e-6), 100),
+    // Floor at 1 nA, not 1 µA: a ceramic capacitor's DC leakage is a few
+    // nanoamps, and the µA floor read it 200 times too high.
+    current: Math.min(Math.max(current, 1e-9), 100),
     resistance: Math.max(boardResistance, 0.01),
     power: Math.max(power, 1e-7),
     ...(clampedVoltage ? { clampedVoltage: true } : {}),
