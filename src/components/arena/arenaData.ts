@@ -64,6 +64,7 @@ const STRESS_SIGNATURE_BY_FAMILY: Record<string, string> = {
   transfunctioner: "Transfunctioned (Unspecified)",
   warp: "Warp Field Integrity",
   dilithium: "Lattice Recrystallisation",
+  nova: "Gravity Hold",
   generic: "Thermal Overload",
 };
 

@@ -64,6 +64,7 @@ export const SCHEMATIC_SYMBOLS = {
   CONTINUUM_TRANSFUNCTIONER: "ANSI_CONTINUUM_TRANSFUNCTIONER",
   WARP_DRIVE: "ANSI_WARP_DRIVE",
   DILITHIUM_CRYSTAL: "ANSI_DILITHIUM_CRYSTAL",
+  NOVA_CORE: "ANSI_NOVA_CORE",
 } as const;
 
 export const COMPONENT_ACTIONS: ComponentAction[] = [
@@ -241,6 +242,23 @@ export const COMPONENT_ACTIONS: ComponentAction[] = [
       symbolRef: "DL1",
       category: "power",
       educationalTags: ["dilithium", "crystal", "lattice"],
+    },
+  },
+  {
+    id: "nova-core",
+    icon: "─(✹)─",
+    label: "Nova Core",
+    action: "component",
+    builderType: "nova-core",
+    description: "Nova Core - a pocket star in gyroscope rings; tap it on the board to see its gravity",
+    metadata: {
+      schematicSymbol: SCHEMATIC_SYMBOLS.NOVA_CORE,
+      symbolText: "─(✹)─",
+      symbolDesc: "Nova",
+      symbolUnit: "Ct",
+      symbolRef: "NV1",
+      category: "power",
+      educationalTags: ["nova", "star", "gravity"],
     },
   },
   {

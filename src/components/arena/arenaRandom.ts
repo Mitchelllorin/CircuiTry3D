@@ -24,6 +24,7 @@ export const RANDOM_EXCLUDED_TYPES: ReadonlySet<string> = new Set([
   "continuum-transfunctioner",
   "warp-drive",
   "dilithium-crystal",
+  "nova-core",
 ]);
 
 /** The cards Random can deal from a library. */

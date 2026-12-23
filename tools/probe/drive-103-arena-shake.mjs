@@ -43,8 +43,8 @@ if (!first.length) { await browser.close(); process.exit(1); }
 // is what makes the numbers move. Without both, the telemetry sits still and this
 // probe proves nothing, which is why arena.telemetry-live is checked first.
 await page.evaluate(() => {
-  document.querySelector('.arena-dash__switch')?.click();
-  const fader = document.querySelector('.arena-dash__fader input');
+  document.querySelector('.arena-dash .rs-run')?.click();
+  const fader = document.querySelector('.arena-dash .rs-track input');
   if (fader) {
     const set = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value')?.set;
     set?.call(fader, String(Number(fader.max || 100)));

@@ -39,7 +39,10 @@ import {
   type ArenaRunRecord,
 } from "./runHistory";
 import { fileRunToFuseLog } from "./fuseLog";
-import { overdriveCeiling } from "./stressTest";
+import { formatSI } from "./formatSI";
+import type { RampRate } from "./ramp-strip/RampStrip";
+import { RAMP_RATE_SCALE } from "./rampTrack";
+import { nominalRailOf } from "./seriesLoad";
 import { loadFromSupply, supplyDivider } from "./supplyLoad";
 import {
   loadArenaBoard,
@@ -373,6 +376,9 @@ export default function ArenaView({
     [arenaAgents],
   );
 
+  /** Slow or Fast on the Ramp strip. One setting for every mode; Slow to begin with. */
+  const [rampRate, setRampRate] = useState<RampRate>("slow");
+
   const {
     agents,
     log,
@@ -390,7 +396,12 @@ export default function ArenaView({
     resetTest,
     selectScenario,
     setLoad,
-  } = useArenaBattle({ initialAgents: arenaAgents });
+    paused,
+    setPaused,
+    rampAt,
+    setRampAt,
+    failOrder,
+  } = useArenaBattle({ initialAgents: arenaAgents, pace: RAMP_RATE_SCALE[rampRate] });
 
   // ── Random six: the quick loop ────────────────────────────────────────
   // One tap: a full field (ARENA_ROSTER_MAX parts, every one a different type)
@@ -450,33 +461,22 @@ export default function ArenaView({
   // too — and the maths that turns them into a load lives in one shared module
   // (supplyLoad) rather than being reimplemented on each side, which would
   // drift and leave the bench disagreeing with itself about what it is doing.
-  const [voltsMultiple, setVoltsMultiple] = useState(1);
   const [seriesOhms, setSeriesOhms] = useState(0);
 
-  const applySupply = useCallback(
-    (volts: number, ohms: number) => {
-      setVoltsMultiple(volts);
+  // The series fader changes how much of the supply reaches the parts. The
+  // supply's own setting is remembered so easing the resistance back out
+  // returns to the load you came from.
+  const supplyRef = useRef(1);
+  const changeSeries = useCallback(
+    (ohms: number) => {
+      const divider = supplyDivider(agents, seriesOhms);
+      if (stressFactor > 1.001 && divider > 0) supplyRef.current = stressFactor / divider;
+      else if (seriesOhms === 0) supplyRef.current = 1;
       setSeriesOhms(ohms);
-      // The series resistance forms a divider with the parallel bank, so
-      // turning it up genuinely starves the parts — the stress engine is told
-      // the load that actually reaches them, not the one the fader asks for.
-      setLoad(loadFromSupply(agents, volts, ohms));
+      setLoad(loadFromSupply(agents, supplyRef.current, ohms));
     },
-    [agents, setLoad],
+    [agents, seriesOhms, stressFactor, setLoad],
   );
-
-  // While a test runs the RAMP owns the load, so the volts handle is driven
-  // from what the bench is actually delivering rather than from what was last
-  // dropped there — it climbs with the ramp, and dragging it scrubs the ramp
-  // to that point. Undoing the divider recovers the supply's own multiple,
-  // which is what the fader is scaled in.
-  const liveVolts = useMemo(() => {
-    if (status !== "battling") {
-      return voltsMultiple;
-    }
-    const divider = supplyDivider(agents, seriesOhms);
-    return divider > 0 ? stressFactor / divider : voltsMultiple;
-  }, [status, agents, seriesOhms, stressFactor, voltsMultiple]);
 
   // How much of the canvas the console covers, measured live, so the circuit
   // composes into the space actually left for it.
@@ -627,6 +627,8 @@ export default function ArenaView({
           <ArenaBenchView
             roster={arenaAgents}
             onSwitchToBattle={() => setArenaMode("battle")}
+            rate={rampRate}
+            onRate={setRampRate}
             onSwitchToParts={enterPartVsPart}
             // One selection and one roster across both arena modes, so walking
             // from the bench into a battle keeps the part you were looking at.
@@ -828,13 +830,26 @@ export default function ArenaView({
             LIVE run with: the circuit totals, the two faders, the switch. */}
         <ArenaDashboard
           status={status}
-          voltsMultiple={liveVolts}
-          voltsMax={overdriveCeiling(scenario)}
-          onVoltsChange={(volts) => applySupply(volts, seriesOhms)}
           seriesOhms={seriesOhms}
-          onSeriesOhmsChange={(ohms) => applySupply(voltsMultiple, ohms)}
+          onSeriesOhmsChange={changeSeries}
           onHeightChange={setDashHeight}
-          onThrowSwitch={status === "battling" ? resetTest : startTest}
+          roster={arenaAgents}
+          agents={agents}
+          scenario={scenario}
+          rampAtMs={rampAt}
+          onRampAt={setRampAt}
+          readout={`${stressFactor.toFixed(2)}× · ${formatSI(
+            nominalRailOf(arenaAgents.map((agent) => agent.metrics)) * stressFactor,
+            "V",
+            { space: true },
+          )}`}
+          firstFailedId={failOrder[0] ?? null}
+          rate={rampRate}
+          onRate={setRampRate}
+          paused={paused || freeRun}
+          onRun={startTest}
+          onPause={() => setPaused(true)}
+          onResume={() => setPaused(false)}
           mode={arenaMode === "parts" ? "parts" : "battle"}
           onSwitchMode={(next) => {
             if (next === "bench") setArenaMode("bench");
@@ -856,8 +871,8 @@ export default function ArenaView({
             onClick={dealRandomField}
             aria-label={
               arenaMode === "parts"
-                ? "Next matchup: new parts of one kind and new conditions. Throw the switch to run them."
-                : "Next 6: six new random parts and new conditions. Throw the switch to run them."
+                ? "Next matchup: new parts of one kind and new conditions. Press Run to start."
+                : "Next 6: six new random parts and new conditions. Press Run to start."
             }
           >
             {arenaMode === "parts" ? "⚄ Next matchup" : "⚄ Next 6"}

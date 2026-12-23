@@ -1,20 +1,38 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { breakTimeOf } from "./failMoment";
+import { RampStrip, shortLabel, type RampLevel, type RampRate } from "./ramp-strip/RampStrip";
+import { breakAtMs, rampCeilingMs, trackLengthMs } from "./rampTrack";
+import type { ArenaScenario } from "./scenarios";
+import type { BenchStressor } from "./useBenchSession";
 import { SERIES_OHMS_MAX, seriesOhmsFor, seriesTFor } from "./supplyLoad";
 import { ArenaThermalSheet } from "./ArenaThermalSheet";
 import type { ThermalReport } from "./thermalModel";
-import type { ArenaBattleStatus } from "./types";
+import type { ArenaBattleAgent, ArenaBattleStatus } from "./types";
 
 type ArenaDashboardProps = {
   status: ArenaBattleStatus;
-  /** Supply voltage as a multiple of nominal — the load the ramp drives. */
-  voltsMultiple: number;
-  /** Top of the volts fader for the active scenario. */
-  voltsMax: number;
-  onVoltsChange: (multiple: number) => void;
   seriesOhms: number;
   onSeriesOhmsChange: (ohms: number) => void;
-  /** Throwing the switch runs the bench. */
-  onThrowSwitch: () => void;
+  /** The parts as they were put on the bench, for where each one breaks. */
+  roster: ArenaBattleAgent[];
+  /** The same parts live, mid-run. */
+  agents: ArenaBattleAgent[];
+  scenario: ArenaScenario;
+  /** What is being ramped. A battle always ramps the load. */
+  stressor?: BenchStressor;
+  /** Where the run is on the ramp, in ramp time, and moving it by hand. */
+  rampAtMs: number;
+  onRampAt: (ms: number) => void;
+  /** The ramp position in real units ("1.25× · 31 V"). */
+  readout: string;
+  /** Battle: the part that let go first. */
+  firstFailedId?: string | null;
+  rate: RampRate;
+  onRate: (rate: RampRate) => void;
+  paused: boolean;
+  onRun: () => void;
+  onPause: () => void;
+  onResume: () => void;
   /** Which bench you are standing at — one part to failure, or a field of them. */
   mode: "bench" | "battle" | "parts";
   onSwitchMode: (mode: "bench" | "battle" | "parts") => void;
@@ -37,6 +55,57 @@ type ArenaDashboardProps = {
    */
   onHeightChange?: (px: number) => void;
 };
+
+const MODES = [
+  { id: "bench", label: "Solo", note: "One part to its limit" },
+  { id: "battle", label: "Battle", note: "A field of different parts" },
+  { id: "parts", label: "Part vs part", note: "Same kind, maker against maker" },
+];
+
+/**
+ * A part's name short enough for a mark on the track. A value keeps its unit:
+ * "470 Ω" and "470 µF" are different parts, "470" is neither.
+ */
+function markName(name: string): string {
+  const word = shortLabel(name);
+  return /^[\d.,¼½¾]+$/.test(word) ? name.trim().split(/\s+/).slice(0, 2).join(" ") : word;
+}
+
+/** How hard the worst part still standing is being pushed. */
+function levelOf(agents: ArenaBattleAgent[], failed: boolean): RampLevel {
+  const standing = agents.filter((agent) => agent.phase !== "failed");
+  if (failed || (agents.length > 0 && standing.length === 0)) return "failed";
+  const worst = Math.max(0, ...standing.map((agent) => agent.severity));
+  return worst >= 1.2 ? "critical" : worst >= 0.85 ? "warning" : worst >= 0.45 ? "stressed" : "safe";
+}
+
+/**
+ * The failed parts whose break has been SEEN. The bench knows a part has failed
+ * before the camera has reached it, and the strip should not call the break, or
+ * buzz, ahead of the picture.
+ */
+function useBrokenOnScreen(agents: ArenaBattleAgent[]): Set<string> {
+  const [shown, setShown] = useState<Set<string>>(() => new Set());
+  const failed = agents.filter((agent) => agent.phase === "failed").map((agent) => agent.id).join("|");
+  useEffect(() => {
+    const ids = failed ? failed.split("|") : [];
+    setShown((previous) => new Set(ids.filter((id) => previous.has(id))));
+    if (ids.length === 0) return undefined;
+    const since = performance.now();
+    const timer = setInterval(() => {
+      const at = performance.now();
+      const seen = ids.filter((id) => {
+        const breakAt = breakTimeOf(id);
+        // A part with no shot (no scene, reduced motion) must not hold the strip up.
+        return breakAt != null ? at >= breakAt : at - since > 20000;
+      });
+      setShown((previous) => (seen.every((id) => previous.has(id)) ? previous : new Set([...previous, ...seen])));
+      if (seen.length === ids.length) clearInterval(timer);
+    }, 80);
+    return () => clearInterval(timer);
+  }, [failed]);
+  return shown;
+}
 
 /**
  * The bench's dashboard — fixed, at the bottom of the screen, in the DOM.
@@ -61,20 +130,31 @@ type ArenaDashboardProps = {
  * The 3D dashboard is not "gone" so much as promoted — this is what it was
  * trying to be.
  *
- * It holds ONLY what you operate a live run with: the four circuit totals, the
- * two faders, and the switch. Parts / Conditions / Results used to sit in here
- * too and have moved onto the arena itself ({@link ArenaQuickBar}) — they
- * choose what the next run is, they are not touched during one, and down here
- * they were charging a band of the screen for three words.
+ * What you operate a run with is the family Ramp strip (ramp-strip/), the same
+ * file AutoMotive3D runs: the modes, Slow / Fast, one ramp with − and +, Run.
+ * This component is the adapter that feeds it. Above it stay the things only
+ * this app has: the four circuit totals, the selected part's margin and the
+ * series resistance. Parts, Conditions, Random and Results are on the arena
+ * itself ({@link ArenaQuickBar}), so the strip does not repeat them.
  */
 export function ArenaDashboard({
   status,
-  voltsMultiple,
-  voltsMax,
-  onVoltsChange,
   seriesOhms,
   onSeriesOhmsChange,
-  onThrowSwitch,
+  roster,
+  agents,
+  scenario,
+  stressor = "current",
+  rampAtMs,
+  onRampAt,
+  readout,
+  firstFailedId = null,
+  rate,
+  onRate,
+  paused,
+  onRun,
+  onPause,
+  onResume,
   mode,
   onSwitchMode,
   onReset,
@@ -102,6 +182,50 @@ export function ArenaDashboard({
 
   const running = status === "battling";
   const seriesT = seriesTFor(seriesOhms);
+
+  // ── The Ramp strip's numbers ──
+  // Worked out from the parts as they were put on the bench, not as they are
+  // mid-run, so the marks stand still while the run climbs towards them.
+  const breaks = useMemo(
+    () => roster.map((agent) => ({ agent, ms: breakAtMs(agent, scenario, stressor) })),
+    [roster, scenario, stressor],
+  );
+  const track = trackLengthMs(breaks.map((b) => b.ms), rampCeilingMs(scenario, stressor));
+  const solo = mode === "bench";
+  const ticks = breaks
+    .filter((b) => b.ms != null)
+    .map((b) => ({
+      at: (b.ms as number) / track,
+      kind: "break" as const,
+      label: solo ? "breaks" : markName(b.agent.name),
+    }));
+
+  const broken = useBrokenOnScreen(agents);
+  const allShown = agents.every((agent) => agent.phase !== "failed" || broken.has(agent.id));
+  // The strip buzzes at a solo break. A field ends on "done", so each of its
+  // parts buzzes here instead, with the same pattern.
+  const buzzed = useRef(0);
+  useEffect(() => {
+    if (!solo && broken.size > buzzed.current) {
+      try {
+        navigator.vibrate?.([60, 40, 140]);
+      } catch {
+        /* no motor, or blocked */
+      }
+    }
+    buzzed.current = broken.size;
+  }, [solo, broken]);
+
+  const ended = status === "complete" && allShown;
+  const failedSolo = solo && agents[0]?.phase === "failed";
+  const state =
+    status === "ready" ? "idle" : ended ? (failedSolo ? "failed" : "done") : paused && running ? "paused" : "running";
+  const first = roster.find((agent) => agent.id === firstFailedId);
+  const result = solo
+    ? `${failedSolo ? "Broke at" : "Held to"} ${readout}`
+    : first
+      ? `${markName(first.name)} first · ${(agents.find((a) => a.id === first.id)?.failedAtLoad ?? 1).toFixed(2)}×`
+      : "All held";
 
   return (
     <>
@@ -184,45 +308,8 @@ export function ArenaDashboard({
         </button>
       ) : null}
 
-      {/* ── Controls ──────────────────────────────────────────────────
-          Faders are real range inputs. A native range gets keyboard control,
-          screen-reader semantics and the platform's own touch handling for
-          free — all of which the 3D handles had to fake, and two of which
-          they never managed at all.
-
-          LIVE DURING A RUN, deliberately. They used to lock the moment a test
-          started, which is backwards for a bench: riding the supply while the
-          part is cooking — easing off as it reddens, leaning on it to find the
-          edge — IS the experiment. Locking them made the console something you
-          set up beforehand and then watched, which is the difference between
-          operating an instrument and pressing start on one.
-
-          The volts fader is driven FROM the live load while running (see
-          voltsMultiple), so it tracks the ramp climbing and a drag scrubs the
-          ramp to wherever you put it. A handle that sat still while the bench
-          climbed past it would be lying about the thing it controls. */}
-      <div className="arena-dash__controls">
-        <label className="arena-dash__fader">
-          <span className="arena-dash__fader-head">
-            <span className="ct-term-voltage">Supply</span>
-            <b className="ct-term-voltage">{voltsMultiple.toFixed(2)}×</b>
-            {/* The reference sits ABOVE the track, not under it. Under a
-                104px vertical fader it was the last line in the console and
-                got clipped to the tops of its letters — a legend you cannot
-                read is worse than none, because it still costs the space. */}
-            <em className="arena-dash__fader-ref">of {voltsMax.toFixed(1)}× rated</em>
-          </span>
-          <input
-            type="range"
-            min={1}
-            max={voltsMax}
-            step={0.01}
-            value={Math.min(Math.max(voltsMultiple, 1), voltsMax)}
-            onChange={(event) => onVoltsChange(Number(event.target.value))}
-            aria-label="Supply voltage, as a multiple of nominal"
-          />
-        </label>
-
+      {/* The series resistance stays live during a run: easing it in while a
+          part heats is part of the experiment. */}
         <label className="arena-dash__fader">
           <span className="arena-dash__fader-head">
             <span className="ct-term-resistance">Series R</span>
@@ -248,68 +335,26 @@ export function ArenaDashboard({
           />
         </label>
 
-        {/* ── Bench row ─────────────────────────────────────────────────
-            Which bench, and put it back. These lived in a params panel that
-            covered ~60% of a phone — y208 to y757 — so the 3D bench the arena
-            exists to show was a strip at the top of the screen. Everything else
-            that panel held was already on the quick bar (parts, conditions) or
-            this console (the switch); these two were the only reason left to
-            have it. Silkscreen text, no boxes: they are legends on the panel,
-            not a second row of buttons. */}
-        <div className="arena-dash__bench-row">
-          <div className="arena-dash__mode" role="group" aria-label="Bench">
-            {(
-              [
-                ["bench", "Solo", "One part to its limit"],
-                ["battle", "Battle", "A field of different parts"],
-                ["parts", "Part vs part", "Same kind, maker against maker"],
-              ] as const
-            ).map(([value, label, note]) => (
-              <button
-                key={value}
-                type="button"
-                className={`arena-dash__mode-btn${mode === value ? " is-on" : ""}`}
-                aria-pressed={mode === value}
-                title={note}
-                aria-label={`${label}: ${note}`}
-                // Not mid-run: walking to the other bench would abandon a test
-                // that is still cooking a part.
-                disabled={running && mode !== value}
-                onClick={() => mode !== value && onSwitchMode(value)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-          {/* Each mode carries its one-line note, as AutoMotive3D's do: the
-              note of the mode you are on, as plain silkscreen text. */}
-          <span className="arena-dash__mode-note">
-            {mode === "bench"
-              ? "One part to its limit"
-              : mode === "battle"
-                ? "A field of different parts"
-                : "Same kind, maker against maker"}
-          </span>
-          <button type="button" className="arena-dash__reset" onClick={onReset}>
-            ↺ Reset
-          </button>
-        </div>
-
-        {/* The switch. Still the thing that starts the bench, and still the
-            biggest control on the panel, because it is the one you throw. */}
-        <button
-          type="button"
-          className={`arena-dash__switch${running ? " is-live" : ""}`}
-          onClick={onThrowSwitch}
-          aria-pressed={running}
-        >
-          <span className="arena-dash__switch-lever" aria-hidden />
-          <span className="arena-dash__switch-label">
-            {running ? "Running" : status === "complete" ? "Run again" : "Throw"}
-          </span>
-        </button>
-      </div>
-
+      <RampStrip
+        className="ct-ramp-strip"
+        modes={MODES.map((m) => ({ ...m, disabled: running && m.id !== mode }))}
+        mode={mode}
+        onMode={(id) => onSwitchMode(id as typeof mode)}
+        rate={rate}
+        onRate={onRate}
+        value={Math.min(1, rampAtMs / track)}
+        onValue={(v) => onRampAt(v * track)}
+        step={0.01}
+        readout={readout}
+        level={levelOf(agents, state === "failed")}
+        ticks={ticks}
+        state={state}
+        onRun={onRun}
+        onPause={onPause}
+        onResume={onResume}
+        onReset={onReset}
+        result={result}
+      />
     </section>
 
       {/* OUTSIDE the console, and it has to be.

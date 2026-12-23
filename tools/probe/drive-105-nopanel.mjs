@@ -43,7 +43,7 @@ async function survey(label) {
         persistent.push(`${el.tagName.toLowerCase()}.${String(el.className).slice(0, 40)} @${Math.round(cx)},${Math.round(cy)}`);
       }
     }
-    const benchRow = [...document.querySelectorAll('.arena-dash__mode-btn, .arena-dash__reset')].map((b) => {
+    const benchRow = [...document.querySelectorAll('.arena-dash .rs-chip')].map((b) => {
       const r = b.getBoundingClientRect();
       return { t: b.textContent.trim(), w: Math.round(r.width), h: Math.round(r.height),
                l: Math.round(r.left), rt: Math.round(r.right), on: b.classList.contains('is-on') };
@@ -117,7 +117,7 @@ await page.waitForTimeout(400);
 
 // ── Walk to the battle bench, from the console ──
 await page.evaluate(() => {
-  [...document.querySelectorAll('.arena-dash__mode-btn')]
+  [...document.querySelectorAll('.arena-dash .rs-chip')]
     .find((b) => /battle/i.test(b.textContent))?.click();
 });
 await page.waitForTimeout(6000);

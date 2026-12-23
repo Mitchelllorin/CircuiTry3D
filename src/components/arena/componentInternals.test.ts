@@ -116,6 +116,7 @@ describe("the other easter eggs", () => {
     ["continuum-transfunctioner", "transfunctioner", "Transfunction"],
     ["warp-drive", "warp", "Warp"],
     ["dilithium-crystal", "dilithium", "Dilithium"],
+    ["nova-core", "nova", "Nova"],
   ] as const;
 
   const overloaded = {

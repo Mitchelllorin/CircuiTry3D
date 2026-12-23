@@ -171,7 +171,12 @@ export function easeSweep(t: number): number {
  * SCALED time calls `onTick` once. Returns a stop function. Replaces a plain
  * setInterval, which could only run the bench at full speed or not at all.
  */
-export function startScaledTicker(tickMs: number, onTick: () => void): () => void {
+export function startScaledTicker(
+  tickMs: number,
+  onTick: () => void,
+  /** The Slow / Fast pace, read every wake so a change mid-run takes effect at once. */
+  pace: () => number = () => 1,
+): () => void {
   let last = now();
   let owed = 0;
   let stopped = false;
@@ -180,7 +185,10 @@ export function startScaledTicker(tickMs: number, onTick: () => void): () => voi
     const at = now();
     const wall = Math.min(at - last, 250);
     last = at;
-    owed += wall * clockScale(at);
+    // Slow / Fast sets the climb only. While the camera is on its way in, or
+    // holding on a failure, the moment keeps its own pace.
+    const scale = clockScale(at);
+    owed += wall * (scale === 1 ? pace() : scale);
     // At most a few steps per wake, so a throttled tab cannot burst the run.
     let steps = 0;
     while (owed >= tickMs && steps < 4) {
