@@ -4,7 +4,9 @@
 name: PR Preview
 
 on:
-  pull_request_target:
+  # Not pull_request_target: GitHub blocks that on public repositories by default.
+  # Fork PRs are skipped by the job below, so the plain event has the access it needs.
+  pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
 
 permissions:
