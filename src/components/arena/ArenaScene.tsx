@@ -6314,7 +6314,7 @@ export function ArenaScene({
                 }`
               : status === "battling"
                 ? " · running"
-                : " · throw the switch"}
+                : " · press Run"}
           </em>
         </div>
       ) : null}

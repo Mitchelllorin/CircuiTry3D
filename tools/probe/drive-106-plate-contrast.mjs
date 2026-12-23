@@ -59,11 +59,11 @@ await page.evaluate(() => document.querySelector('[data-mode="arena"]')?.click()
 await page.waitForTimeout(9000);
 // Head-to-head: more parts, more plates, and the bright failure flashes.
 await page.evaluate(() => {
-  [...document.querySelectorAll('.arena-dash__mode-btn')].find((b) => /battle/i.test(b.textContent))?.click();
+  [...document.querySelectorAll('.arena-dash .rs-chip')].find((b) => /battle/i.test(b.textContent))?.click();
 });
 await page.waitForTimeout(6000);
 // Throw the switch — the plates only carry live figures during a run.
-await page.evaluate(() => document.querySelector('.arena-dash__switch')?.click());
+await page.evaluate(() => document.querySelector('.arena-dash .rs-run')?.click());
 await page.waitForTimeout(16000);   // let the parts finish walking on
 
 /**

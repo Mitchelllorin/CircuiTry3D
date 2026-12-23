@@ -15,12 +15,16 @@ import {
   useBenchSession,
 } from "./useBenchSession";
 import { loadFromSupply, supplyDivider } from "./supplyLoad";
-import { overdriveCeiling } from "./stressTest";
+import type { RampRate } from "./ramp-strip/RampStrip";
+import { RAMP_RATE_SCALE } from "./rampTrack";
 import type { ArenaBattleAgent } from "./types";
 
 type ArenaBenchViewProps = {
   /** Components available to bench-test (the same roster battle mode uses). */
   roster: ArenaBattleAgent[];
+  /** Slow or Fast, shared by every mode. */
+  rate: RampRate;
+  onRate: (rate: RampRate) => void;
   /** Switch to head-to-head battle mode. */
   onSwitchToBattle: () => void;
   /** Into Part vs part: same-kind parts from different makers. */
@@ -74,6 +78,8 @@ type ArenaBenchViewProps = {
  */
 export default function ArenaBenchView({
   roster,
+  rate,
+  onRate,
   onSwitchToBattle,
   onSwitchToParts,
   selectedAgentId,
@@ -119,7 +125,10 @@ export default function ArenaBenchView({
     resetTest,
     selectScenario,
     setLoad,
-  } = useBenchSession({ component, stressor });
+    paused,
+    setPaused,
+    setRampAt,
+  } = useBenchSession({ component, stressor, pace: RAMP_RATE_SCALE[rate] });
 
   // Random on the bench: a new part (from the arena), new conditions and a new
   // axis to ramp along, all in one tap. Each one is different from the last.
@@ -133,24 +142,23 @@ export default function ArenaBenchView({
 
   // The supply, mirroring battle mode: the controls are DOM, so their values
   // are React state and the load maths comes from the one shared module.
-  const [voltsMultiple, setVoltsMultiple] = useState(1);
   const [seriesOhms, setSeriesOhms] = useState(0);
-  const applySupply = useCallback(
-    (volts: number, ohms: number) => {
-      setVoltsMultiple(volts);
+  // The series fader changes how much of the supply reaches the parts. The
+  // supply's own setting is remembered so easing the resistance back out
+  // returns to the load you came from.
+  const supplyRef = useRef(1);
+  const changeSeries = useCallback(
+    (ohms: number) => {
+      const divider = supplyDivider(agents, seriesOhms);
+      if (stressFactor > 1.001 && divider > 0) supplyRef.current = stressFactor / divider;
+      else if (seriesOhms === 0) supplyRef.current = 1;
       setSeriesOhms(ohms);
-      setLoad(loadFromSupply(agents, volts, ohms));
+      setLoad(loadFromSupply(agents, supplyRef.current, ohms));
     },
-    [agents, setLoad],
+    [agents, seriesOhms, stressFactor, setLoad],
   );
-
-  // Same as battle mode: the ramp owns the load while running, so the handle
-  // is driven from the live load rather than from where it was last dropped.
-  const liveVolts = useMemo(() => {
-    if (status !== "battling") return voltsMultiple;
-    const divider = supplyDivider(agents, seriesOhms);
-    return divider > 0 ? stressFactor / divider : voltsMultiple;
-  }, [status, agents, seriesOhms, stressFactor, voltsMultiple]);
+  /** The one part on the bench, as it was put there. */
+  const bench = useMemo(() => (component ? [component] : []), [component]);
 
   // How much of the canvas the console covers, measured live, so the circuit
   // composes into the space actually left for it.
@@ -353,13 +361,28 @@ export default function ArenaBenchView({
           bench you are at. */}
       <ArenaDashboard
         status={status}
-        voltsMultiple={liveVolts}
-        voltsMax={overdriveCeiling(scenario)}
-        onVoltsChange={(volts) => applySupply(volts, seriesOhms)}
         seriesOhms={seriesOhms}
-        onSeriesOhmsChange={(ohms) => applySupply(voltsMultiple, ohms)}
+        onSeriesOhmsChange={changeSeries}
         onHeightChange={setDashHeight}
-        onThrowSwitch={running ? resetTest : startTest}
+        roster={bench}
+        agents={agents}
+        scenario={scenario}
+        stressor={stressor}
+        rampAtMs={elapsedMs}
+        onRampAt={setRampAt}
+        readout={
+          agent
+            ? stressor === "current" || stressor === "voltage"
+              ? `${stressFactor.toFixed(2)}× · ${axis(stressorValueAt(agent, stressFactor, stressor, scenario, elapsedMs))}`
+              : axis(stressorValueAt(agent, stressFactor, stressor, scenario, elapsedMs))
+            : "—"
+        }
+        rate={rate}
+        onRate={onRate}
+        paused={paused}
+        onRun={startTest}
+        onPause={() => setPaused(true)}
+        onResume={() => setPaused(false)}
         mode="bench"
         onSwitchMode={(next) => {
           if (next === "battle") onSwitchToBattle();

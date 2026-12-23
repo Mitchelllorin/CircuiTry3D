@@ -1,6 +1,6 @@
 import { startScaledTicker } from "./failMoment";
 import { resolveFailMode, shortLogNote } from "./shortFailure";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ArenaScenario } from "./scenarios";
 import { DEFAULT_SCENARIO, getScenario } from "./scenarios";
 import {
@@ -22,6 +22,8 @@ import { formatSI } from "./formatSI";
 
 type UseArenaBattleOptions = {
   initialAgents: ArenaBattleAgent[];
+  /** How fast the run is played: 1 for Slow, 3 for Fast. */
+  pace?: number;
 };
 
 type ArenaBattleState = {
@@ -39,6 +41,8 @@ type ArenaBattleState = {
   rampAt: number;
   /** No timed ramp and no auto-finish: the bench holds until you stop it. */
   freeRun: boolean;
+  /** Pause on the strip: the load is parked where it is and the heat builds. */
+  paused: boolean;
   stressFactor: number;
   highlight: ArenaBattleHighlight | null;
   failOrder: string[];
@@ -114,7 +118,7 @@ export function createInitialBattleState(
         initialAgents.length === 1 ? "" : "s"
       } for failure in ${scenario.icon} ${scenario.name} (${Math.round(
         scenario.ambientC,
-      )}°C). Hit BATTLE to ramp past ${scenario.stressMax}× into overdrive until every part fails.`,
+      )}°C). Press Run to ramp past ${scenario.stressMax}× into overdrive until every part fails.`,
     },
     ...initialAgents.map((agent) => ({
       id: `spawn-${agent.id}`,
@@ -139,6 +143,7 @@ export function createInitialBattleState(
     elapsedMs: 0,
     rampAt: 0,
     freeRun: false,
+    paused: false,
     stressFactor: 1,
     highlight: null,
     failOrder: [],
@@ -191,7 +196,7 @@ export function step(prev: ArenaBattleState): ArenaBattleState {
   // physics: nothing warms, so nothing ever fails, and free mode would be a
   // bench that cannot break anything.
   const elapsedMs = prev.elapsedMs + TICK_MS;
-  const rampAt = prev.freeRun ? prev.rampAt : elapsedMs;
+  const rampAt = prev.freeRun || prev.paused ? prev.rampAt : prev.rampAt + TICK_MS;
   const stressFactor = stressFactorAt(rampAt, scenario);
   const thermalFraction = thermalFractionAt(elapsedMs);
   const dtSeconds = TICK_MS / 1000;
@@ -291,6 +296,7 @@ export function step(prev: ArenaBattleState): ArenaBattleState {
       status: "battling",
       winnerId: null,
       elapsedMs,
+      rampAt,
       stressFactor,
       highlight,
       failOrder,
@@ -340,6 +346,7 @@ export function step(prev: ArenaBattleState): ArenaBattleState {
     status: "complete",
     winnerId,
     elapsedMs,
+    rampAt,
     stressFactor,
     highlight,
     failOrder,
@@ -347,7 +354,9 @@ export function step(prev: ArenaBattleState): ArenaBattleState {
   };
 }
 
-export function useArenaBattle({ initialAgents }: UseArenaBattleOptions) {
+export function useArenaBattle({ initialAgents, pace = 1 }: UseArenaBattleOptions) {
+  const paceRef = useRef(pace);
+  paceRef.current = pace;
   const stableAgents = useMemo(() => initialAgents, [initialAgents]);
   const [scenario, setScenarioState] = useState<ArenaScenario>(DEFAULT_SCENARIO);
   const [state, setState] = useState(() =>
@@ -369,7 +378,7 @@ export function useArenaBattle({ initialAgents }: UseArenaBattleOptions) {
     // Paced by the fail moment (failMoment.ts): the bench slows while the
     // camera is on its way to a part near its limit, and holds while a
     // part's failure is on screen, as AutoMotive3D's run does.
-    return startScaledTicker(TICK_MS, () => setState(step));
+    return startScaledTicker(TICK_MS, () => setState(step), () => paceRef.current);
   }, [state.status]);
 
   const startTest = useCallback(() => {
@@ -388,8 +397,18 @@ export function useArenaBattle({ initialAgents }: UseArenaBattleOptions) {
       // identical result and no visible run at all. resetTest always used
       // stableAgents, which is why Reset worked while re-run did nothing.
       const fresh = createInitialBattleState(stableAgents, previous.scenario);
+      // From wherever the slider was left. A finished run starts again at the bottom.
+      const from =
+        previous.status === "ready"
+          ? {
+              elapsedMs: previous.elapsedMs,
+              rampAt: previous.rampAt,
+              stressFactor: previous.stressFactor,
+            }
+          : {};
       return {
         ...fresh,
+        ...from,
         status: "battling",
         log: capLog([
           ...fresh.log,
@@ -397,7 +416,7 @@ export function useArenaBattle({ initialAgents }: UseArenaBattleOptions) {
             id: `arena-start-${Date.now()}`,
             kind: "system",
             round: 1,
-            message: `⚔ BATTLE — ${previous.scenario.icon} ${previous.scenario.name} load ramp engaged. Watching every component for the first failure…`,
+            message: `▶ ${previous.scenario.icon} ${previous.scenario.name} load ramp engaged. Watching every component for the first failure…`,
           },
         ]),
       };
@@ -405,20 +424,46 @@ export function useArenaBattle({ initialAgents }: UseArenaBattleOptions) {
   }, [stableAgents]);
 
   /**
+   * Move along the ramp, in ramp time. The heat clock moves by the same amount,
+   * so a run still agrees with itself, except in a free run, where the load is
+   * all the user is moving.
+   */
+  const setRampAt = useCallback((ms: number) => {
+    setState((previous) => {
+      if (previous.status === "complete") return previous;
+      const rampAt = Math.max(0, ms);
+      if (Math.abs(rampAt - previous.rampAt) < 1) return previous;
+      return {
+        ...previous,
+        rampAt,
+        elapsedMs: previous.freeRun
+          ? previous.elapsedMs
+          : Math.max(0, previous.elapsedMs + rampAt - previous.rampAt),
+        stressFactor: stressFactorAt(rampAt, previous.scenario),
+      };
+    });
+  }, []);
+
+  /** Pause parks the load; Resume climbs on from there, out of a free run too. */
+  const setPaused = useCallback((paused: boolean) => {
+    setState((previous) =>
+      previous.status === "battling"
+        ? { ...previous, paused, freeRun: paused ? previous.freeRun : false }
+        : previous,
+    );
+  }, []);
+
+  /**
    * The load dial. Scrubs the ramp rather than overriding it, so `stressFactor`
    * keeps exactly one definition and a running test carries on from wherever
    * the dial was left.
    */
-  const setLoad = useCallback((factor: number) => {
-    setState((previous) => {
-      const elapsedMs = elapsedMsForStressFactor(factor, previous.scenario);
-      const stressFactor = stressFactorAt(elapsedMs, previous.scenario);
-      if (Math.abs(stressFactor - previous.stressFactor) < 1e-4) {
-        return previous;
-      }
-      return { ...previous, elapsedMs, stressFactor };
-    });
-  }, []);
+  const scenarioRef = useRef(state.scenario);
+  scenarioRef.current = state.scenario;
+  const setLoad = useCallback(
+    (factor: number) => setRampAt(elapsedMsForStressFactor(factor, scenarioRef.current)),
+    [setRampAt],
+  );
 
   /**
    * Open the bench without the protocol: no timed ramp, no automatic finish.
@@ -501,6 +546,11 @@ export function useArenaBattle({ initialAgents }: UseArenaBattleOptions) {
     startTest,
     startFreeRun,
     freeRun: state.freeRun,
+    paused: state.paused,
+    setPaused,
+    rampAt: state.rampAt,
+    setRampAt,
+    failOrder: state.failOrder,
     resetTest,
     selectScenario,
     setLoad,

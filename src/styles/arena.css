@@ -4672,3 +4672,63 @@
     transition: none;
   }
 }
+
+/* ── The family Ramp strip on the console (23 Dec 2026) ──────────────────
+   The strip (components/arena/ramp-strip) is AutoMotive3D's file, unedited. It
+   sits at the foot of the console, under the readouts only this app has, so it
+   gives up its own fixed place and its own glass: one pane, not two. */
+.arena-dash { max-height: none !important; }
+.arena-dash .rs.ct-ramp-strip {
+  position: relative;
+  z-index: auto;
+  max-height: none;
+  padding: 0;
+  gap: 2px;
+  background: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+/* The Series R fader is one line now: name, slider. */
+.arena-dash > .arena-dash__fader {
+  display: flex !important;
+  flex: 0 0 auto !important;
+  align-items: center;
+  gap: 8px;
+}
+.arena-dash > .arena-dash__fader .arena-dash__fader-head {
+  flex: 0 0 auto;
+  flex-wrap: nowrap !important;
+  align-items: center;
+  font-size: 0.6875rem !important;
+}
+.arena-dash > .arena-dash__fader .arena-dash__fader-head b {
+  min-inline-size: 4.6em;
+  font-size: 0.8125rem !important;
+}
+.arena-dash > .arena-dash__fader .arena-dash__fader-ref { display: none; }
+.arena-dash > .arena-dash__fader input[type="range"] {
+  flex: 1 1 0;
+  height: 24px !important;
+}
+/* The strip's own 32px, as in AutoMotive3D: the app-wide 44px button floor was
+   stretching the console past a third of a small phone. */
+.arena-dash .ct-ramp-strip .rs-chip { min-height: 34px; }
+.arena-dash > .arena-dash__margin { min-height: 32px; }
+/* Capitals turn µF into MF, which is a different unit. */
+.arena-dash .ct-ramp-strip .rs-tick i { text-transform: none; }
+.arena-dash .arena-dash__display-value { white-space: nowrap; }
+/* A phone on its side: what you read on the left, the ramp on the right, so
+   the bench keeps the height. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .arena-dash {
+    display: grid !important;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    column-gap: 14px !important;
+    align-content: center;
+  }
+  .arena-dash > * { grid-column: 1; }
+  .arena-dash .rs.ct-ramp-strip {
+    grid-column: 2;
+    grid-row: 1 / span 4;
+  }
+}
