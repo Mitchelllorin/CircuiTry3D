@@ -1,5 +1,6 @@
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
+import { readAppVersionLabel } from "../utils/appVersion";
 
 type LandingMessage = {
   type?: string;
@@ -17,6 +18,28 @@ const DEMO_APP_URL: string = (import.meta.env.VITE_DEMO_APP_URL ?? "").trim();
 export default function Home() {
   const navigate = useNavigate();
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
+  // "Version 1.0.2016" under Launch: read from the installed build here,
+  // because the landing page runs in an iframe and cannot ask Android itself.
+  const versionLabelRef = useRef("");
+
+  const sendVersion = useCallback(() => {
+    const label = versionLabelRef.current;
+    const target = iframeRef.current?.contentWindow;
+    if (!label || !target) return;
+    target.postMessage({ type: "app:version", label }, "*");
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    readAppVersionLabel().then((label) => {
+      if (cancelled) return;
+      versionLabelRef.current = label;
+      sendVersion();
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [sendVersion]);
 
   useEffect(() => {
     const handleMessage = (event: MessageEvent<LandingMessage>) => {
@@ -32,6 +55,11 @@ export default function Home() {
 
       const message = event.data;
       if (!message || typeof message !== "object") {
+        return;
+      }
+
+      if (message.type === "landing:version-request") {
+        sendVersion();
         return;
       }
 
@@ -57,7 +85,7 @@ export default function Home() {
 
     window.addEventListener("message", handleMessage);
     return () => window.removeEventListener("message", handleMessage);
-  }, [navigate]);
+  }, [navigate, sendVersion]);
 
   return (
     <div className="home-page">
@@ -65,6 +93,7 @@ export default function Home() {
         ref={iframeRef}
         title="CircuiTry3D Landing"
         src="landing.html"
+        onLoad={sendVersion}
         style={{ width: "100%", height: "100dvh", border: 0 }}
         sandbox="allow-scripts allow-same-origin allow-popups allow-top-navigation-by-user-activation"
       />

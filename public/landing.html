@@ -177,11 +177,22 @@
     /* CTA buttons */
     .hero-cta {
       display: flex;
-      gap: 14px;
-      flex-wrap: wrap;
-      justify-content: center;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
       margin-top: 4px;
     }
+    /* Which build this is, the same quiet line ThePrints3D has under its
+       Launch button. Filled in by the app (Home.tsx) from the installed
+       build's own version, so it is always the number Play shows. */
+    .landing-version {
+      margin: 0;
+      font-size: 12px;
+      color: #94a3b8;
+      font-variant-numeric: tabular-nums;
+      text-shadow: 0 1px 3px rgba(0,0,0,.85);
+    }
+    .landing-version[hidden] { display: none; }
     .btn-primary {
       display: inline-flex;
       align-items: center;
@@ -423,6 +434,7 @@
         <a class="btn-primary" href="/#/app" id="launch-btn" target="_top">
           🚀 Launch App
         </a>
+        <p class="landing-version" id="app-version" hidden></p>
       </div>
     </div>
   </main>
@@ -533,6 +545,26 @@
       document.querySelectorAll(
         "#launch-btn, #cta-launch-btn, .landing-footer-link"
       ).forEach(interceptLink);
+
+      // The version line under Launch. Home.tsx sends it once it has read the
+      // installed build; asking as well covers whichever of the two loads last.
+      var versionEl = document.getElementById("app-version");
+      window.addEventListener("message", function (event) {
+        if (event.source !== window.parent) return;
+        var msg = event.data;
+        if (!msg || typeof msg !== "object" || msg.type !== "app:version") return;
+        var label = typeof msg.label === "string" ? msg.label.trim() : "";
+        if (!versionEl || !label) return;
+        versionEl.textContent = label;
+        versionEl.hidden = false;
+      });
+      try {
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage({ type: "landing:version-request" }, "*");
+        }
+      } catch (_) {
+        // No parent app (the page opened on its own): no version line.
+      }
     })();
   </script>
 
