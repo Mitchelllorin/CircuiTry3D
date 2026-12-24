@@ -1,0 +1,47 @@
+{
+  "cast": [
+    "battery",
+    "resistor",
+    "switch",
+    "lamp"
+  ],
+  "errors": [],
+  "shots": [
+    {
+      "file": "film/a-battery.mp4",
+      "turn": 0,
+      "from": 0,
+      "to": 6,
+      "fps": 24,
+      "type": "battery",
+      "dance": "moonwalk"
+    },
+    {
+      "file": "film/b-resistor.mp4",
+      "turn": 1,
+      "from": 2.8,
+      "to": 8,
+      "fps": 24,
+      "type": "resistor",
+      "dance": "cowboy"
+    },
+    {
+      "file": "film/c-lamp.mp4",
+      "turn": 3,
+      "from": 3.6,
+      "to": 9.6,
+      "fps": 24,
+      "type": "lamp",
+      "dance": "breakdance"
+    },
+    {
+      "file": "film/d-finale.mp4",
+      "turn": 4,
+      "from": 0.6,
+      "to": 11.2,
+      "fps": 24,
+      "type": "everyone",
+      "dance": "disco"
+    }
+  ]
+}
