@@ -37,9 +37,17 @@ const ctx = await browser.newContext({
 });
 await ctx.addInitScript(() => {
   try { localStorage.setItem('circuitry3d:circuit-sweep:dismissed:v1', '1'); } catch {}
-  try { matchMedia; } catch {}
+  // The film clock. Until __filmStart() the page runs in real time; after it,
+  // animation frames run only when __filmStep(ms) says so, and performance.now()
+  // reads the film's time, so every frame is exactly 1/fps apart however long the
+  // software renderer takes to draw it.
+  const realNow = performance.now.bind(performance), realRaf = window.requestAnimationFrame.bind(window);
+  let film = null, queue = [];
+  performance.now = () => (film == null ? realNow() : film);
+  window.requestAnimationFrame = (cb) => { if (film == null) return realRaf(cb); queue.push(cb); return queue.length; };
+  window.__filmStart = () => { film = realNow(); };
+  window.__filmStep = (ms) => { film += ms; const run = queue; queue = []; run.forEach((cb) => { try { cb(film); } catch (e) { console.error(e); } }); };
 });
-await ctx.clock.install({ time: new Date('2026-12-24T12:00:00Z') });
 const page = await ctx.newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e).slice(0, 300)));
@@ -50,8 +58,7 @@ await page.goto(new URL('legacy.html', URL_).href, { waitUntil: 'domcontentloade
 // Let the workspace boot and the showcase circuit load, on the page's own clock.
 let ready = false;
 for (let i = 0; i < 240 && !ready; i++) {
-  await ctx.clock.runFor(250);
-  await page.waitForTimeout(150);
+  await page.waitForTimeout(500);
   ready = await page.evaluate(() => typeof renderer !== 'undefined' && renderer && typeof components !== 'undefined' &&
     components.length > 0 && !!window.IdleShow).catch(() => false);
 }
@@ -61,7 +68,10 @@ if (!ready) {
   await browser.close();
   process.exit(1);
 }
-await ctx.clock.runFor(3000);
+await page.waitForTimeout(3000);
+await page.evaluate(() => window.__filmStart());
+const step = async (ms, n = 2) => { for (let i = 0; i < n; i++) await page.evaluate((d) => window.__filmStep(d), ms / n); };
+for (let i = 0; i < 30; i++) await step(1000 / 30);
 
 // Keep only the 3D canvas and the show's veil on screen.
 await page.evaluate(() => {
@@ -85,7 +95,7 @@ const turnOf = (v) => (v === 'finale' ? cast.length : Number(v));
 
 await page.evaluate(() => window.__ct3dShowNow());
 for (let i = 0; i < 20; i++) {
-  await ctx.clock.runFor(50);
+  await step(50);
   if (await page.evaluate(() => !!(window.__ct3dShow() && window.__ct3dShow().running))) break;
 }
 const info = await page.evaluate(() => window.__ct3dShow() && window.__ct3dShow().now);
@@ -133,7 +143,7 @@ async function seekTo(turn, at) {
   const lead = Math.min(at, 1.2);
   await page.evaluate(([turn, t]) => window.__ct3dShow().seek(turn, t), [turn, at - lead]);
   const steps = Math.round(lead * 30);
-  for (let i = 0; i < steps; i++) await ctx.clock.runFor(1000 / 30);
+  for (let i = 0; i < steps; i++) await step(1000 / 30);
 }
 
 for (const shot of plan.shots) {
@@ -158,7 +168,7 @@ for (const shot of plan.shots) {
   const meta = await page.evaluate(() => window.__ct3dShow().now);
   const t0 = Date.now();
   for (let i = 0; i < n; i++) {
-    await ctx.clock.runFor(1000 / fps);
+    await step(1000 / fps);
     await shoot(join(dir, `f${String(i).padStart(5, '0')}.png`));
     if (i % 60 === 0) log(`  ${shot.id}: frame ${i}/${n} (${((Date.now() - t0) / 1000 / (i + 1)).toFixed(2)} s/frame)`);
   }

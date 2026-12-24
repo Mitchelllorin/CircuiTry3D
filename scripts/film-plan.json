@@ -1,9 +1,10 @@
 {
-  "label": "preview",
+  "label": "promo",
   "width": 720, "height": 1280, "dpr": 1.5,
   "shots": [
-    
-    { "id": "cowboy", "turn": 1, "from": 2.4, "to": 10.4, "fps": 24 },
-    { "id": "finale", "turn": "finale", "from": 1.0, "to": 11.0, "fps": 24 }
+    { "id": "a-battery", "turn": 0, "from": 0.0, "to": 6.0, "fps": 24 },
+    { "id": "b-resistor", "turn": 1, "from": 2.8, "to": 8.0, "fps": 24 },
+    { "id": "c-lamp", "turn": 3, "from": 3.6, "to": 9.6, "fps": 24 },
+    { "id": "d-finale", "turn": "finale", "from": 0.6, "to": 11.2, "fps": 24 }
   ]
 }
