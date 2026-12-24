@@ -1,0 +1,123 @@
+{
+  "cast": [
+    "battery",
+    "resistor",
+    "switch",
+    "lamp"
+  ],
+  "errors": [],
+  "shots": [
+    {
+      "file": "film/stills-t0-2_2.png",
+      "turn": 0,
+      "at": 2.2,
+      "type": "battery",
+      "dance": "moonwalk"
+    },
+    {
+      "file": "film/stills-t0-4_5.png",
+      "turn": 0,
+      "at": 4.5,
+      "type": "battery",
+      "dance": "moonwalk"
+    },
+    {
+      "file": "film/stills-t0-7_5.png",
+      "turn": 0,
+      "at": 7.5,
+      "type": "battery",
+      "dance": "moonwalk"
+    },
+    {
+      "file": "film/stills-t0-10_5.png",
+      "turn": 0,
+      "at": 10.5,
+      "type": "battery",
+      "dance": "moonwalk"
+    },
+    {
+      "file": "film/stills-t1-2_2.png",
+      "turn": 1,
+      "at": 2.2,
+      "type": "resistor",
+      "dance": "cowboy"
+    },
+    {
+      "file": "film/stills-t1-4_5.png",
+      "turn": 1,
+      "at": 4.5,
+      "type": "resistor",
+      "dance": "cowboy"
+    },
+    {
+      "file": "film/stills-t1-7_5.png",
+      "turn": 1,
+      "at": 7.5,
+      "type": "resistor",
+      "dance": "cowboy"
+    },
+    {
+      "file": "film/stills-t1-10_5.png",
+      "turn": 1,
+      "at": 10.5,
+      "type": "resistor",
+      "dance": "cowboy"
+    },
+    {
+      "file": "film/stills-t2-2_2.png",
+      "turn": 2,
+      "at": 2.2,
+      "type": "switch",
+      "dance": "tap"
+    },
+    {
+      "file": "film/stills-t2-4_5.png",
+      "turn": 2,
+      "at": 4.5,
+      "type": "switch",
+      "dance": "tap"
+    },
+    {
+      "file": "film/stills-t2-7_5.png",
+      "turn": 2,
+      "at": 7.5,
+      "type": "switch",
+      "dance": "tap"
+    },
+    {
+      "file": "film/stills-t2-10_5.png",
+      "turn": 2,
+      "at": 10.5,
+      "type": "switch",
+      "dance": "tap"
+    },
+    {
+      "file": "film/stills-t3-2_2.png",
+      "turn": 3,
+      "at": 2.2,
+      "type": "lamp",
+      "dance": "breakdance"
+    },
+    {
+      "file": "film/stills-t3-4_5.png",
+      "turn": 3,
+      "at": 4.5,
+      "type": "lamp",
+      "dance": "breakdance"
+    },
+    {
+      "file": "film/stills-t3-7_5.png",
+      "turn": 3,
+      "at": 7.5,
+      "type": "lamp",
+      "dance": "breakdance"
+    },
+    {
+      "file": "film/stills-t3-10_5.png",
+      "turn": 3,
+      "at": 10.5,
+      "type": "lamp",
+      "dance": "breakdance"
+    }
+  ]
+}
