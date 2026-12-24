@@ -1,0 +1,29 @@
+{
+  "cast": [
+    "battery",
+    "resistor",
+    "switch",
+    "lamp"
+  ],
+  "errors": [],
+  "shots": [
+    {
+      "file": "film/cowboy.mp4",
+      "turn": 1,
+      "from": 2.4,
+      "to": 10.4,
+      "fps": 24,
+      "type": "resistor",
+      "dance": "cowboy"
+    },
+    {
+      "file": "film/finale.mp4",
+      "turn": 4,
+      "from": 1,
+      "to": 11,
+      "fps": 24,
+      "type": "everyone",
+      "dance": "disco"
+    }
+  ]
+}
