@@ -1,8 +1,8 @@
 {
   "label": "preview",
-  "width": 405, "height": 720, "dpr": 2,
+  "width": 720, "height": 1280, "dpr": 1.5,
   "shots": [
-    { "id": "finale-stills", "still": true, "turns": ["finale"], "at": [2.4, 5, 8] },
+    
     { "id": "cowboy", "turn": 1, "from": 2.4, "to": 10.4, "fps": 24 },
     { "id": "finale", "turn": "finale", "from": 1.0, "to": 11.0, "fps": 24 }
   ]

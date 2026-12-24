@@ -164,9 +164,9 @@ for (const shot of plan.shots) {
   }
   const file = join(OUT, `${shot.id}.mp4`);
   const r = spawnSync('ffmpeg', ['-y', '-v', 'error', '-framerate', String(fps), '-i', join(dir, 'f%05d.png'),
-    '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '16', '-preset', 'slow', file], { encoding: 'utf8' });
+    '-vf', 'scale=trunc(iw/2)*2:trunc(ih/2)*2', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '16', '-preset', 'slow', file], { encoding: 'utf8' });
   if (r.status !== 0) log('ffmpeg failed', r.stderr);
-  if (!shot.keepFrames) rmSync(dir, { recursive: true, force: true });
+  if (!shot.keepFrames && r.status === 0) rmSync(dir, { recursive: true, force: true });
   manifest.push({ file, turn: turnOf(shot.turn || 0), from: shot.from, to: shot.to, fps, type: meta && meta.type, dance: meta && meta.dance });
   log('  clip', file, meta && meta.type, meta && meta.dance);
 }
