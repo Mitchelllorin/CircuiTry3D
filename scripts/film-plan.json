@@ -1,0 +1,7 @@
+{
+  "label": "before",
+  "width": 405, "height": 720, "dpr": 1,
+  "shots": [
+    { "id": "stills", "still": true, "turns": [0, 1, 2, 3], "at": [2.2, 4.5, 7.5, 10.5] }
+  ]
+}

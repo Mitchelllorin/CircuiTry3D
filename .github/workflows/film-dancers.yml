@@ -1,0 +1,65 @@
+name: Film the dancers
+
+# Films the idle show (the dancing parts) from the real app build on a GitHub
+# runner, so nothing runs on RainMaker. The frames and clips go to the
+# dancers-film branch under the plan's label, for review and for the promo.
+
+on:
+  push:
+    branches: [dancers-v2, dancers-v2-quick, dancers-before]
+    paths: ['public/js/idle-show.js', 'scripts/film-idle-show.mjs', 'scripts/film-plan.json', '.github/workflows/film-dancers.yml']
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: film-dancers-${{ github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  film:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20.19.0'
+          cache: npm
+
+      - name: Install
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+          sudo apt-get install -y -qq ffmpeg > /dev/null
+
+      - name: Build the app
+        run: npm run build
+
+      - name: Serve the build
+        run: |
+          npx vite preview --port 4173 --strictPort --host 127.0.0.1 > preview.log 2>&1 &
+          for i in $(seq 60); do curl -sf http://127.0.0.1:4173/legacy.html > /dev/null && exit 0; sleep 1; done
+          cat preview.log; exit 1
+
+      - name: Film
+        timeout-minutes: 80
+        run: node scripts/film-idle-show.mjs --url http://127.0.0.1:4173/ --plan scripts/film-plan.json --out film
+
+      - name: Post to the dancers-film branch
+        if: always()
+        run: |
+          label=$(node -e "console.log(require('./scripts/film-plan.json').label || 'run')")
+          mkdir -p /tmp/post && cp -r film/. /tmp/post/ 2>/dev/null || true
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git fetch origin dancers-film:dancers-film 2>/dev/null && git checkout dancers-film || git checkout --orphan dancers-film
+          git rm -rq --cached . 2>/dev/null || true
+          find . -mindepth 1 -maxdepth 1 ! -name .git ! -name runs -exec rm -rf {} +
+          dest="runs/$label-${GITHUB_SHA::7}"
+          mkdir -p "$dest" && cp -r /tmp/post/. "$dest/"
+          git add runs
+          git commit -qm "Film: $label at ${GITHUB_SHA::7} [skip ci]" || exit 0
+          git push -q origin dancers-film
