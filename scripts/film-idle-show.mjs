@@ -79,6 +79,7 @@ await page.evaluate(() => {
 
 const cast = await page.evaluate(() => components.map((c) => c.type));
 log('cast on the board:', cast.join(', '));
+log('canvas', JSON.stringify(await page.evaluate(() => [renderer.domElement.width, renderer.domElement.height, renderer.getPixelRatio()])));
 // "finale" in a plan means the turn where they all dance together.
 const turnOf = (v) => (v === 'finale' ? cast.length : Number(v));
 
@@ -91,7 +92,40 @@ const info = await page.evaluate(() => window.__ct3dShow() && window.__ct3dShow(
 log('show:', JSON.stringify(info));
 if (!info) { log('show did not start', errors.slice(0, 8)); await browser.close(); process.exit(1); }
 
-const shoot = (file) => page.screenshot({ path: file, animations: 'allow', caret: 'initial' });
+/**
+ * One frame straight off the WebGL canvas, rendered on demand so nothing else on
+ * the page (panels, menus) can get in front of it, with the show's own veil
+ * (the house lights going down) painted over it the way the page draws it.
+ */
+const shoot = async (file) => {
+  const url = await page.evaluate(() => {
+    renderer.render(scene, camera);
+    const src = renderer.domElement, W = src.width, H = src.height;
+    const c = document.createElement('canvas');
+    c.width = W; c.height = H;
+    const g = c.getContext('2d');
+    g.drawImage(src, 0, 0);
+    const veil = document.querySelector('.idle-show-veil');
+    const op = veil ? Number(veil.style.opacity || 0) : 0;
+    if (op > 0) {
+      const k = W / src.clientWidth;
+      const at = (veil.dataset.at || '').match(/(-?[\d.]+)px (-?[\d.]+)px/);
+      const x = at ? Number(at[1]) * k : W / 2, y = at ? Number(at[2]) * k : H / 2;
+      const vmin = Math.min(innerWidth, innerHeight) / 100 * k;
+      g.save();
+      g.globalAlpha = op;
+      g.translate(x, y);
+      g.scale(78 / 92, 1);
+      const r = g.createRadialGradient(0, 0, 0, 0, 0, 92 * vmin);
+      [[0, 0], [0.48, 0.08], [0.82, 0.62], [1, 0.8]].forEach(([s, a]) => r.addColorStop(s, `rgba(4,6,16,${a})`));
+      g.fillStyle = r;
+      g.fillRect(-W * 3, -H * 3, W * 6, H * 6);
+      g.restore();
+    }
+    return c.toDataURL('image/png');
+  });
+  writeFileSync(file, Buffer.from(url.split(',')[1], 'base64'));
+};
 const manifest = [];
 
 async function seekTo(turn, at) {
