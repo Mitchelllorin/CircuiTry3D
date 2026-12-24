@@ -1,0 +1,20 @@
+{
+  "cast": [
+    "battery",
+    "resistor",
+    "switch",
+    "lamp"
+  ],
+  "errors": [],
+  "shots": [
+    {
+      "file": "film/d-finale.mp4",
+      "turn": 4,
+      "from": 0.6,
+      "to": 11.2,
+      "fps": 24,
+      "type": "everyone",
+      "dance": "disco"
+    }
+  ]
+}
