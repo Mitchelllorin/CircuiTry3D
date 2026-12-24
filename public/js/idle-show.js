@@ -1321,7 +1321,10 @@
             const order = cast.map((c, i) => ({ i, k: c.position.clone().sub(mid).dot(across) })).sort((p, q) => p.k - q.k);
             // On a phone held upright two to a row fills the screen; four on a wide one.
             const perRow = (camera.aspect || 1) < 0.85 ? 2 : 4;
-            const rows = Math.ceil(cast.length / perRow), GAP = 1.85;
+            // Spaced for the widest of them, arms out, so nobody dances into anybody.
+            const sizes = cast.map((c) => measure(c));
+            const widest = Math.max(...sizes.map((z) => Math.max(z.w, z.d) * 2 * clamp(Math.sqrt((z.w + z.d) / 0.62), 0.82, 1.3)));
+            const rows = Math.ceil(cast.length / perRow), GAP = clamp(widest + 1.35, 1.85, 3.2);
             const marks = [];
             order.forEach((o, n) => {
                 const row = n % rows, col = Math.floor(n / rows), inRow = Math.ceil((cast.length - row) / rows);
@@ -1331,7 +1334,7 @@
                     .addScaledVector(toCam, -row * GAP * 0.9 + (rows - 1) * GAP * 0.45);
             });
             const acts = cast.map((c, i) => {
-                const size = measure(c), scale = clamp(Math.sqrt((size.w + size.d) / 0.62), 0.82, 1.3);
+                const size = sizes[i], scale = clamp(Math.sqrt((size.w + size.d) / 0.62), 0.82, 1.3);
                 size.loose.forEach((o) => { o.visible = false; });
                 const r = troupeRig(i);
                 use(r);
