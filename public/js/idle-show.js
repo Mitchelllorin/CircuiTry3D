@@ -1319,11 +1319,15 @@
             mid.divideScalar(cast.length).setY(0);
             const across = new THREE.Vector3(-sin(az), 0, cos(az)), toCam = new THREE.Vector3(cos(az), 0, sin(az));
             const order = cast.map((c, i) => ({ i, k: c.position.clone().sub(mid).dot(across) })).sort((p, q) => p.k - q.k);
-            const rows = Math.ceil(cast.length / 4), GAP = 1.85;
+            // On a phone held upright two to a row fills the screen; four on a wide one.
+            const perRow = (camera.aspect || 1) < 0.85 ? 2 : 4;
+            const rows = Math.ceil(cast.length / perRow), GAP = 1.85;
             const marks = [];
             order.forEach((o, n) => {
                 const row = n % rows, col = Math.floor(n / rows), inRow = Math.ceil((cast.length - row) / rows);
-                marks[o.i] = mid.clone().addScaledVector(across, (col - (inRow - 1) / 2) * GAP + (row % 2 ? GAP / 2 : 0))
+                // Two to a row: the back pair wider apart, so they show between the front pair.
+                const x = perRow === 2 ? (col - (inRow - 1) / 2) * GAP * (row % 2 ? 1.7 : 0.82) : (col - (inRow - 1) / 2) * GAP + (row % 2 ? GAP / 2 : 0);
+                marks[o.i] = mid.clone().addScaledVector(across, x)
                     .addScaledVector(toCam, -row * GAP * 0.9 + (rows - 1) * GAP * 0.45);
             });
             const acts = cast.map((c, i) => {
@@ -1666,7 +1670,7 @@
                 const wide = (spread * 2 + 0.8) / (2 * tan * Math.min(aspect, 1.5)), high = tall * 1.7 / (2 * tan);
                 want = {
                     x: centre.x, z: centre.z, y: tall * 0.45,
-                    dist: Math.max(wide, high) * (1 - 0.06 * sin(PI * dance)) * (leaving ? 1.08 : 1),
+                    dist: Math.max(wide, high) * 0.9 * (1 - 0.08 * sin(PI * dance)) * (leaving ? 1.08 : 1),
                     az: a.az + a.sweep * lerp(-0.22, 0.22, ease(dance)),
                     el: lerp(0.24, 0.12, sin(PI * dance)) + 0.04,
                     fov: 38,
