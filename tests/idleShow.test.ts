@@ -33,6 +33,26 @@ describe("the idle show", () => {
     }
   });
 
+  it.each(names)("%s moves both hands smoothly, from hanging at the start and end", (name) => {
+    for (const side of [-1, 1]) {
+      let was: { x: number; y: number; z: number } | null = null;
+      for (let b = 0; b <= show.BEATS; b += 0.01) {
+        const h = show.handAt(name, b, 1, pose(name, b), side);
+        expect([h.x, h.y, h.z].every(Number.isFinite)).toBe(true);
+        if (was) expect(Math.hypot(h.x - was.x, h.y - was.y, h.z - was.z), `${name} at beat ${b.toFixed(2)}`).toBeLessThan(0.08);
+        was = h;
+      }
+      const still = show.handAt(name, 0, 0, pose(name, 0, 0), side);
+      expect(still.x).toBeCloseTo(show.HANG.x, 6);
+      expect(still.y).toBeCloseTo(show.HANG.y, 6);
+    }
+  });
+
+  it("has a group number made of dances that exist", () => {
+    expect(show.FINALE.length).toBeGreaterThan(0);
+    for (const name of show.FINALE) expect(show.DANCES[name]).toBeTruthy();
+  });
+
   it("has shoes and a hat for every dance", () => {
     for (const name of names) {
       expect(show.OUTFITS[name]?.shoes).toBeTruthy();

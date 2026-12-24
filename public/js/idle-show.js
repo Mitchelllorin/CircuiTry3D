@@ -410,25 +410,24 @@
             return mix(out, hand(0.16, 0.85, 0.12), seg(12.2, 13, b) * (1 - seg(13.6, 14.2, b)) + 0 * toss);
         },
         hiphop(b, p, side) {
-            if (b < 8) {
-                const u = sin((b + (side > 0 ? 1 : 0)) * PI);
-                return hand(0.16, -0.3 + 0.08 * u, 0.3 * u);              // pumping, elbows bent
-            }
+            const u = sin((b + (side > 0 ? 1 : 0)) * PI);
+            const pump = hand(0.16, -0.3 + 0.08 * u, 0.3 * u);           // pumping, elbows bent
+            if (b < 7.5) return pump;
             const air = arc(12, 13.2, b), freeze = seg(13.6, 14.1, b);
             const kick = side < 0 ? arc(10, 11.4, b) : arc(8, 9.4, b); // opposite arm to the kick
             let h = hand(0.36 + 0.1 * kick, -0.25 + 0.3 * kick, 0.1 + 0.25 * kick);
             h = mix(h, hand(0.12, 0.2, 0.18), air);
             // The freeze: one arm up, one folded.
-            return mix(h, side > 0 ? hand(0.3, 0.7, 0.05) : hand(-0.05, -0.05, 0.3), freeze);
+            h = mix(h, side > 0 ? hand(0.3, 0.7, 0.05) : hand(-0.05, -0.05, 0.3), freeze);
+            return mix(pump, h, seg(7.5, 8.5, b));
         },
         cowboy(b, p, side) {
             const wave = seg(13.4, 14, b) * (1 - seg(15.2, 15.8, b));
             if (side < 0) return hand(0.2, -0.26, -0.04);               // thumb in the belt
-            if (b < 8) {
-                const a = b * PI;                                        // a lasso, overhead
-                return hand(0.08 + 0.16 * cos(a), 0.82 + 0.04 * sin(a * 2), 0.06 + 0.16 * sin(a));
-            }
-            const h = hand(0.26, -0.22 + 0.1 * arc(8, 12, b), 0.12);   // the hat hand
+            const a = b * PI;                                            // a lasso, overhead
+            const lasso = hand(0.08 + 0.16 * cos(a), 0.82 + 0.04 * sin(a * 2), 0.06 + 0.16 * sin(a));
+            const low = hand(0.26, -0.22 + 0.1 * arc(8, 12, b), 0.12);   // the hat hand
+            const h = mix(lasso, low, seg(7.2, 8.6, b));
             h.toHat = wave;
             return h;
         },
@@ -1576,7 +1575,8 @@
                 p.L.pitch = p.R.pitch = 0.6 * sin(PI * k);
                 p.pitch = 0.14 * sin(PI * k);
                 const flap = sin(PI * k);
-                p.arms = { L: hand(0.3 + 0.1 * flap, -0.4 + 0.55 * flap, 0.04), R: hand(0.3 + 0.1 * flap, -0.4 + 0.55 * flap, 0.04) };
+                const up = hand(0.4, 0.15, 0.04);
+                p.arms = { L: mix(HANG, up, flap), R: mix(HANG, up, flap) };
             } else if (s < T_IN) {
                 // Lands, looks up, and the hat drops onto it.
                 const k = (s - T_WAKE - T_HOP) / T_HAT;
@@ -1607,8 +1607,8 @@
                 p.hat.y = 0.28 * bow; p.hat.x = 0.55 * bow; p.hat.tip = -0.9 * bow;
                 p.R.z = 0.05 - 0.28 * bow; p.R.pitch = 0.6 * bow;
                 // Hat off with the right hand, the left one tucked across.
-                const doff = hand(0.2, 0.3, 0.2);
-                doff.toHat = seg(0, 0.35, k) * (1 - seg(0.8, 1, k));
+                const doffK = seg(0, 0.35, k) * (1 - seg(0.8, 1, k)), doff = mix(HANG, hand(0.2, 0.3, 0.2), doffK);
+                doff.toHat = doffK;
                 p.arms = { L: mix(HANG, hand(-0.08, -0.22, 0.28), bow), R: doff };
             } else {
                 const k = (out - T_BOW) / T_HOME;
