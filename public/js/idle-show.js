@@ -1311,6 +1311,21 @@
             Object.values(soloRig.shadows).forEach((m) => { m.visible = false; });
             const name = FINALE[round % FINALE.length];
             const az = cam.az, face = new THREE.Quaternion().setFromAxisAngle(UP, PI / 2 - az);
+            // Everybody hops in off their seat into a line facing the camera, rows of
+            // four at most, the back row in the gaps. Ordered left to right as they
+            // stand, so nobody crosses anybody on the way in.
+            const mid = V3();
+            cast.forEach((c) => mid.add(c.position));
+            mid.divideScalar(cast.length).setY(0);
+            const across = new THREE.Vector3(-sin(az), 0, cos(az)), toCam = new THREE.Vector3(cos(az), 0, sin(az));
+            const order = cast.map((c, i) => ({ i, k: c.position.clone().sub(mid).dot(across) })).sort((p, q) => p.k - q.k);
+            const rows = Math.ceil(cast.length / 4), GAP = 1.85;
+            const marks = [];
+            order.forEach((o, n) => {
+                const row = n % rows, col = Math.floor(n / rows), inRow = Math.ceil((cast.length - row) / rows);
+                marks[o.i] = mid.clone().addScaledVector(across, (col - (inRow - 1) / 2) * GAP + (row % 2 ? GAP / 2 : 0))
+                    .addScaledVector(toCam, -row * GAP * 0.9 + (rows - 1) * GAP * 0.45);
+            });
             const acts = cast.map((c, i) => {
                 const size = measure(c), scale = clamp(Math.sqrt((size.w + size.d) / 0.62), 0.82, 1.3);
                 size.loose.forEach((o) => { o.visible = false; });
@@ -1320,8 +1335,9 @@
                 wear(OUTFITS[danceFor(c.type, i + round * 3)]);
                 scene.add(r.group);
                 return {
-                    c, name, size, scale, az, mark: c.position.clone().setY(0), homeQ: c.mesh.quaternion.clone(), homeS: c.mesh.scale.clone(),
-                    face, leg: 0.92 * scale, power: null, others: [], headR: size.headR, sweep: 1, hop: 0.55,
+                    c, name, size, scale, az, mark: marks[i], homeQ: c.mesh.quaternion.clone(), homeS: c.mesh.scale.clone(),
+                    face, leg: 0.92 * scale, power: null, others: [], headR: size.headR, sweep: 1,
+                    hop: clamp(marks[i].distanceTo(c.position.clone().setY(0)) * 0.28, 0.55, 1.7),
                 };
             });
             use(soloRig);
