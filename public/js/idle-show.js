@@ -385,6 +385,95 @@
         breakdance: { shoes: 'trainer', hat: 'beanie', leg: 0x8c1f2a, cuff: 0.085 },
         starstep: { shoes: 'moonboot', hat: 'rocket', leg: 0xd8dce6, cuff: 0.1 },
     };
+    // ── Arms ────────────────────────────────────────────────────────────────
+    // Where each hand is, from its shoulder, in leg-lengths, in the body's own
+    // frame: x out to that side, y up, z forward. `side` is -1 left, +1 right.
+    // The elbow is solved, so only the hand is choreographed.
+    const HANG = { x: 0.1, y: -0.52, z: 0.04 };
+    const hand = (x, y, z) => ({ x, y, z });
+    const mix = (a, b, k) => hand(lerp(a.x, b.x, k), lerp(a.y, b.y, k), lerp(a.z, b.z, k));
+    /** Swings opposite the foot on the same side, the way anyone walks. */
+    const swing = (p, side, amt, low) => hand(0.12, (low == null ? -0.48 : low) + 0.06 * abs(p[side < 0 ? 'R' : 'L'].z),
+        0.04 + amt * clamp((p[side < 0 ? 'R' : 'L'].z - p[side < 0 ? 'L' : 'R'].z) * 1.4, -1, 1));
+    const ARMS = {
+        moonwalk(b, p, side) {
+            // Low and loose through the glide, a finger to the brim on the toes.
+            const toes = seg(14.8, 15.1, b) * (1 - seg(15.7, 16, b));
+            const base = hand(0.16, -0.42 + 0.04 * hit(b), side * 0.1 - 0.08);
+            if (side > 0) { const h = mix(base, hand(0.1, 0.5, 0.2), toes); h.toHat = toes * 0.9; return h; }
+            return mix(base, hand(0.34, -0.2, 0.05), toes);
+        },
+        tap(b, p, side) {
+            // Jazz hands out wide, and up to catch the hat.
+            const toss = arc(12, 14, b);
+            const out = hand(0.5, -0.06 + 0.06 * hit(b * 2), 0.12 + 0.05 * sin(b * TAU * 2 + side));
+            return mix(out, hand(0.16, 0.85, 0.12), seg(12.2, 13, b) * (1 - seg(13.6, 14.2, b)) + 0 * toss);
+        },
+        hiphop(b, p, side) {
+            if (b < 8) {
+                const u = sin((b + (side > 0 ? 1 : 0)) * PI);
+                return hand(0.16, -0.3 + 0.08 * u, 0.3 * u);              // pumping, elbows bent
+            }
+            const air = arc(12, 13.2, b), freeze = seg(13.6, 14.1, b);
+            const kick = side < 0 ? arc(10, 11.4, b) : arc(8, 9.4, b); // opposite arm to the kick
+            let h = hand(0.36 + 0.1 * kick, -0.25 + 0.3 * kick, 0.1 + 0.25 * kick);
+            h = mix(h, hand(0.12, 0.2, 0.18), air);
+            // The freeze: one arm up, one folded.
+            return mix(h, side > 0 ? hand(0.3, 0.7, 0.05) : hand(-0.05, -0.05, 0.3), freeze);
+        },
+        cowboy(b, p, side) {
+            const wave = seg(13.4, 14, b) * (1 - seg(15.2, 15.8, b));
+            if (side < 0) return hand(0.2, -0.26, -0.04);               // thumb in the belt
+            if (b < 8) {
+                const a = b * PI;                                        // a lasso, overhead
+                return hand(0.08 + 0.16 * cos(a), 0.82 + 0.04 * sin(a * 2), 0.06 + 0.16 * sin(a));
+            }
+            const h = hand(0.26, -0.22 + 0.1 * arc(8, 12, b), 0.12);   // the hat hand
+            h.toHat = wave;
+            return h;
+        },
+        disco(b, p, side) {
+            // Point up and across, then down to the other hip, with the sway.
+            const sway = sin(b * PI), f = b - Math.floor(b / 4) * 4, spin = arc(2.6, 3.9, f);
+            if (side < 0) return mix(hand(0.2, -0.24, -0.02), hand(0.34, 0.1, 0.0), spin);
+            const up = hand(0.42, 0.78, 0.16), down = hand(-0.22, -0.46, 0.22);
+            return mix(mix(down, up, 0.5 + 0.5 * sway), hand(0.38, 0.2, 0.0), spin);
+        },
+        charleston(b, p, side) {
+            const twist = sin(b * PI * 2);
+            const s = swing(p, side, 0.4, -0.32);
+            s.x = 0.2 + 0.1 * twist * side;                              // hands flapping out and in
+            return s;
+        },
+        cossack(b, p, side) {
+            const half = b % 8, leap = arc(6.1, 7.3, half);
+            const folded = hand(-0.1, -0.05, 0.24 + (side > 0 ? 0.04 : 0));
+            return mix(folded, hand(0.5, 0.42, 0.04), leap);
+        },
+        breakdance(b, p, side) {
+            const over = p.inv, pose = b >= 12 ? seg(12.8, 13.4, b) : 0;
+            const rock = hand(0.14, -0.12 + 0.06 * abs(sin(b * PI)), 0.26 + 0.08 * sin(b * PI + (side > 0 ? PI : 0)));
+            // Upside down the hands go past the head to the floor.
+            const floor = hand(0.22, 0.66, 0.12);
+            const freeze = side > 0 ? hand(0.48, 0.32, 0.02) : hand(0.1, -0.2, 0.26);
+            return mix(mix(rock, floor, over), freeze, pose);
+        },
+        starstep(b, p, side) {
+            const drift = sin(b * PI / 4 + (side > 0 ? 0 : PI / 2));
+            return hand(0.46, 0.06 + 0.24 * drift, 0.08 + 0.08 * drift);
+        },
+    };
+    /** Where a hand is on a beat, eased in from hanging by `env`. */
+    function handAt(name, beat, env, p, side) {
+        const f = ARMS[name];
+        const h = f ? f(clamp(beat, 0, BEATS), p, side) : HANG, k = env == null ? 1 : env;
+        const out = mix(HANG, h, k);
+        if (h.toHat) out.toHat = h.toHat * k;
+        return out;
+    }
+
+/** What they all do together at the end of each round, in turn. */
+    const FINALE = ['disco', 'hiphop', 'charleston'];
     const ROSTER = ['moonwalk', 'cowboy', 'tap', 'breakdance', 'disco', 'cossack', 'charleston', 'hiphop'];
     const OWN_DANCE = {
         'flux-capacitor': 'hiphop', 'nova-core': 'starstep', 'warp-drive': 'moonwalk',
@@ -894,13 +983,50 @@
             },
         };
 
+        /**
+         * A white cartoon glove: rolled cuff, puffy palm, three fingers and a thumb,
+         * three stitches down the back. Wrist at the origin, fingers up +y, back of
+         * the hand to +z. About 1 long.
+         */
+        function glove() {
+            const g = new THREE.Group();
+            const cloth = std(0xffffff, 0.62, 0, { emissive: 0x2a2a30, emissiveIntensity: 1 }), seam = std(0x2a2d36, 0.8);
+            turned([[0.15, 0.0], [0.17, 0.08], [0.215, 0.17], [0.23, 0.2], [0.19, 0.22], [0.15, 0.24]], cloth, g);
+            const lip = mesh(new THREE.TorusGeometry(0.205, 0.035, 8, 26), cloth, g, 0, 0.2, 0);
+            lip.rotation.x = PI / 2;
+            const palm = mesh(new THREE.SphereGeometry(0.25, 22, 16), cloth, g, 0, 0.44, 0);
+            palm.scale.set(1.0, 1.08, 0.64);
+            const fingerGeo = new THREE.CylinderGeometry(0.072, 0.078, 0.3, 14), tipGeo = new THREE.SphereGeometry(0.072, 14, 10);
+            [-0.125, 0, 0.125].forEach((x, i) => {
+                const f = new THREE.Group();
+                f.position.set(x, 0.6, 0.01);
+                f.rotation.set(-0.22, 0, -x * 1.1);
+                mesh(fingerGeo, cloth, f, 0, 0.13, 0);
+                mesh(tipGeo, cloth, f, 0, 0.28, 0);
+                f.scale.setScalar(i === 1 ? 1.06 : 1);
+                g.add(f);
+            });
+            const thumb = new THREE.Group();
+            thumb.position.set(0.21, 0.42, 0.02);
+            thumb.rotation.set(-0.1, 0, -0.95);
+            mesh(new THREE.CylinderGeometry(0.075, 0.085, 0.22, 14), cloth, thumb, 0, 0.1, 0);
+            mesh(new THREE.SphereGeometry(0.075, 14, 10), cloth, thumb, 0, 0.21, 0);
+            g.add(thumb);
+            [-0.08, 0, 0.08].forEach((x) => {
+                const st = mesh(new THREE.BoxGeometry(0.018, 0.16, 0.01), seam, g, x, 0.47, 0.158);
+                st.rotation.x = -0.05;
+            });
+            return g;
+        }
+
         const cache = new Map();
         const get = (kind, name) => {
             const key = kind + ':' + name;
             if (!cache.has(key)) cache.set(key, (kind === 'shoe' ? SHOES : HATS)[name]());
             return cache.get(key);
         };
-        return { shoe: (n) => get('shoe', n), hat: (n) => get('hat', n), SHOES, HATS };
+        let gloveKit = null;
+        return { shoe: (n) => get('shoe', n), hat: (n) => get('hat', n), glove: () => (gloveKit = gloveKit || glove()), SHOES, HATS };
     }
 
     // ── The show ────────────────────────────────────────────────────────────
@@ -916,22 +1042,84 @@
         const stage = new THREE.Group();
         stage.visible = false;
         const UP = new THREE.Vector3(0, 1, 0);
-        let cast = [], turn = 0, t = 0, prev = 0, running = false, act = null, power = null, saved = null;
+        let cast = [], turn = 0, t = 0, prev = 0, running = false, act = null, curAct = null, power = null, saved = null;
         const cam = { at: V3(), dist: 10, az: 0, el: 0.3, fov: 40 };
 
-        // Legs: two stretched cylinders and a knee each, solved every frame.
-        const legMat = new THREE.MeshStandardMaterial({ color: 0x222222, roughness: 0.82, side: THREE.DoubleSide });
-        const unit = new THREE.CylinderGeometry(1, 1, 1, isMobile ? 12 : 18, 1, false);
-        const makeLeg = () => {
-            const thigh = new THREE.Mesh(unit, legMat), knee = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), legMat);
-            const shin = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, isMobile ? 12 : 18, 1, true), legMat);
-            const shoe = new THREE.Group();
-            stage.add(thigh, knee, shin, shoe);
-            return { thigh, knee, shin, shoe, kit: null, cuff: 0 };
-        };
-        const legs = { L: makeLeg(), R: makeLeg() };
-        const hatHolder = new THREE.Group();
-        stage.add(hatHolder);
+        // Legs and arms are the part's own leads: thin tinned wire that bends in one
+        // smooth curve through the knee or elbow (a rubber hose, not a stick with a
+        // ball in it). One tube each, bent in place every frame, so nothing is
+        // allocated while it dances.
+        const wireMat = new THREE.MeshStandardMaterial({ color: 0xc3c8d0, roughness: 0.3, metalness: 0.78 });
+        const RAD = isMobile ? 10 : 14, RINGS = isMobile ? 18 : 26;
+        function makeHose() {
+            const pos = new Float32Array((RINGS + 1) * (RAD + 1) * 3), nor = new Float32Array(pos.length), idx = [];
+            for (let i = 0; i < RINGS; i++) for (let k = 0; k < RAD; k++) {
+                const a = i * (RAD + 1) + k, b = a + RAD + 1;
+                idx.push(a, b, a + 1, b, b + 1, a + 1);
+            }
+            const g = new THREE.BufferGeometry();
+            g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+            g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+            g.setIndex(idx);
+            const m = new THREE.Mesh(g, wireMat);
+            m.frustumCulled = false;
+            const P = V3(), T = V3(), N = V3(), B = V3(), C = V3(), Q = V3(), tmp = V3();
+            /** Bends the hose from `a` through `k` to `b`, radius r0 at `a` to r1 at `b`. */
+            m.userData.bend = (a, k, b, r0, r1) => {
+                // A quadratic Bezier that passes through the knee at its middle.
+                C.copy(k).multiplyScalar(2).sub(tmp.copy(a).add(b).multiplyScalar(0.5));
+                for (let i = 0; i <= RINGS; i++) {
+                    const t = i / RINGS, u = 1 - t;
+                    P.copy(a).multiplyScalar(u * u).addScaledVector(C, 2 * u * t).addScaledVector(b, t * t);
+                    T.copy(C).sub(a).multiplyScalar(2 * u).addScaledVector(tmp.copy(b).sub(C), 2 * t).normalize();
+                    if (i === 0) {
+                        N.set(0, 0, 1);
+                        if (Math.abs(T.z) > 0.9) N.set(1, 0, 0);
+                    }
+                    // Parallel transport, so the tube never twists or pinches.
+                    N.addScaledVector(T, -N.dot(T)).normalize();
+                    B.crossVectors(T, N);
+                    // A touch thicker through the knee, the way a hose bunches.
+                    const r = lerp(r0, r1, t) * (1 + 0.12 * Math.sin(PI * t));
+                    for (let j = 0; j <= RAD; j++) {
+                        const ang = TAU * j / RAD, c = Math.cos(ang), s = Math.sin(ang);
+                        Q.copy(N).multiplyScalar(c).addScaledVector(B, s);
+                        const o = (i * (RAD + 1) + j) * 3;
+                        pos[o] = P.x + Q.x * r; pos[o + 1] = P.y + Q.y * r; pos[o + 2] = P.z + Q.z * r;
+                        nor[o] = Q.x; nor[o + 1] = Q.y; nor[o + 2] = Q.z;
+                    }
+                }
+                g.attributes.position.needsUpdate = true;
+                g.attributes.normal.needsUpdate = true;
+            };
+            return m;
+        }
+        // Arms: a hose and a white cartoon glove each.
+        const gloveKit = wardrobe.glove();
+        /**
+         * One dancer's kit: legs, arms, shoes, hat and the shadows under it. The solo
+         * uses the one on the stage; the number at the end of each round gives
+         * everybody their own.
+         */
+        function makeRig(group) {
+            const leg = () => {
+                const hose = makeHose(), shoe = new THREE.Group();
+                group.add(hose, shoe);
+                return { hose, shoe, kit: null, cuff: 0 };
+            };
+            const arm = (side) => {
+                const hose = makeHose(), hand = gloveKit.clone();
+                hand.scale.x = side;
+                group.add(hose, hand);
+                return { hose, hand };
+            };
+            const hat = new THREE.Group();
+            group.add(hat);
+            return { group, legs: { L: leg(), R: leg() }, arms: { L: arm(-1), R: arm(1) }, hatHolder: hat,
+                hatSpring: { p: V3(), v: V3(), on: false }, shadows: null };
+        }
+        const soloRig = makeRig(stage);
+        let rig = soloRig, legs = rig.legs, arms = rig.arms, hatHolder = rig.hatHolder, hatSpring = rig.hatSpring, shadows = null;
 
         // The pool of light it dances in, the beam, and a shadow under each foot.
         const radial = (stops) => {
@@ -950,7 +1138,8 @@
         }));
         const shade = radial([[0, 'rgba(0,0,0,.85)'], [0.45, 'rgba(0,0,0,.45)'], [1, 'rgba(0,0,0,0)']]);
         const shadow = () => new THREE.Mesh(flat, new THREE.MeshBasicMaterial({ map: shade, transparent: true, opacity: 0, depthWrite: false }));
-        const shadows = { body: shadow(), L: shadow(), R: shadow() };
+        soloRig.shadows = { body: shadow(), L: shadow(), R: shadow() };
+        shadows = soloRig.shadows;
         const beamTex = (() => {
             const c = document.createElement('canvas');
             c.width = 8; c.height = 128;
@@ -966,6 +1155,21 @@
         pool.renderOrder = 1;
         Object.values(shadows).forEach((m) => { m.renderOrder = 2; });
         stage.add(pool, beam, shadows.body, shadows.L, shadows.R);
+        /** Points the drawing at one dancer's kit. */
+        function use(r) {
+            rig = r; legs = r.legs; arms = r.arms; hatHolder = r.hatHolder; hatSpring = r.hatSpring; shadows = r.shadows;
+        }
+        // The rest of the cast's kits, made the first time there is a number to do.
+        const troupe = [];
+        function troupeRig(i) {
+            if (!troupe[i]) {
+                const g = new THREE.Group(), r = makeRig(g);
+                r.shadows = { body: shadow(), L: shadow(), R: shadow() };
+                Object.values(r.shadows).forEach((m) => { m.renderOrder = 2; g.add(m); });
+                troupe[i] = r;
+            }
+            return troupe[i];
+        }
 
         const veil = document.createElement('div');
         veil.className = 'idle-show-veil';
@@ -1067,10 +1271,14 @@
             return best;
         }
 
+        /** Each part gets a solo, then (with two or more) they all get up together. */
+        const cycleOf = () => cast.length + (cast.length > 1 ? 1 : 0);
         function beginTurn() {
-            const c = cast[turn % cast.length];
-            const round = Math.floor(turn / cast.length);
-            const name = danceFor(c.type, (turn % cast.length) + round * 3);
+            const cycle = cycleOf(), slot = turn % cycle, round = Math.floor(turn / cycle);
+            if (slot === cast.length) return beginFinale(round);
+            use(soloRig);
+            const c = cast[slot];
+            const name = danceFor(c.type, slot + round * 3);
             const spot = findMark(c), size = measure(c);
             const scale = clamp(Math.sqrt((size.w + size.d) / 0.62), 0.82, 1.3);
             act = {
@@ -1080,7 +1288,9 @@
                 headR: size.headR, sweep: turn % 2 ? -1 : 1,
             };
             size.loose.forEach((o) => { o.visible = false; });
+            hatSpring.on = false;
             wear(OUTFITS[name]);
+            curAct = act;
             if (power) { power.dispose(); power = null; }
             if (act.power && opts.createPower) {
                 power = opts.createPower(c.type);
@@ -1088,8 +1298,38 @@
             }
         }
 
+        /**
+         * The number: everybody stands up where they are, each in their own shoes
+         * and hat, and they all do the same steps on the same beat, facing the
+         * camera. No powers, no travelling, a little jump in place for the hop.
+         */
+        function beginFinale(round) {
+            if (power) { power.dispose(); power = null; }
+            // The solo kit sits this one out.
+            Object.values(soloRig.legs).concat(Object.values(soloRig.arms)).forEach((k) => { k.hose.visible = false; (k.shoe || k.hand).visible = false; });
+            soloRig.hatHolder.visible = false;
+            Object.values(soloRig.shadows).forEach((m) => { m.visible = false; });
+            const name = FINALE[round % FINALE.length];
+            const az = cam.az, face = new THREE.Quaternion().setFromAxisAngle(UP, PI / 2 - az);
+            const acts = cast.map((c, i) => {
+                const size = measure(c), scale = clamp(Math.sqrt((size.w + size.d) / 0.62), 0.82, 1.3);
+                size.loose.forEach((o) => { o.visible = false; });
+                const r = troupeRig(i);
+                use(r);
+                r.hatSpring.on = false;
+                wear(OUTFITS[danceFor(c.type, i + round * 3)]);
+                scene.add(r.group);
+                return {
+                    c, name, size, scale, az, mark: c.position.clone().setY(0), homeQ: c.mesh.quaternion.clone(), homeS: c.mesh.scale.clone(),
+                    face, leg: 0.92 * scale, power: null, others: [], headR: size.headR, sweep: 1, hop: 0.55,
+                };
+            });
+            use(soloRig);
+            act = { finale: true, name, acts, az, sweep: round % 2 ? -1 : 1 };
+            curAct = null;
+        }
+
         function wear(o) {
-            legMat.color.setHex(o.leg).multiplyScalar(0.62);
             ['L', 'R'].forEach((id) => {
                 const l = legs[id];
                 while (l.shoe.children.length) l.shoe.remove(l.shoe.children[0]);
@@ -1103,6 +1343,11 @@
         }
 
         function sendHome(a) {
+            if (a && a.finale) {
+                a.acts.forEach(sendHome);
+                troupe.forEach((r) => { if (r && r.group.parent) r.group.parent.remove(r.group); });
+                return;
+            }
             if (!a || !a.c.mesh) return;
             a.c.mesh.position.copy(a.c.position);
             a.c.mesh.quaternion.copy(a.homeQ);
@@ -1114,6 +1359,8 @@
 
         const qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), eu = new THREE.Euler(0, 0, 0, 'YXZ');
         const v1 = V3(), v2 = V3(), v3 = V3(), hipV = V3(), ankle = V3(), kneeV = V3(), pole = V3(), bodyAt = V3();
+        const shoulderV = V3(), handV = V3(), elbowV = V3(), gx = V3(), gy = V3(), gz = V3(), gm = new THREE.Matrix4();
+        let frameDt = 1 / 60;
 
         function tube(m, a, b, r1, r2) {
             v1.copy(b).sub(a);
@@ -1126,7 +1373,7 @@
 
         /** Draws one frame of the pose at a floor spot, `grow` 0..1 legs out. */
         function drawBody(p, spot, faceQ, grow, hatIn, lieDown, bend) {
-            const a = act, S = a.scale, H = a.size.h, L = a.leg, sc = SHOE * S;
+            const a = curAct, S = a.scale, H = a.size.h, L = a.leg, sc = SHOE * S;
             const ankleH = 0.34 * sc;
             const stand = ankleH + L * grow + H;
             const headH = a.headR * 0.8;
@@ -1151,15 +1398,15 @@
             m.position.set(spot.x, 0, spot.z).add(v2.copy(bodyAt).applyQuaternion(faceQ)).sub(v3);
             m.visible = !(bend && bend.hideBody);
 
-            stage.position.set(spot.x, 0, spot.z);
-            stage.quaternion.copy(faceQ);
+            rig.group.position.set(spot.x, 0, spot.z);
+            rig.group.quaternion.copy(faceQ);
 
             const hipOut = Math.min(a.size.w * 0.55, 0.2 * S);
             ['L', 'R'].forEach((id) => {
                 const l = legs[id], f = p[id], side = id === 'L' ? -1 : 1;
                 hipV.set(side * hipOut, -H * sq * 0.94, 0).applyQuaternion(qa).add(bodyAt);
                 const shown = grow > 0.04 && !(bend && bend.hideLegs);
-                l.thigh.visible = l.knee.visible = l.shin.visible = l.shoe.visible = shown;
+                l.hose.visible = l.shoe.visible = shown;
                 shadows[id].visible = shown;
                 if (!shown) return;
 
@@ -1193,11 +1440,8 @@
                 if (pole.lengthSq() < 1e-4) pole.set(0, 0, 1);
                 pole.normalize();
                 kneeV.copy(hipV).add(ankle).multiplyScalar(0.5).addScaledVector(pole, Math.sqrt(Math.max(0, bone * bone - D * D / 4)));
-                const thick = 0.092 * S, hem = l.cuff * S;
-                tube(l.thigh, hipV, kneeV, thick);
-                tube(l.shin, kneeV, ankle, (thick + hem) / 2);
-                l.knee.position.copy(kneeV);
-                l.knee.scale.setScalar(Math.max(thick, (thick + hem) / 2) * 1.0);
+                // Into the top of the shoe, so the sock or boot covers the end of the wire.
+                l.hose.userData.bend(hipV, kneeV, ankle, 0.05 * S, 0.042 * S);
 
                 const lift = Math.max(0, l.shoe.position.y);
                 shadows[id].position.set(l.shoe.position.x, 0.012, l.shoe.position.z);
@@ -1206,13 +1450,67 @@
                 shadows[id].material.opacity = 0.85 * grow * clamp(1 - lift / 0.7, 0, 1);
             });
 
+            // Arms: from the shoulders to wherever the dance has put the hands.
+            const armsOn = grow > 0.04 && m.visible && !(bend && (bend.hideLegs || bend.hideBody));
+            const reach = L * 0.82 * Math.max(grow, 0.1);
+            ['L', 'R'].forEach((id) => {
+                const arm = arms[id], side = id === 'L' ? -1 : 1;
+                arm.hose.visible = arm.hand.visible = armsOn;
+                if (!armsOn) return;
+                const want = (p.arms && p.arms[id]) || HANG;
+                const sx = side * (a.size.w * 0.9 + 0.02 * S), sy = H * sq * 0.28;
+                shoulderV.set(sx, sy, 0).applyQuaternion(qa).add(bodyAt);
+                handV.set(side * want.x * L, want.y * L, want.z * L).multiplyScalar(grow);
+                if (want.toHat) {
+                    // To the brim, on this hand's side, wherever the hat has got to.
+                    v3.set(p.hat.x * L + side * a.headR * 0.95 - sx, a.size.sit * sq + p.hat.y * L + a.headR * 0.08 - sy, a.headR * 0.25);
+                    handV.lerp(v3, want.toHat);
+                }
+                handV.applyQuaternion(qa).add(shoulderV);
+                v1.copy(handV).sub(shoulderV);
+                const D = Math.min(v1.length(), reach * 0.985) || 0.001;
+                v1.normalize();
+                handV.copy(shoulderV).addScaledVector(v1, D);
+                // Elbows out, back and down, like a person's.
+                pole.set(side * 0.7, -0.45, -0.55).applyQuaternion(qa);
+                pole.addScaledVector(v1, -pole.dot(v1));
+                if (pole.lengthSq() < 1e-4) pole.set(0, -1, 0);
+                pole.normalize();
+                const bone = reach * 0.5;
+                elbowV.copy(shoulderV).add(handV).multiplyScalar(0.5).addScaledVector(pole, Math.sqrt(Math.max(0, bone * bone - D * D / 4)));
+                arm.hose.userData.bend(shoulderV, elbowV, handV, 0.04 * S, 0.034 * S);
+                // The glove carries on from the forearm, back of the hand outward.
+                gy.copy(handV).sub(elbowV).normalize();
+                gx.set(side, 0, 0).applyQuaternion(qa);
+                gz.crossVectors(gx, gy).normalize();
+                gx.crossVectors(gy, gz);
+                gm.makeBasis(gx, gy, gz);
+                arm.hand.quaternion.setFromRotationMatrix(gm);
+                if (want.twist) arm.hand.quaternion.multiply(qb.setFromAxisAngle(UP, want.twist));
+                arm.hand.position.copy(handV);
+                const gs = 0.22 * L * (0.3 + 0.7 * grow);
+                arm.hand.scale.set(side * gs, gs, gs);
+            });
+
             // The hat: down onto the head, and it can leave again.
             const off = Math.max(1 - hatIn, bend ? bend.hatOff : 0);
             hatHolder.visible = hatIn > 0.001 && off < 0.999 && (m.visible || off > 0.001);
             const h = p.hat;
             v2.set(h.x * L, a.size.sit * sq, 0).applyQuaternion(qa).add(bodyAt);
             v2.y += h.y * L + off * off * 2.6;
-            hatHolder.position.copy(v2);
+            // A little behind the head and a little bouncy: it is sitting on it, not
+            // bolted to it.
+            if (!hatSpring.on) { hatSpring.p.copy(v2); hatSpring.v.set(0, 0, 0); hatSpring.on = true; }
+            const hk = 240, hd = 2 * Math.sqrt(hk) * 0.42, n = Math.ceil(frameDt / 0.008), h1 = frameDt / n;
+            for (let i = 0; i < n; i++) {
+                v1.copy(v2).sub(hatSpring.p).multiplyScalar(hk).addScaledVector(hatSpring.v, -hd);
+                hatSpring.v.addScaledVector(v1, h1);
+                hatSpring.p.addScaledVector(hatSpring.v, h1);
+            }
+            v1.copy(hatSpring.p).sub(v2);
+            const lagMax = 0.16 * a.headR;
+            if (v1.length() > lagMax) { v1.setLength(lagMax); hatSpring.p.copy(v2).add(v1); }
+            hatHolder.position.copy(hatSpring.p);
             eu.set(0.05, h.spin + off * TAU * 1.5, 0.07 + h.tip + off * 0.8);
             hatHolder.quaternion.copy(qa).multiply(qb.setFromEuler(eu));
             hatHolder.scale.setScalar(a.headR * (1 - 0.35 * off));
@@ -1226,13 +1524,13 @@
         const HOLD = rest();
 
         function drawTurn(s) {
-            const a = act, H = a.size.h;
+            const a = curAct, H = a.size.h;
             const danceT = s - T_IN, out = danceT - T_DANCE;
             const spot = { x: a.c.position.x, y: 0, z: a.c.position.z };
             const travel = (k) => {
                 spot.x = lerp(a.c.position.x, a.mark.x, ease(k));
                 spot.z = lerp(a.c.position.z, a.mark.z, ease(k));
-                spot.y = 1.15 * sin(PI * clamp(k, 0, 1));
+                spot.y = (a.hop || 1.15) * sin(PI * clamp(k, 0, 1));
             };
             let pose = HOLD, grow = 1, hatIn = 1, up = 1, bend = null, beat = -1;
             const p = rest();
@@ -1254,6 +1552,8 @@
                 p.y = 0.1 * sin(PI * k);
                 p.L.pitch = p.R.pitch = 0.6 * sin(PI * k);
                 p.pitch = 0.14 * sin(PI * k);
+                const flap = sin(PI * k);
+                p.arms = { L: hand(0.3 + 0.1 * flap, -0.4 + 0.55 * flap, 0.04), R: hand(0.3 + 0.1 * flap, -0.4 + 0.55 * flap, 0.04) };
             } else if (s < T_IN) {
                 // Lands, looks up, and the hat drops onto it.
                 const k = (s - T_WAKE - T_HOP) / T_HAT;
@@ -1263,11 +1563,18 @@
                 p.y = -0.26 * land - 0.13 * dip;
                 p.sq = 1 - 0.13 * land - 0.08 * dip;
                 p.pitch = -0.16 * arc(0.1, 0.8, k);
+                // Reaches up and settles the hat on.
+                const reachUp = arc(0.2, 0.95, k), catchR = hand(0.1, 0.4, 0.15);
+                catchR.toHat = reachUp * 0.85;
+                p.arms = { L: mix(HANG, hand(0.3, -0.3, 0.1), land), R: mix(HANG, catchR, reachUp) };
+                p.arms.R.toHat = catchR.toHat;
             } else if (out < 0) {
                 travel(1);
                 beat = danceT / BEAT_S;
                 const env = seg(0, 1, beat) * (1 - seg(BEATS - 0.7, BEATS, beat));
-                pose = poseAt(a.name, warpBeat(a.power, beat), env);
+                const wb = warpBeat(a.power, beat);
+                pose = poseAt(a.name, wb, env);
+                pose.arms = { L: handAt(a.name, wb, env, pose, -1), R: handAt(a.name, wb, env, pose, 1) };
             } else if (out < T_BOW) {
                 // Takes the hat off and bows.
                 const k = out / T_BOW, bow = arc(0, 1, k);
@@ -1276,6 +1583,10 @@
                 p.y = -0.12 * bow;
                 p.hat.y = 0.28 * bow; p.hat.x = 0.55 * bow; p.hat.tip = -0.9 * bow;
                 p.R.z = 0.05 - 0.28 * bow; p.R.pitch = 0.6 * bow;
+                // Hat off with the right hand, the left one tucked across.
+                const doff = hand(0.2, 0.3, 0.2);
+                doff.toHat = seg(0, 0.35, k) * (1 - seg(0.8, 1, k));
+                p.arms = { L: mix(HANG, hand(-0.08, -0.22, 0.28), bow), R: doff };
             } else {
                 const k = (out - T_BOW) / T_HOME;
                 travel(1 - seg(0.05, 0.7, k));
@@ -1284,6 +1595,11 @@
                 up = 1 - seg(0.7, 1, k);
                 p.sq = 1 + 0.12 * arc(0.05, 0.7, k);
                 p.L.pitch = p.R.pitch = 0.5 * arc(0.05, 0.7, k);
+                // A wave goodbye on the way home.
+                const by = arc(0, 0.7, k), wv = hand(0.3, 0.55, 0.08);
+                wv.twist = 0.5 * sin(k * TAU * 3);
+                p.arms = { L: HANG, R: mix(HANG, wv, by) };
+                p.arms.R.twist = wv.twist * by;
             }
 
             let pow = -1;
@@ -1318,19 +1634,40 @@
         function frame(now, dt, info) {
             const a = act, dance = clamp((t - T_IN) / T_DANCE, 0, 1), leaving = t > T_IN + T_DANCE + T_BOW * 0.8;
             // Where the shot wants to be. Everything chases it, so there are no cuts.
-            const tall = a.size.h * 2 + a.leg + 0.34 * SHOE * a.scale + a.headR;
             const aspect = camera.aspect || 1, tan = Math.tan(38 * PI / 360);
-            const wide = (2.5 + a.leg * 0.5) / (2 * tan * Math.min(aspect, 1.5)), high = tall * 1.55 / (2 * tan);
             const close = 1 - 0.13 * sin(PI * dance) - 0.08 * seg(0.82, 1, dance);
-            const want = {
-                x: lerp(a.mark.x, a.mark.x + (info.body.x * sin(a.az)), 0.85),
-                z: lerp(a.mark.z, a.mark.z - (info.body.x * cos(a.az)), 0.85),
-                y: tall * 0.47,
-                dist: Math.max(wide, high) * close * (leaving ? 1.12 : 1),
-                az: a.az + a.sweep * lerp(-0.5, 0.42, ease(dance)),
-                el: lerp(0.3, 0.09, sin(PI * clamp(dance * 1.1, 0, 1))) + 0.05,
-                fov: 38,
-            };
+            let want, centre = null;
+            if (a.finale) {
+                // The whole line in shot, a little lower, swinging slowly across it.
+                centre = V3();
+                a.acts.forEach((o) => centre.add(o.mark));
+                centre.divideScalar(a.acts.length || 1);
+                let spread = 0, tall = 0;
+                a.acts.forEach((o) => {
+                    spread = Math.max(spread, o.mark.distanceTo(centre) + o.leg);
+                    tall = Math.max(tall, o.size.h * 2 + o.leg + 0.34 * SHOE * o.scale + o.headR);
+                });
+                const wide = (spread * 2 + 0.8) / (2 * tan * Math.min(aspect, 1.5)), high = tall * 1.7 / (2 * tan);
+                want = {
+                    x: centre.x, z: centre.z, y: tall * 0.45,
+                    dist: Math.max(wide, high) * (1 - 0.06 * sin(PI * dance)) * (leaving ? 1.08 : 1),
+                    az: a.az + a.sweep * lerp(-0.22, 0.22, ease(dance)),
+                    el: lerp(0.24, 0.12, sin(PI * dance)) + 0.04,
+                    fov: 38,
+                };
+            } else {
+                const tall = a.size.h * 2 + a.leg + 0.34 * SHOE * a.scale + a.headR;
+                const wide = (2.5 + a.leg * 0.5) / (2 * tan * Math.min(aspect, 1.5)), high = tall * 1.55 / (2 * tan);
+                want = {
+                    x: lerp(a.mark.x, a.mark.x + (info.body.x * sin(a.az)), 0.85),
+                    z: lerp(a.mark.z, a.mark.z - (info.body.x * cos(a.az)), 0.85),
+                    y: tall * 0.47,
+                    dist: Math.max(wide, high) * close * (leaving ? 1.12 : 1),
+                    az: a.az + a.sweep * lerp(-0.5, 0.42, ease(dance)),
+                    el: lerp(0.3, 0.09, sin(PI * clamp(dance * 1.1, 0, 1))) + 0.05,
+                    fov: 38,
+                };
+            }
             // Critically damped, so it eases away from rest as well as into it: a
             // plain chase starts at full speed and lurches at every hand-over.
             want.az = cam.az + Math.atan2(sin(want.az - cam.az), cos(want.az - cam.az));
@@ -1366,11 +1703,20 @@
                 l.o.position.lerpVectors(l.p, v1, lit);
                 l.o.intensity = lerp(l.i, i ? l.i * 1.7 : l.i * 0.92, lit);
             });
-            pool.position.set(info.body.x, 0.008, 0);
-            pool.scale.set(4.6, 1, 4.6);
+            if (centre) {
+                stage.position.set(centre.x, 0, centre.z);
+                stage.quaternion.identity();
+                pool.position.set(0, 0.008, 0);
+                const r = cam.dist * tan * 1.6;
+                pool.scale.set(r, 1, r);
+                info.body.set(0, 0, 0);
+            } else {
+                pool.position.set(info.body.x, 0.008, 0);
+                pool.scale.set(4.6, 1, 4.6);
+            }
             pool.material.opacity = lit * (0.52 + 0.16 * beatHit);
             beam.position.set(info.body.x * 0.6, 0, 0);
-            beam.material.opacity = lit * (0.065 + 0.03 * beatHit);
+            beam.material.opacity = centre ? 0 : lit * (0.065 + 0.03 * beatHit);
             veil.style.opacity = String(Math.round(lit * 100) / 100);
             if (el && el.clientHeight) {
                 v1.set(cam.at.x, cam.at.y, cam.at.z).project(camera);
@@ -1408,6 +1754,7 @@
             if (!running) return;
             const dt = clamp((now - prev) / 1000, 0, 0.1);
             prev = now;
+            frameDt = Math.max(dt, 1 / 240);
             t += dt;
             if (t >= T_TURN) {
                 sendHome(act);
@@ -1415,7 +1762,16 @@
                 turn += 1;
                 beginTurn();
             }
-            frame(now, dt, drawTurn(t));
+            if (act.finale) {
+                const each = act.acts.map((a, i) => { use(troupe[i]); curAct = a; return drawTurn(t); });
+                use(soloRig);
+                curAct = null;
+                frame(now, dt, { body: V3(), beat: each[0] ? each[0].beat : -1, each });
+            } else {
+                use(soloRig);
+                curAct = act;
+                frame(now, dt, drawTurn(t));
+            }
         }
 
         function stop() {
@@ -1428,6 +1784,7 @@
             camera.clearViewOffset();
             camera.updateProjectionMatrix();
             scene.remove(stage);
+            troupe.forEach((r) => { if (r && r.group.parent) r.group.parent.remove(r.group); });
             stage.visible = false;
             veil.style.opacity = '0';
             if (veil.parentNode) veil.parentNode.removeChild(veil);
@@ -1439,7 +1796,11 @@
             start, update, stop,
             get running() { return running; },
             /** For tests and captures: who is on, what they are doing, how far in. */
-            get now() { return act ? { type: act.c.type, dance: act.name, turn, t, power: act.power, cast: cast.length } : null; },
+            get now() {
+                if (!act) return null;
+                if (act.finale) return { type: 'everyone', dance: act.name, turn, t, power: null, cast: cast.length };
+                return { type: act.c.type, dance: act.name, turn, t, power: act.power, cast: cast.length };
+            },
             /** Jumps to a moment, so a probe need not sit through the whole round. */
             seek(toTurn, toT) {
                 if (!running) return;
@@ -1450,5 +1811,5 @@
         };
     }
 
-    return { create, poseAt, danceFor, warpBeat, rest, DANCES, OUTFITS, ROSTER, OWN_DANCE, POWER_BEATS, BEATS, BEAT_S, T_IN, T_TURN, createWardrobe };
+    return { create, poseAt, handAt, ARMS, HANG, FINALE, danceFor, warpBeat, rest, DANCES, OUTFITS, ROSTER, OWN_DANCE, POWER_BEATS, BEATS, BEAT_S, T_IN, T_TURN, createWardrobe };
 });

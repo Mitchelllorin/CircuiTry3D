@@ -1,8 +1,7 @@
 {
-  "label": "before",
-  "width": 405, "height": 720, "dpr": 2.6667,
+  "label": "quick-after",
+  "width": 405, "height": 720, "dpr": 1,
   "shots": [
-    { "id": "stills", "still": true, "turns": [0, 1, 2, 3, 4, 5], "at": [3.2, 6.5, 9.5] },
-    { "id": "turn0", "turn": 0, "from": 0, "to": 12.6, "fps": 24 }
+    { "id": "stills", "still": true, "turns": [0, 1, "finale"], "at": [2.2, 4.5, 7.5, 10.5] }
   ]
 }

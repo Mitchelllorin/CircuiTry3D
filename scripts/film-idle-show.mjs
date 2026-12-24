@@ -79,6 +79,8 @@ await page.evaluate(() => {
 
 const cast = await page.evaluate(() => components.map((c) => c.type));
 log('cast on the board:', cast.join(', '));
+// "finale" in a plan means the turn where they all dance together.
+const turnOf = (v) => (v === 'finale' ? cast.length : Number(v));
 
 await page.evaluate(() => window.__ct3dShowNow());
 for (let i = 0; i < 20; i++) {
@@ -102,7 +104,7 @@ async function seekTo(turn, at) {
 
 for (const shot of plan.shots) {
   if (shot.still) {
-    for (const turn of shot.turns) {
+    for (const turn of shot.turns.map(turnOf)) {
       for (const at of shot.at) {
         await seekTo(turn, at);
         const now = await page.evaluate(() => window.__ct3dShow().now);
@@ -117,7 +119,7 @@ for (const shot of plan.shots) {
   const fps = shot.fps || 30, dir = join(OUT, `${shot.id}-frames`);
   rmSync(dir, { recursive: true, force: true });
   mkdirSync(dir, { recursive: true });
-  await seekTo(shot.turn || 0, shot.from || 0);
+  await seekTo(turnOf(shot.turn || 0), shot.from || 0);
   const n = Math.round(((shot.to || 12) - (shot.from || 0)) * fps);
   const meta = await page.evaluate(() => window.__ct3dShow().now);
   const t0 = Date.now();
@@ -131,7 +133,7 @@ for (const shot of plan.shots) {
     '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '16', '-preset', 'slow', file], { encoding: 'utf8' });
   if (r.status !== 0) log('ffmpeg failed', r.stderr);
   if (!shot.keepFrames) rmSync(dir, { recursive: true, force: true });
-  manifest.push({ file, turn: shot.turn || 0, from: shot.from, to: shot.to, fps, type: meta && meta.type, dance: meta && meta.dance });
+  manifest.push({ file, turn: turnOf(shot.turn || 0), from: shot.from, to: shot.to, fps, type: meta && meta.type, dance: meta && meta.dance });
   log('  clip', file, meta && meta.type, meta && meta.dance);
 }
 
