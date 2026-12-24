@@ -1,0 +1,95 @@
+{
+  "cast": [
+    "battery",
+    "resistor",
+    "switch",
+    "lamp"
+  ],
+  "errors": [],
+  "shots": [
+    {
+      "file": "film/stills-t0-2_2.png",
+      "turn": 0,
+      "at": 2.2,
+      "type": "battery",
+      "dance": "moonwalk"
+    },
+    {
+      "file": "film/stills-t0-4_5.png",
+      "turn": 0,
+      "at": 4.5,
+      "type": "battery",
+      "dance": "moonwalk"
+    },
+    {
+      "file": "film/stills-t0-7_5.png",
+      "turn": 0,
+      "at": 7.5,
+      "type": "battery",
+      "dance": "moonwalk"
+    },
+    {
+      "file": "film/stills-t0-10_5.png",
+      "turn": 0,
+      "at": 10.5,
+      "type": "battery",
+      "dance": "moonwalk"
+    },
+    {
+      "file": "film/stills-t1-2_2.png",
+      "turn": 1,
+      "at": 2.2,
+      "type": "resistor",
+      "dance": "cowboy"
+    },
+    {
+      "file": "film/stills-t1-4_5.png",
+      "turn": 1,
+      "at": 4.5,
+      "type": "resistor",
+      "dance": "cowboy"
+    },
+    {
+      "file": "film/stills-t1-7_5.png",
+      "turn": 1,
+      "at": 7.5,
+      "type": "resistor",
+      "dance": "cowboy"
+    },
+    {
+      "file": "film/stills-t1-10_5.png",
+      "turn": 1,
+      "at": 10.5,
+      "type": "resistor",
+      "dance": "cowboy"
+    },
+    {
+      "file": "film/stills-t4-2_2.png",
+      "turn": 4,
+      "at": 2.2,
+      "type": "everyone",
+      "dance": "disco"
+    },
+    {
+      "file": "film/stills-t4-4_5.png",
+      "turn": 4,
+      "at": 4.5,
+      "type": "everyone",
+      "dance": "disco"
+    },
+    {
+      "file": "film/stills-t4-7_5.png",
+      "turn": 4,
+      "at": 7.5,
+      "type": "everyone",
+      "dance": "disco"
+    },
+    {
+      "file": "film/stills-t4-10_5.png",
+      "turn": 4,
+      "at": 10.5,
+      "type": "everyone",
+      "dance": "disco"
+    }
+  ]
+}
