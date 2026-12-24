@@ -1324,7 +1324,7 @@
             // Spaced for the widest of them, arms out, so nobody dances into anybody.
             const sizes = cast.map((c) => measure(c));
             const widest = Math.max(...sizes.map((z) => Math.max(z.w, z.d) * 2 * clamp(Math.sqrt((z.w + z.d) / 0.62), 0.82, 1.3)));
-            const rows = Math.ceil(cast.length / perRow), GAP = clamp(widest + 1.35, 1.85, 3.2);
+            const rows = Math.ceil(cast.length / perRow), GAP = clamp(widest + 1.1, 1.85, 3.2);
             const marks = [];
             order.forEach((o, n) => {
                 const row = n % rows, col = Math.floor(n / rows), inRow = Math.ceil((cast.length - row) / rows);
@@ -1673,7 +1673,7 @@
                 const wide = (spread * 2 + 0.8) / (2 * tan * Math.min(aspect, 1.5)), high = tall * 1.7 / (2 * tan);
                 want = {
                     x: centre.x, z: centre.z, y: tall * 0.45,
-                    dist: Math.max(wide, high) * 0.9 * (1 - 0.08 * sin(PI * dance)) * (leaving ? 1.08 : 1),
+                    dist: Math.max(wide, high) * 0.8 * (1 - 0.08 * sin(PI * dance)) * (leaving ? 1.08 : 1),
                     az: a.az + a.sweep * lerp(-0.22, 0.22, ease(dance)),
                     el: lerp(0.24, 0.12, sin(PI * dance)) + 0.04,
                     fov: 38,
