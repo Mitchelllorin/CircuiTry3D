@@ -44,6 +44,7 @@ import type { Vec2 } from "../../schematic/types";
 import { STRESS_MAX, powerAt, voltageAt } from "./stressTest";
 import { SHORT_CLEAR_POP_MS, SHORT_OHMS, shortStage } from "./shortFailure";
 import { formatSI } from "./formatSI";
+import { createKnifeSwitch, createSwitchLabel } from "./knifeSwitch";
 import { formatLoadOhms, nominalRailOf, operatingOhms, seriesLoadOhms } from "./seriesLoad";
 import { parallelOhms as rungBankOhms } from "./supplyLoad";
 import type {
@@ -69,6 +70,12 @@ type ArenaSceneProps = {
   progress?: number;
   /** Start/re-run the stress test (the in-scene BATTLE button). */
   onStartTest?: () => void;
+  /**
+   * Throwing the knife switch OPEN while a run is going. A real switch breaks
+   * the circuit, so this stops the run (the strip's reset). Omitted, a tap on a
+   * closed switch does nothing.
+   */
+  onStopTest?: () => void;
   /** Set the load — driven by dragging the in-scene load dial. */
   onLoadChange?: (factor: number) => void;
   /** Name of the most-robust component, shown in the verdict. */
@@ -1043,6 +1050,13 @@ const SWITCH_ROT_CLOSED = -0.72;
 const SWITCH_THROW_MS = 420;
 
 /**
+ * Size of the knife switch on the top rail. It has to fit the edge margin
+ * between the battery's corner and the first rung (CIRCUIT_EDGE_MARGIN) with
+ * room either side, so it is set against that rather than against the parts.
+ */
+const KNIFE_SWITCH_SCALE = 0.9;
+
+/**
  * The "ka-chunk" curve: progress along the throw, 0 → 1, given normalised time.
  *
  * Three acts, because that is what a heavy over-centre toggle actually does:
@@ -1939,10 +1953,55 @@ function createCircuitBoard(
     ? Math.max(...seats.map((seat) => seat.x))
     : halfX;
 
-  // Top rail — unbroken, because nothing is wired into it any more.
-  board.add(
-    createWire(THREE, wireMaterial, -halfX, -CIRCUIT_HALF_Z, railEndX, -CIRCUIT_HALF_Z),
-  );
+  // ── The throw switch, wired into the top rail ────────────────────────────
+  // Mitchell, 24 Dec 2026: "I still dont have a throw switch!" With the 3D
+  // console off (the dashboard is DOM now) the board had no switch at all, so
+  // the Run button on the strip was the only way to start. A knife switch goes
+  // back IN the loop, between the battery's + corner and the first rung, where
+  // a schematic draws one. It sits in the edge margin, so it never takes a
+  // rung's place, and it is at the edge of the model, not the middle.
+  if (!withConsole) {
+    const knife = createKnifeSwitch(THREE, {
+      railY: CIRCUIT_RAIL_Y,
+      rotOpen: SWITCH_ROT_OPEN,
+      rotClosed: SWITCH_ROT_CLOSED,
+    });
+    knife.scale.setScalar(KNIFE_SWITCH_SCALE);
+    const knifeX = -halfX + CIRCUIT_EDGE_MARGIN / 2;
+    knife.position.set(knifeX, 0, -CIRCUIT_HALF_Z);
+    board.add(knife);
+    const terminal =
+      ((knife.userData.terminalHalfX as number) ?? 1) * KNIFE_SWITCH_SCALE;
+    // The rail is broken where the switch sits: battery corner to the jaw,
+    // hinge to the far rung.
+    board.add(
+      createWire(THREE, wireMaterial, -halfX, -CIRCUIT_HALF_Z, knifeX - terminal, -CIRCUIT_HALF_Z),
+    );
+    board.add(
+      createWire(THREE, wireMaterial, knifeX + terminal, -CIRCUIT_HALF_Z, railEndX, -CIRCUIT_HALF_Z),
+    );
+    const knifeHalf = ((knife.userData.halfSpan as number) ?? 1) * KNIFE_SWITCH_SCALE;
+    const knifeHalo = createControlHalo(THREE, knifeHalf * 1.05, "#7dd3fc");
+    knifeHalo.position.set(knifeX, 0.03, -CIRCUIT_HALF_Z);
+    board.add(knifeHalo);
+    const knifeGlow = new THREE.PointLight("#7dd3fc", 2.2, 5.5, 2);
+    knifeGlow.position.set(knifeX, CIRCUIT_RAIL_Y + 0.6, -CIRCUIT_HALF_Z);
+    knifeGlow.name = "switchGlow";
+    board.add(knifeGlow);
+    // Its name and state in plain words, behind the rail so it never covers
+    // the blade it describes.
+    const label = createSwitchLabel(THREE);
+    label.sprite.position.set(knifeX, CIRCUIT_RAIL_Y + 0.95, -CIRCUIT_HALF_Z - 0.9);
+    board.add(label.sprite);
+    board.userData.setSwitchLabel = label.set;
+    board.userData.switchX = knifeX;
+    board.userData.switchHalf = knifeHalf;
+  } else {
+    // Top rail — unbroken, because nothing is wired into it any more.
+    board.add(
+      createWire(THREE, wireMaterial, -halfX, -CIRCUIT_HALF_Z, railEndX, -CIRCUIT_HALF_Z),
+    );
+  }
   // Bottom rail — the return, unbroken.
   board.add(createWire(THREE, wireMaterial, -halfX, CIRCUIT_HALF_Z, railEndX, CIRCUIT_HALF_Z));
   if (!seats.length) {
@@ -2086,6 +2145,7 @@ export function ArenaScene({
   stressFactor = 1,
   stressMax = STRESS_MAX,
   onStartTest,
+  onStopTest,
   onLoadChange,
   winnerName = null,
   winnerId = null,
@@ -2127,6 +2187,8 @@ export function ArenaScene({
   // world every time the parent re-renders.
   const onStartTestRef = useRef(onStartTest);
   onStartTestRef.current = onStartTest;
+  const onStopTestRef = useRef(onStopTest);
+  onStopTestRef.current = onStopTest;
   const onLoadChangeRef = useRef(onLoadChange);
   onLoadChangeRef.current = onLoadChange;
   // Same treatment: the tap handler lives inside the scene-init effect and must
@@ -3429,7 +3491,13 @@ export function ArenaScene({
           switchObject &&
           raycaster.intersectObject(switchObject, true).length > 0
         ) {
-          onStartTestRef.current?.();
+          // Closed and running: throwing it open breaks the circuit and stops
+          // the run. Otherwise throwing it closed starts one.
+          if (statusRef.current === "battling") {
+            onStopTestRef.current?.();
+          } else {
+            onStartTestRef.current?.();
+          }
           return;
         }
 
@@ -4967,6 +5035,9 @@ export function ArenaScene({
         }
         if (switchClosed !== leverWasClosed) {
           leverWasClosed = switchClosed;
+          (board.userData.setSwitchLabel as ((closed: boolean) => void) | undefined)?.(
+            switchClosed,
+          );
           // Start from wherever the lever actually IS, so a throw reversed
           // mid-swing picks up from there instead of snapping to an end stop.
           leverFrom = switchLever ? switchLever.rotation.x : SWITCH_ROT_OPEN;
@@ -5155,6 +5226,17 @@ export function ArenaScene({
         // is the exact bug this replaces. Bottom-anchored via
         // translate(-50%, -100%) and pushed clear of the panel's own projected
         // size, so it clears the control at any camera angle.
+        // Where the throw switch is on screen, published on the scene's root so
+        // a probe or the promo bot can tap the real thing. Written only when it
+        // moves by a pixel or more, so a still camera costs nothing.
+        if (switchObject) {
+          tempVector.setFromMatrixPosition(switchObject.matrixWorld);
+          tempVector.project(camera);
+          const at = `${Math.round((tempVector.x * 0.5 + 0.5) * root.clientWidth)},${Math.round(
+            (-tempVector.y * 0.5 + 0.5) * root.clientHeight,
+          )}`;
+          if (root.dataset.switchAt !== at) root.dataset.switchAt = at;
+        }
         const dialLabel = dialLabelRef.current;
         if (dialLabel && panelObject) {
           // Anchored on the FADERS, not the whole faceplate. This readout
