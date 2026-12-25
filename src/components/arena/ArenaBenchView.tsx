@@ -289,6 +289,7 @@ export default function ArenaBenchView({
         stressMax={scenario.stressMax}
         progress={progress}
         onStartTest={startTest}
+        onStopTest={resetTest}
         onLoadChange={setLoad}
         winnerName={null}
         // A solo bench has one part, so surviving IS winning — it gets the

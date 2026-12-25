@@ -686,6 +686,7 @@ export default function ArenaView({
           stressMax={scenario.stressMax}
           progress={progress}
           onStartTest={startTest}
+          onStopTest={resetTest}
           onLoadChange={setLoad}
           winnerName={winnerName}
           winnerId={winnerId}
@@ -898,6 +899,7 @@ export default function ArenaView({
         stressFactor={stressFactor}
         stressMax={scenario.stressMax}
         onStartTest={startTest}
+        onStopTest={resetTest}
         onLoadChange={setLoad}
         onExitTransitionComplete={handleExitComplete}
       />
