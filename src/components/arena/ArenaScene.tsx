@@ -1054,7 +1054,7 @@ const SWITCH_THROW_MS = 420;
  * between the battery's corner and the first rung (CIRCUIT_EDGE_MARGIN) with
  * room either side, so it is set against that rather than against the parts.
  */
-const KNIFE_SWITCH_SCALE = 0.9;
+const KNIFE_SWITCH_SCALE = 0.8;
 
 /**
  * The "ka-chunk" curve: progress along the throw, 0 → 1, given normalised time.
@@ -1967,7 +1967,9 @@ function createCircuitBoard(
       rotClosed: SWITCH_ROT_CLOSED,
     });
     knife.scale.setScalar(KNIFE_SWITCH_SCALE);
-    const knifeX = -halfX + CIRCUIT_EDGE_MARGIN / 2;
+    // A little nearer the battery than the middle of the margin, so the
+    // hinge keeps clear of the first rung's series load.
+    const knifeX = -halfX + CIRCUIT_EDGE_MARGIN * 0.45;
     knife.position.set(knifeX, 0, -CIRCUIT_HALF_Z);
     board.add(knife);
     const terminal =
@@ -1988,10 +1990,10 @@ function createCircuitBoard(
     knifeGlow.position.set(knifeX, CIRCUIT_RAIL_Y + 0.6, -CIRCUIT_HALF_Z);
     knifeGlow.name = "switchGlow";
     board.add(knifeGlow);
-    // Its name and state in plain words, behind the rail so it never covers
-    // the blade it describes.
+    // Its name and state in plain words, behind the rail and above the open
+    // blade's reach, so it never covers the blade it describes.
     const label = createSwitchLabel(THREE);
-    label.sprite.position.set(knifeX, CIRCUIT_RAIL_Y + 0.95, -CIRCUIT_HALF_Z - 0.9);
+    label.sprite.position.set(knifeX, CIRCUIT_RAIL_Y + 1.75, -CIRCUIT_HALF_Z - 0.9);
     board.add(label.sprite);
     board.userData.setSwitchLabel = label.set;
     board.userData.switchX = knifeX;
