@@ -1,0 +1,24 @@
+name: Probe throw switch (temporary)
+on:
+  push:
+    branches: [probe-throw-switch]
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - name: Dev server
+        run: (npx vite --port 3000 --strictPort > /tmp/vite.log 2>&1 &) && npx wait-on -t 120000 http://localhost:3000/ || (cat /tmp/vite.log; exit 1)
+      - name: Probe phone
+        run: mkdir -p shots && cd tools/probe && node drive-114-throw-switch.mjs 360 640 ../../shots/phone
+        continue-on-error: true
+      - name: Probe tall phone
+        run: cd tools/probe && node drive-114-throw-switch.mjs 412 915 ../../shots/tall
+        continue-on-error: true
+      - uses: actions/upload-artifact@v4
+        with: { name: shots, path: shots }
