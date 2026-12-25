@@ -1496,6 +1496,28 @@
                 rgba(4, 6, 16, 0.62) 82%, rgba(4, 6, 16, 0.8) 100%);
         }
 
+        /* The idle show's line: plain text along the top edge of the free view,
+           never in the middle where the dancer is. Opacity only, never a touch. */
+        .idle-show-line {
+            --top: 0px;
+            --left: 0px;
+            --right: 0px;
+            position: fixed;
+            top: calc(var(--top) + max(18px, 4vh));
+            left: var(--left);
+            right: var(--right);
+            padding: 0 24px;
+            text-align: center;
+            pointer-events: none;
+            user-select: none;
+            z-index: 10;
+            opacity: 0;
+            color: #fff;
+            font: 600 clamp(17px, 1.6vmin + 11px, 26px)/1.25 'Segoe UI', system-ui, -apple-system, sans-serif;
+            letter-spacing: 0.01em;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9), 0 2px 12px rgba(0, 0, 0, 0.75);
+        }
+
         .branding-overlay {
             position: fixed;
             top: 20px;
@@ -3634,7 +3656,7 @@
     </script>
     <script src="js/component-failure-engine.js?v=6"></script>
     <script src="js/novelty-parts.js?v=1"></script>
-    <script src="js/idle-show.js?v=1"></script>
+    <script src="js/idle-show.js?v=2"></script>
     <!-- FUSE™ runtime guard: if component-failure-engine.js failed to execute
          (network error, stale SW cache, MIME mismatch) the following inline block
          detects the missing export and attempts a forced cache-bypass reload of the
