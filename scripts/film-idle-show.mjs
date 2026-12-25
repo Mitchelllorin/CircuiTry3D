@@ -132,6 +132,23 @@ const shoot = async (file) => {
       g.fillRect(-W * 3, -H * 3, W * 6, H * 6);
       g.restore();
     }
+    // The show's line, drawn where the page puts it.
+    const line = document.querySelector('.idle-show-line');
+    const lo = line ? Number(line.style.opacity || 0) : 0;
+    if (lo > 0 && line.textContent) {
+      const k = W / src.clientWidth, cs = getComputedStyle(line), box = line.getBoundingClientRect();
+      g.save();
+      g.globalAlpha = lo;
+      g.font = `${cs.fontWeight} ${parseFloat(cs.fontSize) * k}px ${cs.fontFamily}`;
+      g.textAlign = 'center';
+      g.textBaseline = 'top';
+      g.fillStyle = '#fff';
+      g.shadowColor = 'rgba(0,0,0,0.85)';
+      g.shadowBlur = 10 * k;
+      g.shadowOffsetY = 2 * k;
+      g.fillText(line.textContent, (box.left + box.width / 2) * k, box.top * k, box.width * k);
+      g.restore();
+    }
     return c.toDataURL('image/png');
   });
   writeFileSync(file, Buffer.from(url.split(',')[1], 'base64'));
@@ -154,7 +171,7 @@ for (const shot of plan.shots) {
         const now = await page.evaluate(() => window.__ct3dShow().now);
         const file = join(OUT, `${shot.id}-t${turn}-${String(at).replace('.', '_')}.png`);
         await shoot(file);
-        manifest.push({ file, turn, at, type: now && now.type, dance: now && now.dance });
+        manifest.push({ file, turn, at, type: now && now.type, dance: now && now.dance, line: now && now.line });
         log('  still', file, now && now.type, now && now.dance);
       }
     }

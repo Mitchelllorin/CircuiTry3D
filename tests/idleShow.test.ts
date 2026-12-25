@@ -78,4 +78,22 @@ describe("the idle show", () => {
     expect(show.warpBeat("time", 16)).toBeCloseTo(16);
     expect(show.warpBeat("warp", 9)).toBe(9);
   });
+  it("has short, distinct lines, and never says one again until ten others have gone by", () => {
+    const all: string[] = Object.values(show.LINES as Record<string, string[]>).flat();
+    expect(new Set(all).size).toBe(all.length);
+    all.forEach((l) => {
+      expect(l.length, l).toBeLessThanOrEqual(40);
+      expect(l, l).toMatch(/^[A-Z].*[.]$/);
+    });
+    for (const type of ["battery", "resistor", "led", "switch", "everyone", "some-new-part"]) {
+      const said: string[] = [];
+      for (let i = 0; i < 400; i++) {
+        const next = show.nextLine(type, said);
+        expect(typeof next).toBe("string");
+        const window = type === "everyone" ? said.slice(-(show.LINES.everyone.length - 1)) : said.slice(-10);
+        expect(window, `${type} #${i}`).not.toContain(next);
+        said.push(next);
+      }
+    }
+  });
 });

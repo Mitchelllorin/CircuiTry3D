@@ -473,6 +473,56 @@
 
 /** What they all do together at the end of each round, in turn. */
     const FINALE = ['disco', 'hiphop', 'charleston'];
+    // ── What they say ───────────────────────────────────────────────────────
+    // One dry line per dance, shown at the top edge while the part dances. A part
+    // with lines of its own uses them about half the time; the rest come from the
+    // shared pool. Nothing comes round again until ten others have been said.
+    const LINES = {
+        any: [
+            'Resistance is optional.',
+            'All within spec.',
+            'Grounded. Barely.',
+            'Nobody signed off on this.',
+            'This was not in the schematic.',
+            'Tolerance: plus or minus a lot.',
+            'Not rated for this.',
+            'Load test in progress.',
+            "The inspector's on break.",
+            'Closed circuit. Open floor.',
+            'Off the clock.',
+            'Running on residual charge.',
+            'You stopped. They didn\'t.',
+            'Fully insulated. Emotionally.',
+            'Somebody check the breaker.',
+            'Code compliant. Mostly.',
+            'Within the duty cycle.',
+            'Back to work when you are.',
+        ],
+        battery: ['Nine volts and no supervision.', 'Fully charged. Unfortunately.', 'Positive attitude. Negative terminal.'],
+        resistor: ['Four bands. One dancer.', 'Limiting current. Not moves.'],
+        led: ['Forward biased.', 'Bright idea. Bad timing.'],
+        lamp: ["Filament's holding.", 'Lights on. Nobody home.'],
+        switch: ['Open to suggestions.', "Can't decide. On or off."],
+        capacitor: ['Storing up for this.', 'Holding a charge. And a grudge.'],
+        diode: ['Goes one way. Dances both.'],
+        inductor: ['Resists change. Not this.'],
+        motor: ['Spinning. Allegedly.'],
+        speaker: ['Testing. One, two.'],
+        everyone: ['Whole circuit\'s in.', 'Full load.', 'Everybody in series.', 'Parallel, technically.', 'Nobody leaves till the fuse does.'],
+    };
+    /** Next line for a part, never one of the last `recent` said. `rand` is 0..1. */
+    function nextLine(type, said, rand, recent) {
+        const ownAll = LINES[type] || [], anyAll = type === 'everyone' ? [] : LINES.any;
+        const keep = Math.min(recent == null ? 10 : recent, ownAll.length + anyAll.length - 1);
+        const fresh = (list) => list.filter((l) => said.slice(-keep).indexOf(l) < 0);
+        const own = fresh(ownAll);
+        const any = fresh(anyAll);
+        const r = rand == null ? Math.random() : rand;
+        let from = own.length && (r < 0.5 || !any.length) ? own : any;
+        const k = ((r < 0.5 ? r * 2 : (r - 0.5) * 2) * from.length) | 0;
+        return from[Math.min(k, from.length - 1)];
+    }
+
     const ROSTER = ['moonwalk', 'cowboy', 'tap', 'breakdance', 'disco', 'cossack', 'charleston', 'hiphop'];
     const OWN_DANCE = {
         'flux-capacitor': 'hiphop', 'nova-core': 'starstep', 'warp-drive': 'moonwalk',
@@ -1173,6 +1223,10 @@
         const veil = document.createElement('div');
         veil.className = 'idle-show-veil';
         veil.style.opacity = '0';
+        const line = document.createElement('div');
+        line.className = 'idle-show-line';
+        line.style.opacity = '0';
+        const said = [];
 
         const v0 = V3();
         /** What a part measures standing up: long parts stand on end. */
@@ -1273,6 +1327,13 @@
         /** Each part gets a solo, then (with two or more) they all get up together. */
         const cycleOf = () => cast.length + (cast.length > 1 ? 1 : 0);
         function beginTurn() {
+            beginAct();
+            const next = nextLine(act.finale ? 'everyone' : act.c.type, said);
+            said.push(next);
+            if (said.length > 40) said.splice(0, said.length - 40);
+            line.textContent = next;
+        }
+        function beginAct() {
             const cycle = cycleOf(), slot = turn % cycle, round = Math.floor(turn / cycle);
             if (slot === cast.length) return beginFinale(round);
             use(soloRig);
@@ -1741,6 +1802,18 @@
             beam.position.set(info.body.x * 0.6, 0, 0);
             beam.material.opacity = centre ? 0 : lit * (0.065 + 0.03 * beatHit);
             veil.style.opacity = String(Math.round(lit * 100) / 100);
+            // The line sits along the top edge of the free view, clear of the app's bars.
+            const sayK = seg(T_IN + 0.3, T_IN + 0.8, t) * (1 - seg(T_IN + T_DANCE - 0.5, T_IN + T_DANCE + 0.1, t));
+            line.style.opacity = String(Math.round(lit * sayK * 100) / 100);
+            if (ins) {
+                const box = (ins.top || 0) + 'px ' + (ins.right || 0) + 'px ' + (ins.left || 0) + 'px';
+                if (line.dataset.box !== box) {
+                    line.dataset.box = box;
+                    line.style.setProperty('--top', (ins.top || 0) + 'px');
+                    line.style.setProperty('--right', (ins.right || 0) + 'px');
+                    line.style.setProperty('--left', (ins.left || 0) + 'px');
+                }
+            }
             if (el && el.clientHeight) {
                 v1.set(cam.at.x, cam.at.y, cam.at.z).project(camera);
                 const px = Math.round((v1.x * 0.5 + 0.5) * el.clientWidth), py = Math.round((-v1.y * 0.5 + 0.5) * el.clientHeight);
@@ -1768,7 +1841,7 @@
             turn = 0; t = 0; prev = now; running = true;
             scene.add(stage);
             stage.visible = true;
-            if (opts.overlayParent) opts.overlayParent.appendChild(veil);
+            if (opts.overlayParent) { opts.overlayParent.appendChild(veil); opts.overlayParent.appendChild(line); }
             beginTurn();
             return true;
         }
@@ -1811,6 +1884,8 @@
             stage.visible = false;
             veil.style.opacity = '0';
             if (veil.parentNode) veil.parentNode.removeChild(veil);
+            line.style.opacity = '0';
+            if (line.parentNode) line.parentNode.removeChild(line);
             act = null;
             cast = [];
         }
@@ -1821,8 +1896,8 @@
             /** For tests and captures: who is on, what they are doing, how far in. */
             get now() {
                 if (!act) return null;
-                if (act.finale) return { type: 'everyone', dance: act.name, turn, t, power: null, cast: cast.length };
-                return { type: act.c.type, dance: act.name, turn, t, power: act.power, cast: cast.length };
+                if (act.finale) return { type: 'everyone', dance: act.name, turn, t, power: null, cast: cast.length, line: line.textContent };
+                return { type: act.c.type, dance: act.name, turn, t, power: act.power, cast: cast.length, line: line.textContent };
             },
             /** Jumps to a moment, so a probe need not sit through the whole round. */
             seek(toTurn, toT) {
@@ -1834,5 +1909,5 @@
         };
     }
 
-    return { create, poseAt, handAt, ARMS, HANG, FINALE, danceFor, warpBeat, rest, DANCES, OUTFITS, ROSTER, OWN_DANCE, POWER_BEATS, BEATS, BEAT_S, T_IN, T_TURN, createWardrobe };
+    return { create, poseAt, handAt, ARMS, HANG, FINALE, LINES, nextLine, danceFor, warpBeat, rest, DANCES, OUTFITS, ROSTER, OWN_DANCE, POWER_BEATS, BEATS, BEAT_S, T_IN, T_TURN, createWardrobe };
 });

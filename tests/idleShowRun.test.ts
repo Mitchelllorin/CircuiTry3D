@@ -60,12 +60,20 @@ describe("the idle show, run on a real scene", () => {
     const kinds = new Set<string>();
     let bad = 0;
     let now = 0;
+    let lastTurn = -1;
+    let lastLine = "";
     const frames = 30 * show.T_TURN * (types.length + 2);
     for (let f = 0; f < frames; f++) {
       now += 1000 / 30;
       run.update(now);
       const at = run.now;
       if (at && at.type) kinds.add(at.type);
+      if (at && at.turn !== lastTurn) {
+        expect(at.line, `turn ${at.turn}`).toBeTruthy();
+        expect(at.line).not.toBe(lastLine);
+        lastTurn = at.turn;
+        lastLine = at.line;
+      }
       if (f % 23 === 0) bad += finite(scene);
     }
     expect(bad).toBe(0);
