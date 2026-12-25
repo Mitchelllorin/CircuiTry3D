@@ -1,0 +1,75 @@
+{
+  "cast": [
+    "battery",
+    "resistor",
+    "switch",
+    "lamp"
+  ],
+  "errors": [],
+  "shots": [
+    {
+      "file": "film/lines-t0-6.png",
+      "turn": 0,
+      "at": 6,
+      "type": "battery",
+      "dance": "moonwalk",
+      "line": "Fully charged. Unfortunately."
+    },
+    {
+      "file": "film/lines-t1-6.png",
+      "turn": 1,
+      "at": 6,
+      "type": "resistor",
+      "dance": "cowboy",
+      "line": "Grounded. Barely."
+    },
+    {
+      "file": "film/lines-t2-6.png",
+      "turn": 2,
+      "at": 6,
+      "type": "switch",
+      "dance": "tap",
+      "line": "Off the clock."
+    },
+    {
+      "file": "film/lines-t3-6.png",
+      "turn": 3,
+      "at": 6,
+      "type": "lamp",
+      "dance": "breakdance",
+      "line": "Lights on. Nobody home."
+    },
+    {
+      "file": "film/lines-t4-6.png",
+      "turn": 4,
+      "at": 6,
+      "type": "everyone",
+      "dance": "disco",
+      "line": "Everybody in series."
+    },
+    {
+      "file": "film/lines-t5-6.png",
+      "turn": 5,
+      "at": 6,
+      "type": "battery",
+      "dance": "breakdance",
+      "line": "Fully insulated. Emotionally."
+    },
+    {
+      "file": "film/lines-t6-6.png",
+      "turn": 6,
+      "at": 6,
+      "type": "resistor",
+      "dance": "disco",
+      "line": "You stopped. They didn't."
+    },
+    {
+      "file": "film/lines-t9-6.png",
+      "turn": 9,
+      "at": 6,
+      "type": "everyone",
+      "dance": "hiphop",
+      "line": "Parallel, technically."
+    }
+  ]
+}
