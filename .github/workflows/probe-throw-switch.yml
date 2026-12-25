@@ -2,6 +2,8 @@ name: Probe throw switch (temporary)
 on:
   push:
     branches: [probe-throw-switch]
+permissions:
+  contents: write
 jobs:
   probe:
     runs-on: ubuntu-24.04
@@ -20,5 +22,7 @@ jobs:
       - name: Probe tall phone
         run: cd tools/probe && node drive-114-throw-switch.mjs 412 915 ../../shots/tall
         continue-on-error: true
-      - uses: actions/upload-artifact@v4
-        with: { name: shots, path: shots }
+      - name: Keep the stills on this branch
+        run: |
+          git config user.name "probe-bot"; git config user.email "noreply@github.com"
+          git add -f shots && git commit -m "Probe stills" && git push
