@@ -1,0 +1,7 @@
+snap after-01-board.png
+snap after-02-library-open.png
+centre card {"x":3,"y":282,"width":112,"height":116} Add Battery
+snap after-03-dragging.png
+parts 4 -> 1
+held after drop false
+snap after-04-dropped.png
