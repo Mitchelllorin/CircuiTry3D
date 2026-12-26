@@ -4156,6 +4156,25 @@ body.android-optimized .zoom-btn {
                     }
                     break;
                 }
+                // A part pulled out of the reel onto the board: the page above
+                // carries the drag (this frame gets no pointer events while it
+                // lasts) and says where the held part should be, in this
+                // frame's own pixels. Drop places it as a tap on the board would.
+                case 'builder:move-held': {
+                    if (isPlacing && selectedComponent && payload && Number.isFinite(payload.x) && Number.isFinite(payload.y)) {
+                        handleComponentDrag(payload.x, payload.y);
+                    }
+                    break;
+                }
+                case 'builder:drop-held': {
+                    if (isPlacing && selectedComponent) {
+                        if (payload && Number.isFinite(payload.x) && Number.isFinite(payload.y)) {
+                            handleComponentDrag(payload.x, payload.y);
+                        }
+                        handleRelease();
+                    }
+                    break;
+                }
                 case 'builder:set-analysis-open': {
                     if (!payload || typeof payload !== 'object' || !('open' in payload)) {
                         break;
