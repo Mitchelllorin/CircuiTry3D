@@ -15340,6 +15340,77 @@ body.android-optimized .zoom-btn {
             }
         }
 
+        // ── THE PART WIDGET ─────────────────────────────────────────────────
+        // Mitchell, 26 Dec 2026: a widget on the piece you picked, the same in
+        // all three apps (ThePrints3D's piece widget turns, moves and resizes
+        // furniture). A circuit part only ever sits square, so here it is the
+        // turn: a small bar under the picked part, turn it 90 degrees left or
+        // right in one tap, without switching to Rotate mode first. Dragging the
+        // part still moves it. Parts have fixed sizes, so there is no stretch.
+        // Plain shadowed text and drawn arrows, 48px targets, no plate.
+        function turnComponentBy(component, radians) {
+            if (!component || !component.mesh) return;
+            saveState();
+            const next = normalizeAngle((component.rotation || 0) + radians);
+            component.rotation = next;
+            component.mesh.rotation.y = next;
+            (component.connections || []).forEach(conn => { if (conn?.wire?.updatePath) conn.wire.updatePath(); });
+            analyzeCircuit();
+        }
+        const partWidget = (() => {
+            const el = document.createElement('div');
+            el.id = 'part-widget';
+            el.setAttribute('role', 'group');
+            el.setAttribute('aria-label', 'Turn the picked part');
+            el.style.cssText = 'position:fixed;left:0;top:0;z-index:10;display:none;align-items:center;gap:2px;' +
+                'transform:translate(-50%,0);pointer-events:auto;color:#f8fafc;user-select:none;' +
+                'text-shadow:0 1px 2px rgba(0,0,0,.95),0 0 6px rgba(0,0,0,.8);font:600 13px system-ui,sans-serif;';
+            const arrow = (d) => '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.9))">' + d + '</svg>';
+            const btn = (label, html, by) => {
+                const b = document.createElement('button');
+                b.type = 'button';
+                b.setAttribute('aria-label', label);
+                b.title = label;
+                b.innerHTML = html;
+                b.style.cssText = 'min-width:48px;min-height:48px;padding:0 6px;display:flex;align-items:center;justify-content:center;gap:3px;' +
+                    'background:none;border:0;border-radius:8px;color:inherit;font:inherit;cursor:pointer;';
+                const stop = (e) => e.stopPropagation();
+                b.addEventListener('pointerdown', stop);
+                b.addEventListener('touchstart', stop, { passive: true });
+                b.addEventListener('mousedown', stop);
+                b.addEventListener('click', (e) => { e.stopPropagation(); if (selectedComponent) turnComponentBy(selectedComponent, by); });
+                return b;
+            };
+            el.appendChild(btn('Turn 90 degrees left', arrow('<path d="M9 4H4v5"/><path d="M4.6 8.6A8 8 0 1 1 4 12"/>') + '<span>90°</span>', Math.PI / 2));
+            el.appendChild(btn('Turn 90 degrees right', '<span>90°</span>' + arrow('<path d="M15 4h5v5"/><path d="M19.4 8.6A8 8 0 1 0 20 12"/>'), -Math.PI / 2));
+            const mount = () => document.body.appendChild(el);
+            if (document.body) mount(); else document.addEventListener('DOMContentLoaded', mount);
+            const v = new THREE.Vector3();
+            const box = new THREE.Box3();
+            const tick = () => {
+                requestAnimationFrame(tick);
+                const c = selectedComponent;
+                const show = c && c.mesh && Array.isArray(components) && components.includes(c) && !isPlacing && !isDragging && camera && renderer;
+                if (!show) { if (el.style.display !== 'none') el.style.display = 'none'; return; }
+                // Under the part: the lowest point of its box on screen, plus a gap.
+                box.setFromObject(c.mesh);
+                const r = renderer.domElement.getBoundingClientRect();
+                let maxY = -Infinity, sumX = 0;
+                const xs = [box.min.x, box.max.x], zs = [box.min.z, box.max.z];
+                for (const x of xs) for (const z of zs) {
+                    v.set(x, box.min.y, z).project(camera);
+                    const sy = r.top + (1 - v.y) / 2 * r.height;
+                    sumX += r.left + (v.x + 1) / 2 * r.width;
+                    if (sy > maxY) maxY = sy;
+                }
+                el.style.display = 'flex';
+                el.style.left = `${Math.round(sumX / 4)}px`;
+                el.style.top = `${Math.round(Math.min(maxY + 10, window.innerHeight - 60))}px`;
+            };
+            requestAnimationFrame(tick);
+            return el;
+        })();
+
         function handleComponentClick(component) {
             hideComponentContextMenu();
             lastHitEntity = component; // this press landed on this part
