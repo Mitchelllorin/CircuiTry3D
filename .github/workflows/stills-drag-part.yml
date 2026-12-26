@@ -1,0 +1,35 @@
+name: Drag part stills (temporary)
+on:
+  push:
+    branches: [stills-drag-part]
+permissions:
+  contents: write
+jobs:
+  stills:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - name: Main, for the before stills
+        run: git worktree add /tmp/main origin/main && cd /tmp/main && npm ci --no-audit --no-fund
+      - name: Dev servers
+        run: |
+          (npx vite --port 3000 --strictPort > /tmp/vite.log 2>&1 &)
+          (cd /tmp/main && npx vite --port 3001 --strictPort > /tmp/vite-main.log 2>&1 &)
+          npx wait-on -t 180000 http://localhost:3000/ http://localhost:3001/
+      - name: Before
+        run: node tools/stills/drag-part.mjs http://localhost:3001/ shots before
+        continue-on-error: true
+      - name: After
+        run: node tools/stills/drag-part.mjs http://localhost:3000/ shots after
+        continue-on-error: true
+      - name: Keep the stills on this branch
+        if: always()
+        run: |
+          git config user.name "stills-bot"; git config user.email "noreply@github.com"
+          git add -f shots && git commit -m "Drag part stills [skip ci]" && git push
