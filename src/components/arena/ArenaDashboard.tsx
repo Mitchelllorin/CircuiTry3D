@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { breakTimeOf } from "./failMoment";
+import { buzzBreak } from "../../utils/haptics";
 import { RampStrip, shortLabel, type RampLevel, type RampRate } from "./ramp-strip/RampStrip";
 import { breakAtMs, rampCeilingMs, trackLengthMs } from "./rampTrack";
 import type { ArenaScenario } from "./scenarios";
@@ -202,19 +203,14 @@ export function ArenaDashboard({
 
   const broken = useBrokenOnScreen(agents);
   const allShown = agents.every((agent) => agent.phase !== "failed" || broken.has(agent.id));
-  // The strip buzzes at a solo break. A field ends on "done", so each of its
-  // parts buzzes here instead, with the same pattern.
+  // The phone buzzes as each part lets go ON CAMERA (its break time from
+  // failMoment), solo and field alike. The strip used to buzz a solo break on
+  // its own; it no longer does, so every break is felt here, once.
   const buzzed = useRef(0);
   useEffect(() => {
-    if (!solo && broken.size > buzzed.current) {
-      try {
-        navigator.vibrate?.([60, 40, 140]);
-      } catch {
-        /* no motor, or blocked */
-      }
-    }
+    if (broken.size > buzzed.current) buzzBreak();
     buzzed.current = broken.size;
-  }, [solo, broken]);
+  }, [broken]);
 
   const ended = status === "complete" && allShown;
   const failedSolo = solo && agents[0]?.phase === "failed";
