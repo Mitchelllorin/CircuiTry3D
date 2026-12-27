@@ -115,6 +115,7 @@ import { formatEngineering } from "../utils/electrical";
 import { familyThermal } from "../components/arena/fuse";
 import { computeComponentThermal, summariseCircuitThermal } from "../utils/thermal";
 import CurrentFlowAnimation from '../components/CurrentFlowAnimation';
+import { PartDragLayer } from "../components/builder/PartDragLayer";
 
 type WorkspacePanelMode =
   | "arena"
@@ -1896,6 +1897,19 @@ export default function Builder() {
     [postToBuilder],
   );
 
+  // A part pulled out of the reel onto the board (see PartDragLayer). The part
+  // is added as usual, held as a ghost, and this carries it under the finger.
+  const [partDrag, setPartDrag] = useState<{ label: string; start: { x: number; y: number } } | null>(null);
+  const handlePartDragOut = useCallback(
+    (component: ComponentAction, at: { x: number; y: number }) => {
+      handleComponentAction(component);
+      setPartDrag({ label: component.label, start: at });
+      // On a phone the reel covers the left of the board; get it out of the way.
+      if (typeof window !== "undefined" && window.innerWidth < 768) setLeftMenuOpen(false);
+    },
+    [handleComponentAction, setLeftMenuOpen],
+  );
+
   const handleAdvancePracticeProblem = useCallback((currentProblemId?: string) => {
     const currentId =
       currentProblemId ??
@@ -3263,6 +3277,7 @@ export default function Builder() {
               <ScrollerMenu
                 components={UNIFIED_COMPONENT_ACTIONS}
                 onSelect={handleComponentAction}
+                onDragOut={handlePartDragOut}
                 disabled={controlsDisabled}
                 isOpen={isLeftMenuOpen}
               />
@@ -3377,6 +3392,18 @@ export default function Builder() {
           src={builderFrameSrc}
           sandbox="allow-scripts allow-same-origin allow-popups"
         />
+        {partDrag && (
+          <PartDragLayer
+            label={partDrag.label}
+            start={partDrag.start}
+            frame={iframeRef.current}
+            onMove={(at) => postToBuilder({ type: "builder:move-held", payload: at })}
+            onDrop={(at) => {
+              postToBuilder({ type: "builder:drop-held", payload: at ?? undefined });
+              setPartDrag(null);
+            }}
+          />
+        )}
         {frameSilent && (
           <div className="builder-frame-silent" role="alert">
             <strong>3D workspace never started</strong>
