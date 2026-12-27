@@ -11,6 +11,7 @@ import type { FamilyImportResult } from "./fuseHistory";
 import type { FuseRecord } from "../../lib/fuseRecord";
 import { FUSE_ENDPOINT } from "../../lib/fuseShare";
 import { boardAge, fetchBoard, groupBoard, type BoardRead } from "../../lib/fuseBoard";
+import { formatSI } from "./formatSI";
 
 type ArenaLeaderboardProps = {
   entries: LeaderboardEntry[];
@@ -24,8 +25,7 @@ type ArenaLeaderboardProps = {
 };
 
 function fmtWatts(value: number): string {
-  if (value >= 1) return `${value.toFixed(2)} W`;
-  return `${Math.round(value * 1000)} mW`;
+  return formatSI(value, "W", { space: true });
 }
 
 /** A run's finish time, local, short enough for a phone row. */

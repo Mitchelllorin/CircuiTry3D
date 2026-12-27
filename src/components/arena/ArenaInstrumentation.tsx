@@ -10,6 +10,7 @@ import type {
   ArenaBattleSummary,
   ArenaTestPhase,
 } from "./types";
+import { formatSI } from "./formatSI";
 
 const PHASE_LABEL: Record<ArenaTestPhase, string> = {
   nominal: "NOMINAL",
@@ -22,9 +23,7 @@ const RANK_MEDAL: Record<number, string> = { 1: "🥇", 2: "🥈", 3: "🥉" };
 
 function formatEnergy(joules: number): string {
   if (!Number.isFinite(joules)) return "—";
-  if (joules >= 1000) return `${(joules / 1000).toFixed(1)} kJ`;
-  if (joules >= 1) return `${joules.toFixed(1)} J`;
-  return `${Math.round(joules * 1000)} mJ`;
+  return formatSI(joules, "J", { space: true });
 }
 
 /** Pick how a part is doing in two words for the summary line. */

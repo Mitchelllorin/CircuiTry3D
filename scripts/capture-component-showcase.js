@@ -225,7 +225,7 @@ const ACTIONS = {
       //
       // The workspace has two idle behaviours on a timer since `_lastUserInputAt`:
       // it starts a slow turntable orbit after 6s, and after 45s the components
-      // stand up and walk off the bench to clock out. A capture run is minutes
+      // get up and dance in turn. A capture run is minutes
       // of zero input, so by a few components in, the parts were strolling away
       // and the camera was drifting — which is most of what "blank captures"
       // actually were. Reset the clock before every shot.

@@ -41,7 +41,7 @@ const state = await page.evaluate(() => {
       w: Math.round(r.width), h: Math.round(r.height),
     };
   });
-  const controls = [...dash.querySelectorAll('.arena-dash__fader input, .arena-dash__switch')].map((c) => {
+  const controls = [...dash.querySelectorAll('.arena-dash__fader input, .arena-dash .rs-run')].map((c) => {
     const r = c.getBoundingClientRect();
     const owner = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
     return {

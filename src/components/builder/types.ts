@@ -69,6 +69,10 @@ export type BuilderMessage =
       payload: { componentType: string; initialProperties?: Record<string, unknown> };
     }
   | { type: "builder:add-junction" }
+  /** Move the part just added (held as a ghost) to a point in the frame, in its own CSS pixels. */
+  | { type: "builder:move-held"; payload: { x: number; y: number } }
+  /** Drop the held part, at a point if one is given, the same as a tap on the board. */
+  | { type: "builder:drop-held"; payload?: { x: number; y: number } }
   | { type: "builder:set-analysis-open"; payload: { open: boolean } }
   | {
       type: "builder:invoke-action";
@@ -231,7 +235,7 @@ export type ComponentAction = {
   icon: string;
   label: string;
   action: "component" | "junction";
-  builderType?: "battery" | "ac_source" | "resistor" | "capacitor" | "capacitor-ceramic" | "inductor" | "lamp" | "motor" | "speaker" | "diode" | "zener-diode" | "photodiode" | "led" | "thermistor" | "crystal" | "bjt" | "bjt-npn" | "bjt-pnp" | "darlington" | "mosfet" | "switch" | "fuse" | "potentiometer" | "opamp" | "transformer" | "ground" | "relay" | "voltage-regulator" | "flux-capacitor" | "continuum-transfunctioner" | "warp-drive" | "dilithium-crystal";
+  builderType?: "battery" | "ac_source" | "resistor" | "capacitor" | "capacitor-ceramic" | "inductor" | "lamp" | "motor" | "speaker" | "diode" | "zener-diode" | "photodiode" | "led" | "thermistor" | "crystal" | "bjt" | "bjt-npn" | "bjt-pnp" | "darlington" | "mosfet" | "switch" | "fuse" | "potentiometer" | "opamp" | "transformer" | "ground" | "relay" | "voltage-regulator" | "flux-capacitor" | "continuum-transfunctioner" | "warp-drive" | "dilithium-crystal" | "nova-core";
   description?: string;
   /** Extended metadata for scalable component integration */
   metadata?: ComponentMetadata;

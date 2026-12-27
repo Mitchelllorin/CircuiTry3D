@@ -745,6 +745,25 @@
   color: rgba(245, 250, 255, 0.96);
 }
 
+/* "in series with 80 Ω": the load resistor on the part's rung. Same quiet
+   weight as the temperature line; the value is the figure, so it is bold. */
+.arena-nameplate__series {
+  margin-block-start: 1px;
+  font-size: 0.62rem;
+  font-weight: 600;
+  color: rgba(214, 228, 242, 0.9);
+  font-variant-numeric: tabular-nums;
+}
+.arena-nameplate__series b {
+  /* "4.79 kΩ" is one reading: it never breaks between number and unit. */
+  white-space: nowrap;
+  font-weight: 800;
+  color: rgba(245, 250, 255, 0.96);
+}
+.arena-nameplate--compact .arena-nameplate__series {
+  display: none;
+}
+
 .arena-nameplate__temp {
   margin-block-start: 1px;
   font-size: 0.62rem;
@@ -2641,14 +2660,28 @@
    selected bench; the touch target is padding with no visible edge. */
 .arena-dash__bench-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  column-gap: 8px;
   min-inline-size: 0;
 }
 .arena-dash__mode {
   display: flex;
-  gap: 12px;
+  gap: 6px;
+}
+/* The mode's one-line note, under the row: plain silkscreen text, no box.
+   Its own line so three modes and Reset still fit a 360px console. */
+.arena-dash__mode-note {
+  order: 3;
+  flex-basis: 100%;
+  margin-block-start: -8px;
+  padding-inline: 4px;
+  font-size: 0.6875rem;
+  letter-spacing: 0.04em;
+  color: rgba(148, 163, 184, 0.78);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+  pointer-events: none;
 }
 /* Doubled up on .arena-dash deliberately. builder-ui.css carries an app-wide
    touch floor — `.builder-shell button { min-height: 44px }` — which outranks
@@ -2672,8 +2705,11 @@
   font: inherit;
   font-size: 0.8125rem;
   font-weight: 800;
-  letter-spacing: 0.14em;
+  /* 0.14em until Part vs part made three modes: 0.08em keeps all three and
+     Reset on one line at 360px. */
+  letter-spacing: 0.08em;
   text-transform: uppercase;
+  white-space: nowrap;
   color: rgba(148, 163, 184, 0.72);
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
   cursor: pointer;
@@ -4134,6 +4170,47 @@
   padding: 0 10px !important;
 }
 
+/* ── Three modes no longer share a line with the faders and the switch ──
+   Part vs part plus its note made the bench row ~360px wide. On a phone it
+   crushed both faders to nothing and pushed the switch off the right edge
+   (measured at 360×640: switch at x=390). So on narrow screens the bench row
+   takes its own line under them; the faders and the switch keep the top line. */
+@media (max-width: 560px) {
+  .arena-dash__controls {
+    flex-wrap: wrap !important;
+    row-gap: 0 !important;
+  }
+  .arena-dash__bench-row {
+    order: 9;
+    flex: 1 1 100% !important;
+  }
+}
+/* A phone on its side: 30vh is 108px, the console now needs ~132, and its
+   overflow:hidden cut the switch row in half (switch bottom at y=380 of 360).
+   Let it take what it needs, up to 40vh, rather than lose the switch. */
+@media (orientation: landscape) and (max-height: 430px) {
+  .arena-dash {
+    max-height: 40vh !important;
+  }
+}
+/* Wide screens have the room: keep the note inline so the row stays one line
+   tall and the dashboard does not grow down over the bench. */
+@media (min-width: 561px) {
+  .arena-dash__bench-row {
+    flex-wrap: nowrap !important;
+    flex: 0 1 auto !important;
+  }
+  .arena-dash__mode-note {
+    order: 0;
+    flex: 0 1 auto;
+    min-inline-size: 0;
+    margin-block-start: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
 /* ============================================================
    3. THE MEASUREMENTS: MARGIN, DERATING, EXPLODE, RAMP AXIS
    ============================================================ */
@@ -4593,5 +4670,65 @@
 @media (prefers-reduced-motion: reduce) {
   .arena-intro-caption {
     transition: none;
+  }
+}
+
+/* ── The family Ramp strip on the console (23 Dec 2026) ──────────────────
+   The strip (components/arena/ramp-strip) is AutoMotive3D's file, unedited. It
+   sits at the foot of the console, under the readouts only this app has, so it
+   gives up its own fixed place and its own glass: one pane, not two. */
+.arena-dash { max-height: none !important; }
+.arena-dash .rs.ct-ramp-strip {
+  position: relative;
+  z-index: auto;
+  max-height: none;
+  padding: 0;
+  gap: 2px;
+  background: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+/* The Series R fader is one line now: name, slider. */
+.arena-dash > .arena-dash__fader {
+  display: flex !important;
+  flex: 0 0 auto !important;
+  align-items: center;
+  gap: 8px;
+}
+.arena-dash > .arena-dash__fader .arena-dash__fader-head {
+  flex: 0 0 auto;
+  flex-wrap: nowrap !important;
+  align-items: center;
+  font-size: 0.6875rem !important;
+}
+.arena-dash > .arena-dash__fader .arena-dash__fader-head b {
+  min-inline-size: 4.6em;
+  font-size: 0.8125rem !important;
+}
+.arena-dash > .arena-dash__fader .arena-dash__fader-ref { display: none; }
+.arena-dash > .arena-dash__fader input[type="range"] {
+  flex: 1 1 0;
+  height: 24px !important;
+}
+/* The strip's own 32px, as in AutoMotive3D: the app-wide 44px button floor was
+   stretching the console past a third of a small phone. */
+.arena-dash .ct-ramp-strip .rs-chip { min-height: 34px; }
+.arena-dash > .arena-dash__margin { min-height: 32px; }
+/* Capitals turn µF into MF, which is a different unit. */
+.arena-dash .ct-ramp-strip .rs-tick i { text-transform: none; }
+.arena-dash .arena-dash__display-value { white-space: nowrap; }
+/* A phone on its side: what you read on the left, the ramp on the right, so
+   the bench keeps the height. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .arena-dash {
+    display: grid !important;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    column-gap: 14px !important;
+    align-content: center;
+  }
+  .arena-dash > * { grid-column: 1; }
+  .arena-dash .rs.ct-ramp-strip {
+    grid-column: 2;
+    grid-row: 1 / span 4;
   }
 }

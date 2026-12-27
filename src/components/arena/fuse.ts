@@ -149,7 +149,7 @@ export function familyThermal(
 /**
  * ── The parts that are not on trial ─────────────────────────────────────────
  *
- * The bench is built to destroy whatever is put on it, and these four are the
+ * The bench is built to destroy whatever is put on it, and these five are the
  * exception: they have no failure path at all, because the joke only works if
  * the one thing you cannot kill is the one thing that is obviously not an
  * electronic component. Each of them answers with a number instead of a
@@ -228,6 +228,21 @@ const EASTER_EGGS: Array<{ match: RegExp; family: string; result: FuseResult }> 
         "it. Overdriving dilithium does not fracture it — that is the property " +
         "the whole material was invented for.",
       family: "dilithium",
+    },
+  },
+  {
+    // A pocket star in gyroscope rings.
+    match: /nova[- ]?core/i,
+    family: "nova",
+    result: {
+      failed: false,
+      severity: 0,
+      name: "Nova Core Stable — Gravity Holding",
+      visual: null,
+      description:
+        "The star holds itself together. Feed it more and it only pulls " +
+        "harder, so there is nothing here for the bench to overload.",
+      family: "nova",
     },
   },
 ];
@@ -332,6 +347,12 @@ const LOCAL_DEFAULTS: Record<string, Record<string, unknown>> = {
     maxCurrent: 1e9,
     thermalResistance: 0.3,
   },
+  nova: {
+    powerRating: 1e12,
+    maxVoltage: 1e12,
+    maxCurrent: 1e9,
+    thermalResistance: 0.3,
+  },
   generic: { powerRating: 0.25, thermalResistance: 60 },
 };
 
@@ -354,6 +375,7 @@ const LOCAL_THERMAL: Record<
   transfunctioner: { junctionLimitC: 1e9, absoluteMaxTempC: 1e9 },
   warp: { junctionLimitC: 1e9, absoluteMaxTempC: 1e9 },
   dilithium: { junctionLimitC: 1e9, absoluteMaxTempC: 1e9 },
+  nova: { junctionLimitC: 1e9, absoluteMaxTempC: 1e9 },
   generic: { junctionLimitC: 125, absoluteMaxTempC: 125 },
 };
 

@@ -38,7 +38,7 @@ const state = await page.evaluate(() => {
     vh: window.innerHeight,
     displays: grab('.arena-dash__display'),
     faders: grab('.arena-dash__fader'),
-    switchEl: grab('.arena-dash__switch'),
+    switchEl: grab('.arena-dash .rs-run'),
     values: [...dash.querySelectorAll('[data-wire]')].map((e) => `${e.getAttribute('data-wire')}=${e.textContent.trim()}`),
   };
 });

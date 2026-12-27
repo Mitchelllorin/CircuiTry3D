@@ -14,7 +14,14 @@ import {
 import { ArenaPartEditor } from "./ArenaPartEditor";
 import { ArenaDashboard } from "./ArenaDashboard";
 import { ArenaQuickBar } from "./ArenaQuickBar";
-import { randomField, randomPool, randomScenario } from "./arenaRandom";
+import {
+  isMatchup,
+  randomField,
+  randomMatchup,
+  randomPool,
+  randomScenario,
+  whichGoesFirst,
+} from "./arenaRandom";
 import { ARENA_SCENARIOS } from "./scenarios";
 import { UNIFIED_COMPONENT_ACTIONS } from "../builder/componentLibrary";
 import { ArenaScene } from "./ArenaScene";
@@ -32,7 +39,10 @@ import {
   type ArenaRunRecord,
 } from "./runHistory";
 import { fileRunToFuseLog } from "./fuseLog";
-import { overdriveCeiling } from "./stressTest";
+import { formatSI } from "./formatSI";
+import type { RampRate } from "./ramp-strip/RampStrip";
+import { RAMP_RATE_SCALE } from "./rampTrack";
+import { nominalRailOf } from "./seriesLoad";
 import { loadFromSupply, supplyDivider } from "./supplyLoad";
 import {
   loadArenaBoard,
@@ -66,7 +76,12 @@ export default function ArenaView({
   // Workspace variant: terminal exit sweep, distinct from the panel-driven camera.
   const [isExiting, setIsExiting] = useState(false);
   // Arena entry: solo bench first ("playable datasheet"), then head-to-head battle.
-  const [arenaMode, setArenaMode] = useState<"bench" | "battle">("bench");
+  /**
+   * Which bench: one part to failure (Solo), a field of different parts
+   * (Battle), or parts of the same kind from different makers against each
+   * other (Part vs part — Mitchell, 21 Dec: "Make it part vs part").
+   */
+  const [arenaMode, setArenaMode] = useState<"bench" | "battle" | "parts">("bench");
 
   useEffect(() => {
     const refreshPayload = () => setSessionPayload(loadArenaSessionPayload());
@@ -361,6 +376,9 @@ export default function ArenaView({
     [arenaAgents],
   );
 
+  /** Slow or Fast on the Ramp strip. One setting for every mode; Slow to begin with. */
+  const [rampRate, setRampRate] = useState<RampRate>("slow");
+
   const {
     agents,
     log,
@@ -378,7 +396,12 @@ export default function ArenaView({
     resetTest,
     selectScenario,
     setLoad,
-  } = useArenaBattle({ initialAgents: arenaAgents });
+    paused,
+    setPaused,
+    rampAt,
+    setRampAt,
+    failOrder,
+  } = useArenaBattle({ initialAgents: arenaAgents, pace: RAMP_RATE_SCALE[rampRate] });
 
   // ── Random six: the quick loop ────────────────────────────────────────
   // One tap: a full field (ARENA_ROSTER_MAX parts, every one a different type)
@@ -391,6 +414,10 @@ export default function ArenaView({
   // the switch is thrown — during the introduction or after it.
   const [introKey, setIntroKey] = useState(0);
   const dealRandomField = useCallback(() => {
+    if (arenaMode === "parts") {
+      dealMatchupRef.current();
+      return;
+    }
     const field = randomField(randomDeck, ARENA_ROSTER_MAX);
     if (field.length === 0) return;
     setArenaMode("battle");
@@ -400,7 +427,33 @@ export default function ArenaView({
     const next = randomScenario(ARENA_SCENARIOS, scenario.id);
     if (next) selectScenario(next.id);
     setIntroKey((key) => key + 1);
-  }, [randomDeck, scenario.id, selectScenario]);
+  }, [arenaMode, randomDeck, scenario.id, selectScenario]);
+
+  /**
+   * Part vs part's Random: two or three parts of ONE kind from different
+   * makers or specs, under new conditions. The same one-tap loop as Battle's,
+   * and the run still starts only when the switch is thrown.
+   */
+  const dealMatchupRef = useRef<() => void>(() => {});
+  dealMatchupRef.current = () => {
+    const currentType = rosterSources[0]?.type ?? null;
+    const matchup = randomMatchup(randomDeck, 2 + Math.floor(Math.random() * 2), Math.random, currentType);
+    if (matchup.length < 2) return;
+    setArenaMode("parts");
+    setRosterSources(matchup.map((action, index) => arenaSourceFromLibrary(action, index)));
+    pendingPickIndexRef.current = null;
+    setSelectedAgentId(null);
+    const next = randomScenario(ARENA_SCENARIOS, scenario.id);
+    if (next) selectScenario(next.id);
+    setIntroKey((key) => key + 1);
+  };
+  /** Into Part vs part: keep a same-kind field, otherwise deal one. */
+  const enterPartVsPart = useCallback(() => {
+    setArenaMode("parts");
+    if (!isMatchup(rosterSources.map((source) => source.type))) {
+      dealMatchupRef.current();
+    }
+  }, [rosterSources]);
 
   // ── The supply, now that the dashboard is DOM ─────────────────────────
   // These two used to live inside ArenaScene's closure, because the faders
@@ -408,33 +461,22 @@ export default function ArenaView({
   // too — and the maths that turns them into a load lives in one shared module
   // (supplyLoad) rather than being reimplemented on each side, which would
   // drift and leave the bench disagreeing with itself about what it is doing.
-  const [voltsMultiple, setVoltsMultiple] = useState(1);
   const [seriesOhms, setSeriesOhms] = useState(0);
 
-  const applySupply = useCallback(
-    (volts: number, ohms: number) => {
-      setVoltsMultiple(volts);
+  // The series fader changes how much of the supply reaches the parts. The
+  // supply's own setting is remembered so easing the resistance back out
+  // returns to the load you came from.
+  const supplyRef = useRef(1);
+  const changeSeries = useCallback(
+    (ohms: number) => {
+      const divider = supplyDivider(agents, seriesOhms);
+      if (stressFactor > 1.001 && divider > 0) supplyRef.current = stressFactor / divider;
+      else if (seriesOhms === 0) supplyRef.current = 1;
       setSeriesOhms(ohms);
-      // The series resistance forms a divider with the parallel bank, so
-      // turning it up genuinely starves the parts — the stress engine is told
-      // the load that actually reaches them, not the one the fader asks for.
-      setLoad(loadFromSupply(agents, volts, ohms));
+      setLoad(loadFromSupply(agents, supplyRef.current, ohms));
     },
-    [agents, setLoad],
+    [agents, seriesOhms, stressFactor, setLoad],
   );
-
-  // While a test runs the RAMP owns the load, so the volts handle is driven
-  // from what the bench is actually delivering rather than from what was last
-  // dropped there — it climbs with the ramp, and dragging it scrubs the ramp
-  // to that point. Undoing the divider recovers the supply's own multiple,
-  // which is what the fader is scaled in.
-  const liveVolts = useMemo(() => {
-    if (status !== "battling") {
-      return voltsMultiple;
-    }
-    const divider = supplyDivider(agents, seriesOhms);
-    return divider > 0 ? stressFactor / divider : voltsMultiple;
-  }, [status, agents, seriesOhms, stressFactor, voltsMultiple]);
 
   // How much of the canvas the console covers, measured live, so the circuit
   // composes into the space actually left for it.
@@ -585,6 +627,9 @@ export default function ArenaView({
           <ArenaBenchView
             roster={arenaAgents}
             onSwitchToBattle={() => setArenaMode("battle")}
+            rate={rampRate}
+            onRate={setRampRate}
+            onSwitchToParts={enterPartVsPart}
             // One selection and one roster across both arena modes, so walking
             // from the bench into a battle keeps the part you were looking at.
             selectedAgentId={selectedAgentId}
@@ -641,6 +686,7 @@ export default function ArenaView({
           stressMax={scenario.stressMax}
           progress={progress}
           onStartTest={startTest}
+          onStopTest={resetTest}
           onLoadChange={setLoad}
           winnerName={winnerName}
           winnerId={winnerId}
@@ -725,6 +771,13 @@ export default function ArenaView({
           onRemoveAgent={handleRemoveAgent}
           onEditAgent={setEditingAgentId}
           rosterFull={rosterSources.length >= ARENA_ROSTER_MAX}
+          // Part vs part reads the question it answers, as AutoMotive3D's
+          // parts mode does: "Which goes first: …".
+          fieldLabel={
+            arenaMode === "parts"
+              ? whichGoesFirst(agents.map((agent) => agent.name))
+              : undefined
+          }
           scenario={scenario}
           onSelectScenario={selectScenario}
           onInsetChange={setTopInset}
@@ -778,16 +831,31 @@ export default function ArenaView({
             LIVE run with: the circuit totals, the two faders, the switch. */}
         <ArenaDashboard
           status={status}
-          voltsMultiple={liveVolts}
-          voltsMax={overdriveCeiling(scenario)}
-          onVoltsChange={(volts) => applySupply(volts, seriesOhms)}
           seriesOhms={seriesOhms}
-          onSeriesOhmsChange={(ohms) => applySupply(voltsMultiple, ohms)}
+          onSeriesOhmsChange={changeSeries}
           onHeightChange={setDashHeight}
-          onThrowSwitch={status === "battling" ? resetTest : startTest}
-          mode="battle"
+          roster={arenaAgents}
+          agents={agents}
+          scenario={scenario}
+          rampAtMs={rampAt}
+          onRampAt={setRampAt}
+          readout={`${stressFactor.toFixed(2)}× · ${formatSI(
+            nominalRailOf(arenaAgents.map((agent) => agent.metrics)) * stressFactor,
+            "V",
+            { space: true },
+          )}`}
+          firstFailedId={failOrder[0] ?? null}
+          rate={rampRate}
+          onRate={setRampRate}
+          paused={paused || freeRun}
+          onRun={startTest}
+          onPause={() => setPaused(true)}
+          onResume={() => setPaused(false)}
+          mode={arenaMode === "parts" ? "parts" : "battle"}
           onSwitchMode={(next) => {
             if (next === "bench") setArenaMode("bench");
+            else if (next === "battle") setArenaMode("battle");
+            else enterPartVsPart();
           }}
           onReset={resetTest}
           thermal={thermal}
@@ -802,9 +870,13 @@ export default function ArenaView({
             className="arena-next6"
             style={{ insetBlockEnd: `${dashHeight + 52}px` }}
             onClick={dealRandomField}
-            aria-label="Next 6: six new random parts and new conditions. Throw the switch to run them."
+            aria-label={
+              arenaMode === "parts"
+                ? "Next matchup: new parts of one kind and new conditions. Press Run to start."
+                : "Next 6: six new random parts and new conditions. Press Run to start."
+            }
           >
-            ⚄ Next 6
+            {arenaMode === "parts" ? "⚄ Next matchup" : "⚄ Next 6"}
           </button>
         ) : null}
         {/* The params panel that sat here is gone — see ArenaBenchView for why,
@@ -827,6 +899,7 @@ export default function ArenaView({
         stressFactor={stressFactor}
         stressMax={scenario.stressMax}
         onStartTest={startTest}
+        onStopTest={resetTest}
         onLoadChange={setLoad}
         onExitTransitionComplete={handleExitComplete}
       />

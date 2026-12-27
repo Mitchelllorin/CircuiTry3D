@@ -122,11 +122,18 @@ type Bolt = {
 
 export type LightningPathPoint = { x: number; y?: number; z: number };
 
+/** The default ceiling on bolt energy. Reached at about 0.9 A. */
+const DEFAULT_ENERGY_CAP = 1.5;
+
 /** Energy from current; resistance (low speedFactor) tames it. */
-function boltEnergy(currentAmps: number, speedFactor: number): number {
+function boltEnergy(
+  currentAmps: number,
+  speedFactor: number,
+  cap: number = DEFAULT_ENERGY_CAP,
+): number {
   return Math.max(
     0.12,
-    Math.min(1.5, Math.sqrt(Math.max(0, currentAmps)) * 1.6 * (speedFactor || 1)),
+    Math.min(cap, Math.sqrt(Math.max(0, currentAmps)) * 1.6 * (speedFactor || 1)),
   );
 }
 
@@ -171,6 +178,18 @@ export class LightningFlowSystem {
    * Backing the arena off is a property of that scene, not a correction to the
    * standard — which is why it lives here rather than in the constants.
    */
+  /**
+   * The most energy one bolt may carry: thickness, zigzag and strand count all
+   * stop growing here, while the colour keeps climbing with the current. A
+   * surface whose currents are milliamps until something goes wrong sets it
+   * lower, so a surge reads as hot without the bolts swallowing the frame.
+   */
+  private energyCap = DEFAULT_ENERGY_CAP;
+
+  public setEnergyCap(cap: number): void {
+    if (Number.isFinite(cap) && cap > 0) this.energyCap = cap;
+  }
+
   public setIntensity(intensity: number): void {
     this.intensity = Math.max(0, Math.min(1, intensity));
   }
@@ -293,7 +312,7 @@ export class LightningFlowSystem {
         ring.push([Math.cos(a), Math.sin(a)]);
       }
 
-      const energy = boltEnergy(currentAmps, speedFactor);
+      const energy = boltEnergy(currentAmps, speedFactor, this.energyCap);
       const strands = strandsFor(energy);
 
       const colors = getFlowSpectrumColors(currentAmps);
@@ -463,7 +482,7 @@ export class LightningFlowSystem {
    * because the strands are separate meshes.
    */
   public retune(key: string, currentAmps: number, speedFactor = 1): boolean {
-    const energy = boltEnergy(currentAmps, speedFactor);
+    const energy = boltEnergy(currentAmps, speedFactor, this.energyCap);
     const strands = strandsFor(energy);
     let found = false;
     for (const L of this.bolts) {

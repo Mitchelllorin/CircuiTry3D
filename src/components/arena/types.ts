@@ -142,6 +142,13 @@ export type ArenaBattleAgent = {
   failedAtMs: number | null;
   /** Load multiple at the moment of failure (null while alive). */
   failedAtLoad: number | null;
+  /**
+   * How it died: open (the branch goes dead) or short (a wire across the
+   * rails until it burns clear). Unset while alive. See shortFailure.ts.
+   */
+  failMode?: "open" | "short";
+  /** For a short: how long it holds before it burns clear, ms of screen time. */
+  shortHoldMs?: number;
   /** Composite robustness score 0–100, assigned when the test concludes. */
   score: number;
   /** Final placement, 1 = winner (0 until the test concludes). */

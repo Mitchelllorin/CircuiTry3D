@@ -251,7 +251,14 @@ export function evaluateStress(
   const currentPercent = Number.isFinite(ratings.maxCurrent)
     ? (current / ratings.maxCurrent) * 100
     : 0;
-  const loadPercent = Math.max(powerPercent, currentPercent);
+  // A capacitor on the DC bench carries only its leakage current and makes
+  // almost no heat: the rating it runs out of is voltage (dielectric
+  // breakdown), so that is what its gauge reads.
+  const voltagePercent =
+    agent.family === "capacitor" && Number.isFinite(ratings.maxVoltage) && ratings.maxVoltage > 0
+      ? (voltage / ratings.maxVoltage) * 100
+      : 0;
+  const loadPercent = Math.max(powerPercent, currentPercent, voltagePercent);
 
   // Integrity falls to zero at severity 2 (the failure threshold).
   const integrity = Math.max(0, Math.min(100, 100 * (1 - severity / 2)));

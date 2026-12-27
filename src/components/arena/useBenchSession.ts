@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { startScaledTicker } from "./failMoment";
+import { resolveFailMode, shortLogNote } from "./shortFailure";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ArenaScenario } from "./scenarios";
 import { DEFAULT_SCENARIO, getScenario } from "./scenarios";
 import {
@@ -16,6 +18,7 @@ import type {
   ArenaBattleStatus,
   ArenaTestPhase,
 } from "./types";
+import { formatSI } from "./formatSI";
 
 /**
  * SOLO performance bench — stress ONE component until it leaves its safe zone and
@@ -63,7 +66,11 @@ export type BenchEnvelope = {
 type BenchState = {
   agent: ArenaBattleAgent | null;
   status: ArenaBattleStatus;
+  /** Position on the ramp. Parked while paused. */
   elapsedMs: number;
+  /** Time spent parked on Pause: the load stood still and the heat went on building. */
+  holdMs: number;
+  paused: boolean;
   stressFactor: number;
   scenario: ArenaScenario;
   stressor: BenchStressor;
@@ -79,6 +86,8 @@ type UseBenchSessionOptions = {
   component: ArenaBattleAgent | null;
   /** Which axis to ramp. v1 only honours "current". */
   stressor?: BenchStressor;
+  /** How fast the run is played: 1 for Slow, 3 for Fast. */
+  pace?: number;
 };
 
 const STRESSOR_UNIT: Record<BenchStressor, string> = {
@@ -126,9 +135,7 @@ export function formatAxisValue(value: number, stressor: BenchStressor): string 
       return `${value.toFixed(1)} ${STRESSOR_UNIT.time}`;
     case "current":
     default:
-      return value >= 1
-        ? `${value.toFixed(2)} ${STRESSOR_UNIT.current}`
-        : `${Math.round(value * 1000)} mA`;
+      return formatSI(value, STRESSOR_UNIT.current, { space: true });
   }
 }
 
@@ -243,6 +250,8 @@ function freshAgent(agent: ArenaBattleAgent): ArenaBattleAgent {
     energyJ: 0,
     survivedLoad: 1,
     failedAtMs: null,
+    failMode: undefined,
+    shortHoldMs: undefined,
     failedAtLoad: null,
     score: 0,
     rank: 0,
@@ -271,6 +280,8 @@ function createInitialState(
     agent,
     status: "ready",
     elapsedMs: 0,
+    holdMs: 0,
+    paused: false,
     stressFactor: 1,
     scenario,
     stressor,
@@ -288,12 +299,17 @@ function step(prev: BenchState): BenchState {
   }
 
   const { scenario, stressor } = prev;
-  const elapsedMs = prev.elapsedMs + TICK_MS;
   // A soak holds the rated load and lets heat build on the part's own thermal
   // constant; every other axis climbs the ramp.
   const isSoak = stressor === "time";
+  // Pausing a soak stops its clock: the time IS what is being ramped.
+  if (prev.paused && isSoak) return prev;
+  const elapsedMs = prev.paused ? prev.elapsedMs : prev.elapsedMs + TICK_MS;
+  const holdMs = prev.paused ? prev.holdMs + TICK_MS : prev.holdMs;
+  /** The run's own clock, climbing or parked. */
+  const clockMs = elapsedMs + holdMs;
   const stressFactor = isSoak ? 1 : stressFactorAt(elapsedMs, scenario);
-  const thermalFraction = thermalFractionAt(elapsedMs);
+  const thermalFraction = thermalFractionAt(clockMs);
   const dtSeconds = TICK_MS / 1000;
   const agent = prev.agent;
 
@@ -375,7 +391,7 @@ function step(prev: BenchState): BenchState {
     envelope.degradeAt = value;
     envelope.safeMax = lastSafeValue ?? value;
     newLogs.push({
-      id: `bench-degrade-${elapsedMs}`,
+      id: `bench-degrade-${clockMs}`,
       kind: "warning",
       round: stressFactor,
       actorId: agent.id,
@@ -388,21 +404,29 @@ function step(prev: BenchState): BenchState {
   // ── Envelope capture: the failure point ──
   if (out.phase === "failed") {
     updated.integrity = 0;
-    updated.failedAtMs = elapsedMs;
+    updated.failedAtMs = clockMs;
     updated.failedAtLoad = stressFactor;
+    const mode = resolveFailMode(
+      out.failureFamily ?? agent.family,
+      `${agent.id}:${clockMs}`,
+    );
+    updated.failMode = mode.failMode;
+    updated.shortHoldMs = mode.shortHoldMs;
     envelope.failAt = value;
     envelope.failTempC = out.tempC;
     envelope.failureName = out.failureName;
     envelope.survived = false;
     status = "complete";
     newLogs.push({
-      id: `bench-fail-${elapsedMs}`,
+      id: `bench-fail-${clockMs}`,
       kind: "failure",
       round: stressFactor,
       actorId: agent.id,
       message: `Failed at ${formatAxisValue(value, stressor)} — ${
         out.failureName ?? "failed"
-      } · ${Math.round(out.tempC)}°C · ${Math.round(out.loadPercent)}% of rating.`,
+      } · ${Math.round(out.tempC)}°C · ${Math.round(out.loadPercent)}% of rating.${shortLogNote(
+        mode.failMode,
+      )}`,
     });
   } else {
     // Survived this tick — keep ramping past the rated peak into overdrive until
@@ -423,7 +447,7 @@ function step(prev: BenchState): BenchState {
             1,
           )}× rated)`;
       newLogs.push({
-        id: `bench-survived-${elapsedMs}`,
+        id: `bench-survived-${clockMs}`,
         kind: "verdict",
         round: stressFactor,
         message: `🏁 Indestructible on this bench — ${rode} without failing, peaking ${Math.round(
@@ -437,6 +461,7 @@ function step(prev: BenchState): BenchState {
     ...prev,
     agent: updated,
     elapsedMs,
+    holdMs,
     stressFactor,
     samples,
     envelope,
@@ -449,7 +474,10 @@ function step(prev: BenchState): BenchState {
 export function useBenchSession({
   component,
   stressor = "current",
+  pace = 1,
 }: UseBenchSessionOptions) {
+  const paceRef = useRef(pace);
+  paceRef.current = pace;
   const [scenario, setScenarioState] = useState<ArenaScenario>(DEFAULT_SCENARIO);
   const [state, setState] = useState<BenchState>(() =>
     createInitialState(component, DEFAULT_SCENARIO, stressor),
@@ -466,8 +494,10 @@ export function useBenchSession({
     if (state.status !== "battling") {
       return;
     }
-    const timerId = window.setInterval(() => setState(step), TICK_MS);
-    return () => window.clearInterval(timerId);
+    // Paced by the fail moment (failMoment.ts): the bench slows while the
+    // camera is on its way to a part near its limit, and holds while a
+    // part's failure is on screen, as AutoMotive3D's run does.
+    return startScaledTicker(TICK_MS, () => setState(step), () => paceRef.current);
   }, [state.status]);
 
   const startTest = useCallback(() => {
@@ -480,8 +510,14 @@ export function useBenchSession({
         previous.scenario,
         previous.stressor,
       );
+      // From wherever the slider was left. A finished run starts again at the bottom.
+      const from =
+        previous.status === "ready"
+          ? { elapsedMs: previous.elapsedMs, stressFactor: previous.stressFactor }
+          : {};
       return {
         ...fresh,
+        ...from,
         status: "battling",
         log: capLog([
           ...fresh.log,
@@ -498,6 +534,28 @@ export function useBenchSession({
         ]),
       };
     });
+  }, []);
+
+  /** Move along the ramp, in ramp time. Works on every axis: it is the ramp itself. */
+  const setRampAt = useCallback((ms: number) => {
+    setState((previous) => {
+      if (previous.status === "complete") return previous;
+      const elapsedMs = Math.max(0, ms);
+      if (Math.abs(elapsedMs - previous.elapsedMs) < 1) return previous;
+      return {
+        ...previous,
+        elapsedMs,
+        stressFactor:
+          previous.stressor === "time" ? 1 : stressFactorAt(elapsedMs, previous.scenario),
+      };
+    });
+  }, []);
+
+  /** Pause parks the load and lets the heat build; Resume climbs on from there. */
+  const setPaused = useCallback((paused: boolean) => {
+    setState((previous) =>
+      previous.status === "battling" ? { ...previous, paused } : previous,
+    );
   }, []);
 
   /** The load dial — scrubs the ramp, same as the battle bench. */
@@ -568,5 +626,8 @@ export function useBenchSession({
     resetTest,
     selectScenario,
     setLoad,
+    paused: state.paused,
+    setPaused,
+    setRampAt,
   };
 }

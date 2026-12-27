@@ -1079,6 +1079,27 @@ export const COMPONENT_3D_LIBRARY: Component3DGeometry[] = [
       ],
     },
   },
+
+  // ─── Nova Core ────────────────────────────────────────────────────────────
+  // An original: a pocket star in gyroscope rings. Matches js/novelty-parts.js.
+  {
+    type: 'nova-core',
+    label: 'Nova Core',
+    description: 'Small glowing star held inside three gyroscope rings',
+    geometry: {
+      shapes: [
+        { type: 'sphere', position: [0, 0, 0], scale: [0.15, 0.15, 0.15], color: '#ff9a2e', finish: 'glass' },
+        { type: 'torus', position: [0, 0, 0], rotation: [1.15, 0.5, 0], scale: [0.22, 0.22, 0.22], color: '#6a4fc9', finish: 'metal' },
+        { type: 'torus', position: [0, 0, 0], rotation: [0.35, -0.7, 0], scale: [0.28, 0.28, 0.28], color: '#d9a441', finish: 'metal' },
+        { type: 'torus', position: [0, 0, 0], scale: [0.34, 0.34, 0.34], color: '#6a4fc9', finish: 'metal' },
+        { type: 'cylinder', position: [0, -0.38, 0], scale: [0.12, 0.07, 0.12], color: '#d9a441', finish: 'metal' },
+      ],
+      leads: [
+        { position: [-0.46, 0, 0], length: 0.28, radius: 0.025, color: '#C0C0C0' },
+        { position: [0.46, 0, 0], length: 0.28, radius: 0.025, color: '#C0C0C0' },
+      ],
+    },
+  },
 ];
 
 export function getComponent3D(type: string): Component3DGeometry | undefined {

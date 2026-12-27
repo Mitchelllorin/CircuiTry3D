@@ -17,6 +17,11 @@ type ArenaQuickBarProps = {
    * it in the same place.
    */
   onRandom?: () => void;
+  /**
+   * What the Parts button reads when nothing is selected, in place of "N on
+   * bench". Part vs part sets it to "Which goes first: …".
+   */
+  fieldLabel?: string;
   onRemoveAgent: (id: string) => void;
   onEditAgent: (id: string) => void;
   rosterFull: boolean;
@@ -110,6 +115,7 @@ export function ArenaQuickBar({
   onSelectAgent,
   onAddComponent,
   onRandom,
+  fieldLabel,
   onRemoveAgent,
   onEditAgent,
   rosterFull,
@@ -237,7 +243,7 @@ export function ArenaQuickBar({
         >
           <span className="arena-quickbar__label">Parts</span>
           <span className="arena-quickbar__value">
-            {selected ? selected.name : `${agents.length} on bench`}
+            {selected ? selected.name : fieldLabel ?? `${agents.length} on bench`}
           </span>
         </button>
         {onRandom ? (

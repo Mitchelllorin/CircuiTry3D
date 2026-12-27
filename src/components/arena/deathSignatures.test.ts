@@ -87,7 +87,7 @@ describe("the parts that are not on trial have no death at all", () => {
   // (see EASTER_EGGS in fuse.ts), so an entry here would be dead data implying
   // they can be killed. Asserted so the next person sweeping the tables for
   // missing families knows why these four are not in them.
-  it.each(["flux", "transfunctioner", "warp", "dilithium"])(
+  it.each(["flux", "transfunctioner", "warp", "dilithium", "nova"])(
     "%s is absent from both tables",
     (family) => {
       expect(FAIL_SIGNATURE_BY_FAMILY[family]).toBeUndefined();

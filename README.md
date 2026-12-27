@@ -166,8 +166,6 @@ npm run build
 npm run preview
 ```
 
-To test the PR preview workflow, open a pull request from any branch with changes so `.github/workflows/pr-preview.yml` can run.
-
 ### Run Tests
 
 ```bash
