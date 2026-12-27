@@ -1,4 +1,5 @@
 import {
+  type ReactNode,
   useCallback,
   useEffect,
   useMemo,
@@ -99,17 +100,37 @@ interface CategoryTab {
   id: CategoryFilter;
   label: string;
   shortLabel: string;
+  /** A drawn mark shown in place of shortLabel. */
+  mark?: ReactNode;
 }
+
+/**
+ * Tab marks are DRAWN, thin and monochrome like the rest of the picker. They
+ * were emoji (a microscope, a thermometer, a magnifier, a coloured bolt):
+ * colour blobs in three different art styles across the top of the reel, the
+ * same complaint that took the emoji out of ThePrints3D's Place picker.
+ */
+const mark = (d: string) => (
+  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+    strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d={d} />
+  </svg>
+);
+const MARK_POWER = mark("M13.4 2.5 5.6 13.2h5l-.9 8.3 8.3-11h-5.1z");
+const MARK_SEMI = mark("M3 12h5M16 12h5M8 6.5v11l8-5.5zM16 6.5v11");
+const MARK_MECH = mark("M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1");
+const MARK_SENSOR = mark("M10 4.5a2 2 0 0 1 4 0v9.2a4 4 0 1 1-4 0zM12 10v6");
+const MARK_SEARCH = mark("M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.3 15.3 20 20");
 
 const CATEGORY_TABS: CategoryTab[] = [
   { id: "all",               label: "All",    shortLabel: "All"  },
   { id: "favorites",         label: "Pinned", shortLabel: "★"    },
-  { id: "power",             label: "Power",  shortLabel: "⚡"   },
+  { id: "power",             label: "Power",  shortLabel: "Power", mark: MARK_POWER },
   { id: "passive",           label: "Passive", shortLabel: "─||─" },
-  { id: "semiconductor",     label: "Semi",   shortLabel: "🔬"   },
-  { id: "electromechanical", label: "Mech",   shortLabel: "⚙"   },
+  { id: "semiconductor",     label: "Semi",   shortLabel: "Semi", mark: MARK_SEMI },
+  { id: "electromechanical", label: "Mech",   shortLabel: "Mech", mark: MARK_MECH },
   { id: "integrated",        label: "IC",     shortLabel: "▣"    },
-  { id: "sensor",            label: "Sensor", shortLabel: "🌡"   },
+  { id: "sensor",            label: "Sensor", shortLabel: "Sensor", mark: MARK_SENSOR },
   { id: "connector",         label: "Node",   shortLabel: "●"    },
 ];
 
@@ -125,11 +146,19 @@ type FilmCardProps = {
   panelOpen: boolean;
   /** Called when the user taps this card. */
   onTap: (component: ComponentAction, wasCenter: boolean) => void;
+  /** Called when the user pulls this card sideways out of the reel: a drag onto the board. */
+  onDragOut?: (component: ComponentAction, at: { x: number; y: number }) => void;
   disabled: boolean;
 };
 
-function FilmCard({ component, isCenter, panelOpen, onTap, disabled }: FilmCardProps) {
+/** How far a finger has to pull sideways before it is a drag, not a tap or a scroll. */
+const DRAG_OUT_PX = 14;
+
+function FilmCard({ component, isCenter, panelOpen, onTap, onDragOut, disabled }: FilmCardProps) {
   const kind = component.builderType ?? component.id;
+  // The press that might become a drag onto the board. Capture is let go at
+  // once, so once the finger leaves the card the moves go to what is under it.
+  const press = useRef<{ id: number; x: number; y: number; out: boolean } | null>(null);
 
   // Only load + animate the 3D thumbnail when the panel is open.
   // Animate (spin) only the center card — gives the "selected" feel.
@@ -157,7 +186,26 @@ function FilmCard({ component, isCenter, panelOpen, onTap, disabled }: FilmCardP
       aria-pressed={isCenter}
       aria-disabled={disabled}
       className={`film-card${isCenter ? " film-card--center" : ""}`}
-      onClick={() => onTap(component, isCenter)}
+      onPointerDown={(e) => {
+        press.current = { id: e.pointerId, x: e.clientX, y: e.clientY, out: false };
+        try { e.currentTarget.releasePointerCapture(e.pointerId); } catch { /* not captured */ }
+      }}
+      onPointerMove={(e) => {
+        const p = press.current;
+        if (!p || p.out || disabled || !onDragOut || p.id !== e.pointerId || e.buttons === 0) return;
+        const dx = e.clientX - p.x;
+        const dy = e.clientY - p.y;
+        if (dx > DRAG_OUT_PX && dx > Math.abs(dy) * 0.7) {
+          p.out = true;
+          onDragOut(component, { x: e.clientX, y: e.clientY });
+        }
+      }}
+      onPointerCancel={() => { press.current = null; }}
+      onClick={() => {
+        const dragged = press.current?.out;
+        press.current = null;
+        if (!dragged) onTap(component, isCenter);
+      }}
       onKeyDown={(e) => {
         if (e.key === "Enter" || e.key === " ") {
           e.preventDefault();
@@ -206,6 +254,8 @@ export type ScrollerMenuProps = {
   disabled: boolean;
   /** Whether the parent panel is currently open — enables thumbnail loading and resets state. */
   isOpen: boolean;
+  /** A card pulled sideways out of the reel: the parent carries the drag onto the board. */
+  onDragOut?: (component: ComponentAction, at: { x: number; y: number }) => void;
 };
 
 // ---------------------------------------------------------------------------
@@ -217,6 +267,7 @@ export function ScrollerMenu({
   onSelect,
   disabled,
   isOpen,
+  onDragOut,
 }: ScrollerMenuProps) {
   const isCoarse = useIsCoarsePointer();
   // Use the larger card height on touch devices so thumbnails are easy to tap.
@@ -440,7 +491,7 @@ export function ScrollerMenu({
             }}
             title={tab.label}
           >
-            {tab.shortLabel}
+            {tab.mark ?? tab.shortLabel}
           </button>
         ))}
 
@@ -452,7 +503,7 @@ export function ScrollerMenu({
           aria-pressed={searchOpen}
           title="Search"
         >
-          {searchQuery ? "✕" : "🔍"}
+          {searchQuery ? "✕" : MARK_SEARCH}
         </button>
       </div>
 
@@ -518,6 +569,7 @@ export function ScrollerMenu({
                 isCenter={idx === centerIndex}
                 panelOpen={isOpen}
                 onTap={handleCardTap}
+                onDragOut={onDragOut}
                 disabled={disabled}
               />
             ))
@@ -533,7 +585,7 @@ export function ScrollerMenu({
       {visibleComponents.length > 0 && visibleComponents[centerIndex] && (
         <div className="film-footer">
           <span className="film-footer-hint">
-            tap a part to add it · scroll to browse
+            tap a part, or drag it onto the board
           </span>
           <button
             type="button"

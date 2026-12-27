@@ -69,6 +69,10 @@ export type BuilderMessage =
       payload: { componentType: string; initialProperties?: Record<string, unknown> };
     }
   | { type: "builder:add-junction" }
+  /** Move the part just added (held as a ghost) to a point in the frame, in its own CSS pixels. */
+  | { type: "builder:move-held"; payload: { x: number; y: number } }
+  /** Drop the held part, at a point if one is given, the same as a tap on the board. */
+  | { type: "builder:drop-held"; payload?: { x: number; y: number } }
   | { type: "builder:set-analysis-open"; payload: { open: boolean } }
   | {
       type: "builder:invoke-action";
