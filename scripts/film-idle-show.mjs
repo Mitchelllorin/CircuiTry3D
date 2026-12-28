@@ -53,7 +53,7 @@ const errors = [];
 page.on('pageerror', (e) => errors.push(String(e).slice(0, 300)));
 page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text().slice(0, 300)); });
 
-await page.goto(new URL('legacy.html', URL_).href, { waitUntil: 'domcontentloaded', timeout: 180000 });
+await page.goto(new URL('legacy.html' + (plan.query || ''), URL_).href, { waitUntil: 'domcontentloaded', timeout: 180000 });
 
 // Let the workspace boot and the showcase circuit load, on the page's own clock.
 let ready = false;
@@ -69,7 +69,7 @@ if (!ready) {
   process.exit(1);
 }
 await page.waitForTimeout(3000);
-await page.evaluate(() => window.__filmStart());
+await page.evaluate((n) => { window.__noLine = n; window.__filmStart(); }, !!plan.noLine);
 const step = async (ms, n = 2) => { for (let i = 0; i < n; i++) await page.evaluate((d) => window.__filmStep(d), ms / n); };
 for (let i = 0; i < 30; i++) await step(1000 / 30);
 
@@ -135,7 +135,7 @@ const shoot = async (file) => {
     // The show's line, drawn where the page puts it.
     const line = document.querySelector('.idle-show-line');
     const lo = line ? Number(line.style.opacity || 0) : 0;
-    if (lo > 0 && line.textContent) {
+    if (lo > 0 && line.textContent && !window.__noLine) {
       const k = W / src.clientWidth, cs = getComputedStyle(line), box = line.getBoundingClientRect();
       g.save();
       g.globalAlpha = lo;

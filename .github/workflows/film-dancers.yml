@@ -6,7 +6,7 @@ name: Film the dancers
 
 on:
   push:
-    branches: [dancers-v2, dancers-v2-quick]
+    branches: [dancers-v2, dancers-v2-quick, promo-one-dance]
     paths: ['public/js/idle-show.js', 'scripts/film-idle-show.mjs', 'scripts/film-plan.json', '.github/workflows/film-dancers.yml']
   workflow_dispatch: {}
 

@@ -43,7 +43,10 @@
     //   inv       0 standing, 1 upside down on its hat
     //   L, R      each foot: x, z on the floor, y off it, yaw, pitch (+ = heel up)
     //   hat       y lift, spin, tip, x
-    const BEATS = 16;
+    // Film branch only: ?promoBeats=48 lets the number run longer for a promo cut,
+    // and ?promoDance=disco keeps every round on one dance. The app never sets them.
+    const PROMO = (() => { try { return new URLSearchParams(location.search); } catch (e) { return null; } })();
+    const BEATS = (PROMO && Number(PROMO.get('promoBeats')) >= 16) ? Number(PROMO.get('promoBeats')) : 16;
     const BEAT_S = 0.52;
     const HIP = 0.24;
 
@@ -472,7 +475,7 @@
     }
 
 /** What they all do together at the end of each round, in turn. */
-    const FINALE = ['disco', 'hiphop', 'charleston'];
+    const FINALE = (PROMO && PROMO.get('promoDance')) ? [PROMO.get('promoDance')] : ['disco', 'hiphop', 'charleston'];
     // ── What they say ───────────────────────────────────────────────────────
     // One dry line per dance, shown at the top edge while the part dances. A part
     // with lines of its own uses them about half the time; the rest come from the
