@@ -72,7 +72,10 @@ export function recordFromPart(
 ): FuseRecord {
   const held = part.heldToLoad.toFixed(1);
   return makeRecord({
-    id: `${run.id}:p${index}`,
+    // The app goes in front, like every other app's ids: the family collector
+    // refuses an id that does not say which app wrote it, and until 30 Dec 2026
+    // this one did not, so no CircuiTry3D run reached the collector.
+    id: `${ARENA_FUSE_APP}:${run.id}:p${index}`,
     app: ARENA_FUSE_APP,
     domain: ARENA_FUSE_DOMAIN,
     at: run.at,
