@@ -1,0 +1,417 @@
+{
+ "size": "740x360",
+ "phone": true,
+ "screens": [
+  {
+   "id": "build",
+   "file": "01-build.png",
+   "url": "http://127.0.0.1:4173/#/app",
+   "offscreen": [
+    {
+     "n": "Expand component library",
+     "r": [
+      -8,
+      114,
+      36,
+      262
+     ],
+     "whole": false
+    },
+    {
+     "n": "Open the Arena",
+     "r": [
+      688,
+      -186,
+      732,
+      -142
+     ],
+     "whole": true
+    },
+    {
+     "n": "Zoom in",
+     "r": [
+      688,
+      -133,
+      732,
+      -89
+     ],
+     "whole": true
+    },
+    {
+     "n": "Fit circuit to screen",
+     "r": [
+      688,
+      -86,
+      732,
+      -42
+     ],
+     "whole": true
+    },
+    {
+     "n": "Reset the view",
+     "r": [
+      688,
+      -39,
+      732,
+      5
+     ],
+     "whole": false
+    },
+    {
+     "n": "Close cinematic panel",
+     "r": [
+      649,
+      379,
+      693,
+      423
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Orbit Sweep preset",
+     "r": [
+      47,
+      463,
+      203,
+      520
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Atom Dive preset",
+     "r": [
+      211,
+      463,
+      366,
+      520
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Lattice Drift preset",
+     "r": [
+      374,
+      463,
+      530,
+      520
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Component Focus preset",
+     "r": [
+      538,
+      463,
+      693,
+      520
+     ],
+     "whole": true
+    },
+    {
+     "n": "+ Add Waypoint",
+     "r": [
+      47,
+      603,
+      157,
+      647
+     ],
+     "whole": true
+    },
+    {
+     "n": "📷 Capture Frame",
+     "r": [
+      47,
+      661,
+      172,
+      705
+     ],
+     "whole": true
+    },
+    {
+     "n": "⏺ Start Recording",
+     "r": [
+      180,
+      661,
+      299,
+      705
+     ],
+     "whole": true
+    }
+   ],
+   "covered": [
+    {
+     "n": "Pricing mode",
+     "by": "builder-iframe <iframe.builder-iframe>",
+     "at": [
+      739,
+      29
+     ]
+    },
+    {
+     "n": "Zoom out",
+     "by": "BuildPracticeTroubleshootLearnHelpWire GuideTextbo <div.workspace-mode-bar>",
+     "at": [
+      710,
+      30
+     ]
+    }
+   ],
+   "small": [
+    {
+     "n": "Build mode",
+     "wh": [
+      63,
+      26
+     ]
+    },
+    {
+     "n": "Practice mode",
+     "wh": [
+      80,
+      26
+     ]
+    },
+    {
+     "n": "Troubleshoot mode",
+     "wh": [
+      109,
+      26
+     ]
+    },
+    {
+     "n": "Learn mode",
+     "wh": [
+      66,
+      26
+     ]
+    },
+    {
+     "n": "Help mode",
+     "wh": [
+      59,
+      26
+     ]
+    },
+    {
+     "n": "Wire Guide mode",
+     "wh": [
+      96,
+      26
+     ]
+    },
+    {
+     "n": "Textbook mode",
+     "wh": [
+      85,
+      26
+     ]
+    },
+    {
+     "n": "Pricing mode",
+     "wh": [
+      74,
+      26
+     ]
+    }
+   ],
+   "middle": [],
+   "scroll": {
+    "w": false,
+    "h": false
+   }
+  },
+  {
+   "id": "mode-arcade",
+   "file": "02-mode-arcade.png",
+   "url": "http://127.0.0.1:4173/#/app",
+   "offscreen": [
+    {
+     "n": "Expand component library",
+     "r": [
+      -8,
+      114,
+      36,
+      262
+     ],
+     "whole": false
+    },
+    {
+     "n": "Close cinematic panel",
+     "r": [
+      649,
+      379,
+      693,
+      423
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Orbit Sweep preset",
+     "r": [
+      47,
+      463,
+      203,
+      520
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Atom Dive preset",
+     "r": [
+      211,
+      463,
+      366,
+      520
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Lattice Drift preset",
+     "r": [
+      374,
+      463,
+      530,
+      520
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Component Focus preset",
+     "r": [
+      538,
+      463,
+      693,
+      520
+     ],
+     "whole": true
+    },
+    {
+     "n": "+ Add Waypoint",
+     "r": [
+      47,
+      603,
+      157,
+      647
+     ],
+     "whole": true
+    },
+    {
+     "n": "📷 Capture Frame",
+     "r": [
+      47,
+      661,
+      172,
+      705
+     ],
+     "whole": true
+    },
+    {
+     "n": "⏺ Start Recording",
+     "r": [
+      180,
+      661,
+      299,
+      705
+     ],
+     "whole": true
+    }
+   ],
+   "covered": [
+    {
+     "n": "Learn mode",
+     "by": "builder-iframe <iframe.builder-iframe>",
+     "at": [
+      0,
+      29
+     ]
+    },
+    {
+     "n": "Expand component library",
+     "by": "▼ArcadeXP progression, missions, and leaderboards <div.workspace-mode-panel-header>",
+     "at": [
+      14,
+      188
+     ]
+    }
+   ],
+   "small": [
+    {
+     "n": "Learn mode",
+     "wh": [
+      66,
+      26
+     ]
+    },
+    {
+     "n": "Help mode",
+     "wh": [
+      59,
+      26
+     ]
+    },
+    {
+     "n": "Wire Guide mode",
+     "wh": [
+      96,
+      26
+     ]
+    },
+    {
+     "n": "Textbook mode",
+     "wh": [
+      85,
+      26
+     ]
+    },
+    {
+     "n": "Pricing mode",
+     "wh": [
+      74,
+      26
+     ]
+    },
+    {
+     "n": "Arcade mode",
+     "wh": [
+      81,
+      29
+     ]
+    },
+    {
+     "n": "Classroom mode",
+     "wh": [
+      95,
+      26
+     ]
+    },
+    {
+     "n": "Community mode",
+     "wh": [
+      99,
+      26
+     ]
+    },
+    {
+     "n": "Gallery mode",
+     "wh": [
+      74,
+      26
+     ]
+    },
+    {
+     "n": "Account mode",
+     "wh": [
+      81,
+      26
+     ]
+    }
+   ],
+   "middle": [],
+   "scroll": {
+    "w": false,
+    "h": false
+   }
+  }
+ ],
+ "errors": []
+}
