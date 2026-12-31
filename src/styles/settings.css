@@ -264,3 +264,61 @@ html[data-theme="light"] .settings-page:not(.settings-page--embedded) .settings-
   border-color: rgba(185, 28, 28, 0.45);
   background: rgba(185, 28, 28, 0.08);
 }
+
+/* Settings → Graphics: four plain choices, a tick on the one that is set
+   (the same four as ThePrints3D and AutoMotive3D). */
+.settings-choices {
+  display: flex;
+  flex-direction: column;
+  margin-top: 8px;
+}
+
+.settings-choice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+  padding: 6px 2px;
+  border: none;
+  border-top: 1px solid rgba(148, 163, 184, 0.1);
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.settings-choice:first-child {
+  border-top: none;
+}
+
+.settings-choice__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.settings-choice__text b {
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+.settings-choice__text small {
+  font-size: 0.76rem;
+  color: rgba(200, 220, 255, 0.55);
+}
+
+.settings-choice__mark {
+  color: #00ff88;
+  font-weight: 700;
+  opacity: 0;
+}
+
+.settings-choice.is-on .settings-choice__mark {
+  opacity: 1;
+}
+
+.settings-choice:focus-visible {
+  outline: 2px solid #88ccff;
+  outline-offset: 2px;
+}

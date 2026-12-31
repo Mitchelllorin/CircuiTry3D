@@ -9,6 +9,8 @@ import {
   type SettingsCategory,
 } from "../context/AppSettingsContext";
 import { shareEnabled, setShareEnabled } from "../lib/fuseShare";
+import { GRAPHICS_LEVELS, resolveLevel } from "../lib/graphicsLevels";
+import { isMobile } from "../utils/mobilePerformance";
 import "../styles/settings.css";
 
 type SliderControl = {
@@ -55,15 +57,13 @@ const CONFIG: CategoryConfig[] = [
   },
   {
     id: "graphics",
-    title: "Graphics & Performance",
-    blurb: "Rendering quality vs. battery/CPU. Lower these on slower devices. Applies to 3D views opened after the change (reload to apply everywhere).",
-    controls: [
-      { kind: "slider", key: "quality", label: "Render quality", min: 0, max: 100, step: 1, format: pct, hint: "Master quality — scales resolution and detail" },
-      { kind: "slider", key: "pixelRatioCap", label: "Pixel ratio cap", min: 100, max: 300, step: 25, format: (v) => `${(v / 100).toFixed(2)}×` },
-      { kind: "slider", key: "targetFps", label: "Target frame rate", min: 30, max: 120, step: 5, format: (v) => `${v} fps` },
-      { kind: "slider", key: "geometryDetail", label: "Geometry detail", min: 0, max: 100, step: 1, format: pct },
-      { kind: "toggle", key: "antialias", label: "Anti-aliasing" },
-    ],
+    title: "Graphics",
+    // 31 Dec 2026: the five sliders that were here reached only the part
+    // viewer, not the builder or the Arena. One choice now, the same four in
+    // all three apps of the family (lib/graphicsLevels), and it reaches every
+    // 3D view. The old fields stay in the stored blob, derived from the level.
+    blurb: "How detailed the 3D picture is. Applies to 3D views opened after the change.",
+    controls: [],
   },
   {
     id: "workspace",
@@ -105,6 +105,45 @@ const CONFIG: CategoryConfig[] = [
     ],
   },
 ];
+
+/**
+ * Settings → Graphics: the same four choices, in the same words, as
+ * ThePrints3D and AutoMotive3D.
+ */
+function GraphicsLevelRow() {
+  const { settings, setSetting } = useAppSettings();
+  const level = settings.graphics.level;
+  const autoIs = resolveLevel("auto", isMobile(), (navigator as Navigator & { deviceMemory?: number }).deviceMemory);
+  const autoName = GRAPHICS_LEVELS.find((l) => l.id === autoIs)?.label ?? "";
+  return (
+    <div className="settings-row">
+      <span className="settings-row__label">
+        Picture
+        <small>On this device Auto means {autoName}.</small>
+      </span>
+      <div className="settings-choices" role="radiogroup" aria-label="Graphics">
+        {GRAPHICS_LEVELS.map((l) => (
+          <button
+            key={l.id}
+            type="button"
+            role="radio"
+            aria-checked={level === l.id}
+            className={`settings-choice${level === l.id ? " is-on" : ""}`}
+            onClick={() => setSetting("graphics", "level", l.id)}
+          >
+            <span className="settings-choice__text">
+              <b>{l.label}</b>
+              <small>{l.hint}</small>
+            </span>
+            <span className="settings-choice__mark" aria-hidden>
+              ✓
+            </span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 /**
  * Share my runs: the one switch for F.U.S.E. sharing. It lives outside the
@@ -252,6 +291,7 @@ export default function Settings({ embedded = false }: { embedded?: boolean }) {
                 </div>
               );
             })}
+            {active.id === "graphics" && <GraphicsLevelRow />}
             {active.id === "simulation" && <FuseShareRow />}
           </div>
 
