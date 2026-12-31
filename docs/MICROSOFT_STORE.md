@@ -9,6 +9,17 @@ package that runs the live web build from https://app.circuitry3d.app. Built fro
   10.5 privacy policy, 10.8 in-app purchases, 11.11 IARC age rating):
   https://learn.microsoft.com/en-us/windows/apps/publish/store-policies
 
+## The listing
+
+- Store ID: `9N5DVCL435D7` (Partner Center, Product identity). Submitted
+  Dec 28, 2026; it publishes by itself once it passes certification.
+- Listing: https://apps.microsoft.com/detail/9N5DVCL435D7?mode=direct
+  (`mode=direct` opens the Store app straight away on Windows; elsewhere it
+  shows the web listing).
+- The ID lives in `src/data/family.json` as `msStore`. The access page reads it
+  and shows "Get it from Microsoft" beside Google Play. ThePrints3D and
+  AutoMotive3D carry the same file with `msStore: null` until they are listed.
+
 ## What the repo provides
 
 - Web app manifest with name, short_name, start_url, scope, id and icons up to 512px.
