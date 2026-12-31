@@ -6592,8 +6592,10 @@ body .fd-drawer {
     gap: 4px;
   }
 
-  /* The rail lifted above the Settings sheet starts under the menu too. */
+  /* The rail lifted above the Settings sheet starts under the menu too, and
+     stops at the sheet (a later rule had moved its foot down onto the sheet). */
   .builder-shell .circuit-zoom-controls--lifted {
+    bottom: calc(54dvh + 16px + var(--builder-safe-area-bottom, 0px));
     top: calc(
       var(--app-mode-bar-top, 6px) + var(--app-mode-bar-height, 44px) + 8px +
         var(--builder-safe-area-top, 0px)

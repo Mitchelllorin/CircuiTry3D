@@ -1348,10 +1348,10 @@ export default function Builder() {
       });
       bottom = Math.min(bottom, vh * 0.72);
       // On a phone on its side the strip left above a sheet is too thin for the
-      // circuit and its labels, which then sat in the top menu. Keep at least 45%
-      // of the height for it there; the rest of the circuit shows through the sheet.
+      // circuit and its labels, which then sat in the top menu. There the circuit
+      // only rises a little and the rest of it shows through the see-through sheet.
       if (vh < 500) {
-        bottom = Math.max(0, Math.min(bottom, vh - top - vh * 0.45));
+        bottom = Math.min(bottom, vh * 0.2);
       }
       triggerBuilderAction("set-view-insets", { top, right: 0, bottom, left: 0 });
       const now = typeof performance !== "undefined" ? performance.now() : deadline;
