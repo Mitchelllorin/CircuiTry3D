@@ -6466,3 +6466,109 @@ body .fd-drawer {
     bottom: auto;
   }
 }
+
+/* ── Landscape pass (31 Dec 2026) ─────────────────────────────────────────────
+   Mitchell, on the Store app: "make sure it's all seeable and workable in
+   landscape because that's what everything is on a PC". What a tour of every
+   screen at 1366x768, 1920x1080, 1280x600 and a phone on its side turned up,
+   and the fix for each. */
+
+/* The top menu. It was capped at 1200px wide, so on every PC window - even
+   1920 wide - Gallery was cut in half and Account, Settings and the light/dark
+   switch sat past the end, behind the workspace, with no scrollbar and no way
+   for a mouse to reach them. The cap goes, and on windows under 1600 wide the
+   tabs pack closer and Settings and the theme switch show their icons only
+   (both keep their name as a tooltip and for screen readers). */
+@media (min-width: 721px) {
+  .workspace-mode-bar {
+    max-width: calc(100vw - 24px);
+  }
+}
+
+@media (min-width: 721px) and (max-width: 1599px) {
+  .workspace-mode-bar {
+    gap: 0;
+  }
+
+  .mode-tab {
+    padding: 3px 4px;
+    gap: 4px;
+    font-size: 12px;
+  }
+
+  .mode-tab--settings .mode-label,
+  .mode-tab--theme-toggle .mode-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* The W I R E T readout opens the numbers. Its band is click-through so it never
+   eats a drag on the board, and above 480px wide nothing gave the buttons their
+   clicks back: on every PC and on a phone on its side they could not be pressed. */
+.ticker-wire-metric {
+  pointer-events: auto;
+}
+
+/* The left rail moves out from under the library when the library opens. On a
+   short window or a phone the open library sat over Clear, Wire and Run. */
+.builder-shell .unified-action-bar {
+  transition: transform 0.26s ease;
+}
+
+.builder-shell[data-left-menu-open="true"] .unified-action-bar {
+  transform: translateX(calc(var(--builder-menu-left-width, 180px) + 8px));
+}
+
+/* Short PC windows (1280x600 and the like). Both rails still start on one line,
+   under a shorter LIBRARY tab, and run down from it. The left rail used to fill
+   up from the bottom and break into a second column that did not line up with
+   the first; the right rail now wraps into a second column toward the middle
+   rather than running off the bottom. */
+@media (min-width: 721px) and (min-height: 481px) and (max-height: 639px) {
+  .builder-shell {
+    --builder-menu-toggle-side-height: 112px;
+    --builder-rails-top: calc(
+      var(--builder-ticker-top, 72px) + var(--builder-ticker-height, 48px) + 8px +
+        var(--builder-safe-area-top, 0px) + var(--builder-menu-toggle-side-height) + 12px
+    );
+  }
+
+  .builder-shell .unified-action-bar {
+    top: var(--builder-rails-top);
+    bottom: calc(64px + var(--builder-safe-area-bottom, 0px));
+    justify-content: flex-start;
+    gap: 4px;
+  }
+
+  .builder-shell .circuit-zoom-controls:not(.circuit-zoom-controls--lifted) {
+    top: var(--builder-rails-top);
+    bottom: calc(8px + var(--builder-safe-area-bottom, 0px));
+    flex-wrap: wrap-reverse;
+    justify-content: flex-start;
+    align-content: flex-start;
+    column-gap: 4px;
+  }
+}
+
+/* A phone on its side (360-480px tall). The right rail was nine controls tall
+   in a screen with room for five: the Arena, zoom in, fit and reset were off the
+   top of the screen and zoom out sat under the menu. It now starts under the
+   menu and wraps into a second column. */
+@media (min-width: 600px) and (max-height: 480px) and (orientation: landscape) {
+  .builder-shell .circuit-zoom-controls:not(.circuit-zoom-controls--lifted) {
+    top: calc(
+      var(--app-mode-bar-top, 6px) + var(--app-mode-bar-height, 44px) + 8px +
+        var(--builder-safe-area-top, 0px)
+    );
+    bottom: calc(8px + var(--builder-safe-area-bottom, 0px));
+    flex-wrap: wrap-reverse;
+    justify-content: flex-start;
+    align-content: flex-start;
+    column-gap: 4px;
+  }
+}
