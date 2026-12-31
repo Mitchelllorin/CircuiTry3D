@@ -292,9 +292,8 @@
 
     <!-- Plain (non-module) fallback script — runs synchronously before the
          module bundle loads, so it is always registered regardless of network
-         conditions. It shows the ring and "Starting CircuiTry3D" after 1.2 s; a normal boot is over
-         long before that, and a progress message the user never needed is
-         long before either. After 6 s it
+         conditions. The ring and "Starting CircuiTry3D" fade in after 1.2 s
+         (CSS above), so a normal boot never shows them. After 6 s it
          explains the delay, and after 20 s it offers a Refresh button, so a
          bundle that never arrives is never a silent blank screen. -->
     <script>
