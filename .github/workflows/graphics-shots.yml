@@ -1,0 +1,53 @@
+name: Graphics upgrade shots
+
+# Film-only branch (graphics-check): never for main. Builds and checks the
+# graphics upgrade, then shoots the app before (origin/store-window-fixes) and after (this branch)
+# at phone and PC size, and pushes the stills to their own branch,
+# graphics-shots. Nothing is deployed or uploaded anywhere else.
+
+on:
+  push:
+    branches: ['graphics-check']
+
+permissions:
+  contents: write
+
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Tests and build
+        shell: bash
+        run: |
+          mkdir -p shots
+          npx vitest run src/lib/graphicsLevels.test.ts --reporter=dot 2>&1 | tail -12 | tee shots/checks.txt
+          (npx tsc --noEmit -p tsconfig.json 2>&1 | tail -15; echo tsc exit ${PIPESTATUS[0]}) | tee -a shots/checks.txt
+          npm run build 2>&1 | tail -8 | tee -a shots/checks.txt
+      - name: Shots
+        shell: bash
+        run: |
+          npx playwright install --with-deps chromium
+          git worktree add ../before origin/store-window-fixes
+          (cd ../before && ln -s "$GITHUB_WORKSPACE/node_modules" node_modules && npm run build > ../build-before.log 2>&1; npx vite preview --host 127.0.0.1 --port 4174 --strictPort > ../preview-before.log 2>&1 &)
+          (npx vite preview --host 127.0.0.1 --port 4173 --strictPort > preview.log 2>&1 &)
+          for i in $(seq 1 120); do curl -sf -o /dev/null http://127.0.0.1:4173/legacy.html && curl -sf -o /dev/null http://127.0.0.1:4174/legacy.html && break; sleep 2; done
+          SHOT_DIR=shots SHOT_TAG=Before SHOT_URL=http://127.0.0.1:4174/ node scripts/graphics-shots.mjs | tee shots/results.txt
+          SHOT_DIR=shots SHOT_TAG=After SHOT_URL=http://127.0.0.1:4173/ node scripts/graphics-shots.mjs | tee -a shots/results.txt
+      - name: Shots to their own branch
+        if: always()
+        shell: bash
+        run: |
+          cd shots
+          git init -q -b graphics-shots
+          git -c user.name="graphics-check" -c user.email="noreply@github.com" add -A
+          git -c user.name="graphics-check" -c user.email="noreply@github.com" commit -qm "Graphics shots ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" graphics-shots
