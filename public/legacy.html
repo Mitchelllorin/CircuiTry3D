@@ -7707,6 +7707,25 @@ body.android-optimized .zoom-btn {
                 tip.position.y = -0.205;
                 group.add(tip);
 
+                // ── Leads out to the terminals ──
+                // The wires meet a part at its two terminal dots (x = +/-1.2, see
+                // createConnectionPoints), and the bulb is only 0.6 across, so up
+                // close the wires stopped in mid-air either side of it (Dec 31
+                // 2026). Two tinned leads now run from the base out to the dots:
+                // one off the contact tip, one off the screw shell, the way a
+                // bulb is wired in a holder.
+                const leadMat = new THREE.MeshStandardMaterial({ color: 0xb9bcc2, metalness: 0.85, roughness: 0.28 });
+                const leadPaths = [
+                    [[0.0, -0.225, 0], [-0.22, -0.26, 0], [-0.7, -0.13, 0], [-1.17, 0, 0]],
+                    [[0.115, -0.1, 0], [0.38, -0.13, 0], [0.82, -0.06, 0], [1.17, 0, 0]],
+                ];
+                leadPaths.forEach((pts) => {
+                    const curve = new THREE.CatmullRomCurve3(pts.map((q) => new THREE.Vector3(q[0], q[1], q[2])));
+                    const lead = new THREE.Mesh(new THREE.TubeGeometry(curve, isMobile ? 12 : 20, 0.022, 6, false), leadMat);
+                    lead.name = 'lampLead';
+                    group.add(lead);
+                });
+
                 this.addLeads(group);
             }
 
