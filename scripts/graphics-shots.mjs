@@ -23,7 +23,7 @@ async function run(view, phone) {
   const p = await ctx.newPage()
   const errors = []
   p.on('pageerror', (e) => errors.push(String(e).slice(0, 200)))
-  await p.goto(new URL('legacy.html?gfxhold=1', BASE).href, { waitUntil: 'domcontentloaded', timeout: 180000 })
+  await p.goto(new URL('legacy.html?embed=1&gfxhold=1', BASE).href, { waitUntil: 'domcontentloaded', timeout: 180000 })
   let ready = false
   for (let i = 0; i < 240 && !ready; i++) {
     await p.waitForTimeout(500)
@@ -40,7 +40,7 @@ async function run(view, phone) {
   await p.screenshot({ path: `${OUT}/${TAG} ${label}, workspace.png` })
   // Up close: the workspace's own zoom, to a bit over half the distance.
   const closed = await p.evaluate(() => {
-    try { cameraDistance = cameraDistance * 0.55; updateCameraPosition(); return true } catch (e) { return String(e) }
+    try { cameraDistance = cameraDistance * 0.42; updateCameraPosition(); return true } catch (e) { return String(e) }
   })
   await p.waitForTimeout(6000)
   await p.screenshot({ path: `${OUT}/${TAG} ${label}, parts up close.png` })
