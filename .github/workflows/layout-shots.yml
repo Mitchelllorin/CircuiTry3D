@@ -51,3 +51,31 @@ jobs:
           find . -mindepth 1 -maxdepth 1 ! -name .git ! -name runs -exec rm -rf {} +
           mkdir -p "runs/$sha" && cp -r /tmp/post/. "runs/$sha/"
           git add runs && git commit -qm "Layout shots $sha" && git push origin layout-shots
+
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20.19.0'
+          cache: npm
+      - name: Install
+        run: npm ci --no-audit --no-fund
+      - name: Build the app
+        run: npm run build
+      - name: Probe in Edge with Direct3D
+        shell: bash
+        run: |
+          npx vite preview --port 4173 --strictPort --host 127.0.0.1 > preview.log 2>&1 &
+          for i in $(seq 90); do curl -sf http://127.0.0.1:4173/legacy.html > /dev/null && break; sleep 1; done
+          node scripts/windows-probe.mjs --url http://127.0.0.1:4173/ --out probe --angle d3d11-warp || true
+          node scripts/windows-probe.mjs --url http://127.0.0.1:4173/ --out probe-d3d11 --angle d3d11 || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-probe
+          path: |
+            probe
+            probe-d3d11
