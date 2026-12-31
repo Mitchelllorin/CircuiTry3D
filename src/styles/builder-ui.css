@@ -6572,3 +6572,35 @@ body .fd-drawer {
     column-gap: 4px;
   }
 }
+
+/* A phone on its side, the left rail. With room for one button between its top
+   and bottom it laid itself out as a row by accident, one button per column, and
+   when the tools switch brought out the extra buttons the row ran off the right
+   edge, taking the switch that puts them away with it. It is a row on purpose
+   now, along the bottom above the F.U.S.E. badge, stopping short of the right
+   rail and wrapping upward into a second row. */
+@media (min-width: 600px) and (max-height: 480px) and (orientation: landscape) {
+  .builder-shell .unified-action-bar {
+    top: auto;
+    bottom: calc(60px + var(--builder-safe-area-bottom, 0px));
+    left: calc(8px + var(--builder-safe-area-left, 0px));
+    max-width: calc(100vw - 150px - var(--builder-safe-area-left, 0px) - var(--builder-safe-area-right, 0px));
+    flex-direction: row;
+    flex-wrap: wrap-reverse;
+    justify-content: flex-start;
+    align-content: flex-start;
+    gap: 4px;
+  }
+
+  /* The rail lifted above the Settings sheet starts under the menu too. */
+  .builder-shell .circuit-zoom-controls--lifted {
+    top: calc(
+      var(--app-mode-bar-top, 6px) + var(--app-mode-bar-height, 44px) + 8px +
+        var(--builder-safe-area-top, 0px)
+    );
+    flex-wrap: wrap-reverse;
+    justify-content: flex-start;
+    align-content: flex-start;
+    column-gap: 4px;
+  }
+}
