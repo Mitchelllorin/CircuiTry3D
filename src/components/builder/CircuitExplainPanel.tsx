@@ -3,6 +3,7 @@ import { explainCircuit, type ExplainResult } from "../../services/circuitExplai
 import { useEntitlements } from "../../utils/entitlementManager";
 import type { LegacyCircuitState } from "../builder/types";
 import "../../styles/circuit-explain.css";
+import FamilyIcon from "../FamilyIcon";
 
 interface CircuitExplainPanelProps {
   isOpen: boolean;
@@ -85,7 +86,7 @@ export function CircuitExplainPanel({
         {/* Header */}
         <div className="circuit-explain-panel__header">
           <span className="circuit-explain-panel__header-icon" aria-hidden="true">
-            🔍
+            <FamilyIcon name="search" />
           </span>
           <div>
             <div className="circuit-explain-panel__header-title">Explain Circuit</div>
@@ -118,7 +119,7 @@ export function CircuitExplainPanel({
         {!isPremiumOrAbove ? (
           /* Pro gate */
           <div className="circuit-explain-panel__gate">
-            <span className="circuit-explain-panel__gate-icon" aria-hidden="true">🔒</span>
+            <span className="circuit-explain-panel__gate-icon" aria-hidden="true"><FamilyIcon name="lock" /></span>
             <div className="circuit-explain-panel__gate-title">Pro Feature</div>
             <p className="circuit-explain-panel__gate-text">
               The AI Circuit Explanation Engine is available on the Premium plan

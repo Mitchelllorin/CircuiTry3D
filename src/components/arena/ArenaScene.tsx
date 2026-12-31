@@ -53,6 +53,7 @@ import type {
   ArenaBattleStatus,
   ArenaViewTransitionPhase,
 } from "./types";
+import FamilyIcon from "../FamilyIcon";
 
 type ArenaSceneProps = {
   agents: ArenaBattleAgent[];
@@ -6381,7 +6382,7 @@ export function ArenaScene({
         role="img"
         aria-label="Powered by FUSE™ — Failure Understanding Simulation Engine"
       >
-        ⚡ F.U.S.E.™
+        <FamilyIcon name="bolt" /> F.U.S.E.™
         <span className="fuse-watermark__sub">Failure Understanding Simulation Engine</span>
       </div>
       {/* No test console. The switch on the board IS the control now — you throw
@@ -6462,7 +6463,7 @@ export function ArenaScene({
           onClick={() => setFuseExpanded(true)}
           aria-label={`${fuseCard.name} failed — open failure report`}
         >
-          <span className="arena-fuse-card__mark">⚡</span>
+          <span className="arena-fuse-card__mark"><FamilyIcon name="bolt" /></span>
           <b>{fuseCard.name}</b>
           <span className="arena-fuse-card__mode">
             {fuseCard.failureName ?? "Failed"}
@@ -6484,7 +6485,7 @@ export function ArenaScene({
           aria-live="polite"
         >
           <div className="arena-fuse-card__head">
-            <span className="arena-fuse-card__mark">⚡ F.U.S.E.™</span>
+            <span className="arena-fuse-card__mark"><FamilyIcon name="bolt" /> F.U.S.E.™</span>
             <button
               type="button"
               className="arena-fuse-card__close"

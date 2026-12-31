@@ -1,4 +1,5 @@
 import "../../../styles/cinematic.css";
+import FamilyIcon from "../../FamilyIcon";
 
 export type CinematicPreset = "orbit" | "atom" | "lattice" | "focus";
 
@@ -59,7 +60,7 @@ export function CinematicPanel({
       {/* Header */}
       <div className="cinematic-panel__header">
         <span className="cinematic-panel__title">
-          🎬{" "}
+          <FamilyIcon name="film" />{" "}
           Cinematic Camera
           {isRecording && (
             <>
@@ -114,7 +115,7 @@ export function CinematicPanel({
             ) : (
               Array.from({ length: waypointCount }, (_, i) => (
                 <span key={i} className="cinematic-waypoint-chip" aria-label={`Waypoint ${i + 1}`}>
-                  <span aria-hidden="true">📍</span>
+                  <span aria-hidden="true"><FamilyIcon name="pin" /></span>
                   <span>{i + 1}</span>
                 </span>
               ))
@@ -174,7 +175,7 @@ export function CinematicPanel({
             onClick={onCaptureFrame}
             title="Capture current frame as an image"
           >
-            📷 Capture Frame
+            <FamilyIcon name="camera" /> Capture Frame
           </button>
           {!isRecording ? (
             <button

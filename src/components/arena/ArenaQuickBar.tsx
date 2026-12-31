@@ -5,6 +5,7 @@ import type { ArenaScenario } from "./scenarios";
 import type { BenchStressor } from "./useBenchSession";
 import type { ComponentAction } from "../builder/types";
 import type { ArenaBattleAgent, ArenaBattleStatus } from "./types";
+import FamilyIcon from "../FamilyIcon";
 
 type ArenaQuickBarProps = {
   agents: ArenaBattleAgent[];
@@ -259,7 +260,7 @@ export function ArenaQuickBar({
             title="Random — a new part and new conditions"
           >
             <span className="arena-quickbar__label">Random</span>
-            <span className="arena-quickbar__value" aria-hidden="true">⚄</span>
+            <span className="arena-quickbar__value" aria-hidden="true"><FamilyIcon name="dice" /></span>
           </button>
         ) : null}
         <button
