@@ -7,6 +7,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { isGraphicsLevel, type GraphicsLevel } from "../lib/graphicsLevels";
 
 /**
  * Unified, persisted application settings.
@@ -27,6 +28,8 @@ export type AppSettings = {
     glow: number; // 0-100 → emissive intensity
   };
   graphics: {
+    /** The one Graphics choice (lib/graphicsLevels); the fields below follow it. */
+    level: GraphicsLevel;
     quality: number; // 0-100
     pixelRatioCap: number; // 100-300 (÷100 = DPR cap)
     targetFps: number; // 30-120
@@ -85,6 +88,7 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
     glow: 60,
   },
   graphics: {
+    level: "auto",
     quality: 75,
     pixelRatioCap: 200,
     targetFps: 60,
@@ -116,6 +120,14 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
     soundVolume: 70,
     showMusic: true,
   },
+};
+
+/** What each Graphics level sets the older per-viewer fields to. */
+const LEVEL_FIELDS: Record<GraphicsLevel, Omit<AppSettings["graphics"], "level">> = {
+  auto: { quality: 75, pixelRatioCap: 200, targetFps: 60, antialias: true, geometryDetail: 70 },
+  low: { quality: 45, pixelRatioCap: 150, targetFps: 30, antialias: false, geometryDetail: 40 },
+  medium: { quality: 80, pixelRatioCap: 200, targetFps: 60, antialias: true, geometryDetail: 70 },
+  high: { quality: 100, pixelRatioCap: 200, targetFps: 60, antialias: true, geometryDetail: 100 },
 };
 
 const clamp = (value: number, min: number, max: number) => {
@@ -157,7 +169,9 @@ function mergeWithDefaults(stored: unknown): AppSettings {
     Object.keys(target).forEach((key) => {
       const incoming = (group as Record<string, unknown>)[key];
       if (incoming === undefined) return;
-      if (typeof target[key] === "boolean") {
+      if (cat === "graphics" && key === "level") {
+        if (isGraphicsLevel(incoming)) target[key] = incoming;
+      } else if (typeof target[key] === "boolean") {
         if (typeof incoming === "boolean") target[key] = incoming;
       } else if (typeof target[key] === "number" && typeof incoming === "number") {
         const bound = BOUNDS[`${cat}.${key}`];
@@ -251,10 +265,15 @@ export function AppSettingsProvider({ children }: { children: ReactNode }) {
 
   const setSetting = useCallback<AppSettingsContextValue["setSetting"]>(
     (category, key, value) => {
-      setSettings((prev) => ({
-        ...prev,
-        [category]: { ...prev[category], [key]: value },
-      }));
+      setSettings((prev) => {
+        const next = { ...prev, [category]: { ...prev[category], [key]: value } };
+        // The part viewer and the schematic still read the old graphics fields
+        // (utils/mobilePerformance), so a level sets them too.
+        if (category === "graphics" && key === "level") {
+          next.graphics = { ...next.graphics, ...LEVEL_FIELDS[value as GraphicsLevel] };
+        }
+        return next;
+      });
     },
     [],
   );

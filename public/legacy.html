@@ -5790,6 +5790,71 @@ body.android-optimized .zoom-btn {
         const isMobile = Boolean(isAndroid || hasMobileUA ||
             (typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0));
 
+        /**
+         * Settings → Graphics (31 Dec 2026, the graphics upgrade): the same four
+         * choices in all three apps of the family — Auto, Low, Medium, High. The
+         * app's Settings page stores it in the shared settings blob; this page
+         * reads it at start (the Settings page says a change applies to 3D views
+         * opened after it). src/lib/graphicsLevels.ts is the same rule for the
+         * Arena, and holds the long explanation.
+         *
+         *   Low     exactly what a phone drew here before: no antialiasing, no
+         *           cast shadows, 10-sided round parts, 1.5x on Android.
+         *   Medium  the phone default under Auto: soft shadows under every part
+         *           (1024 map), the 18-sided round parts a computer had, and up
+         *           to 2x resolution (was 1.5x on Android).
+         *   High    the computer default: antialiasing, the 2048 shadow map and
+         *           24-sided round parts.
+         *
+         * Sharpness then follows the frame time this device manages: while frames
+         * come slower than ~23 ms the buffer steps down a quarter toward 1x, and
+         * climbs back once they are under ~15 ms (the Arena's rule).
+         */
+        const GFX = (function () {
+            let level = 'auto';
+            let hold = false;
+            try {
+                const saved = JSON.parse(localStorage.getItem('circuitry:app-settings') || '{}');
+                if (saved && saved.graphics && typeof saved.graphics.level === 'string') level = saved.graphics.level;
+            } catch (e) { /* defaults */ }
+            try {
+                const searches = [window.location.search];
+                try { if (window.parent && window.parent !== window) searches.push(window.parent.location.search); } catch (e) { /* cross-origin */ }
+                searches.forEach(function (q) {
+                    const qs = new URLSearchParams(q || '');
+                    if (['low', 'medium', 'high'].indexOf(qs.get('gfx')) >= 0) level = qs.get('gfx');
+                    if (qs.get('gfxhold') === '1') hold = true;
+                });
+            } catch (e) { /* no URLSearchParams */ }
+            let tier = level;
+            if (tier !== 'low' && tier !== 'medium' && tier !== 'high') {
+                const mem = typeof navigator !== 'undefined' ? navigator.deviceMemory : undefined;
+                tier = !isMobile ? 'high' : (typeof mem === 'number' && mem <= 2 ? 'low' : 'medium');
+            }
+            const panel = window.devicePixelRatio || 1;
+            // Low keeps the old caps: 1.5x on Android, 2x elsewhere. The Android
+            // cap was set when WebView asked for 2.6-3x and ran out of GPU memory;
+            // Medium and High allow 2x (under half of 3x), and the stepping below
+            // takes a phone that struggles back down toward 1x.
+            const before = isAndroid ? 1.5 : 2;
+            const dprMax = Math.max(1, Math.min(panel, tier === 'low' ? (isMobile ? before : 1.5) : 2));
+            return {
+                tier: tier,
+                hold: hold,
+                aa: tier === 'high' || (tier === 'medium' && !isMobile),
+                shadows: tier !== 'low',
+                shadowMap: tier === 'high' ? 2048 : 1024,
+                dprMax: dprMax,
+                dprMin: Math.min(dprMax, 1),
+                dpr: dprMax,
+                /** Round-part sides: Low keeps the old phone count, High adds a third. */
+                seg: function (phone, computer) {
+                    return tier === 'low' ? phone : tier === 'medium' ? computer : Math.round(computer * 4 / 3);
+                }
+            };
+        })();
+        window.__ct3dGraphics = GFX;
+
         const worldUpVector = new THREE.Vector3(0, 1, 0);
         const cameraDirectionVec = new THREE.Vector3();
         const cameraRightVec = new THREE.Vector3();
@@ -7241,7 +7306,7 @@ body.android-optimized .zoom-btn {
 
             createBatteryMesh(group) {
                 // Duracell CopperTop-inspired: large copper/gold positive cap (~40%), solid black body with DARASAL brand (~60%)
-                const segments = isMobile ? 10 : 18;
+                const segments = GFX.seg(10, 18);
 
                 // Black main body — covers ~60% of visible battery length (negative side).
                 // Total visible cylinder span is ~1.55 units; black portion is 0.93 (60%), copper is 0.62 (40%).
@@ -7312,7 +7377,7 @@ body.android-optimized .zoom-btn {
             }
 
             createResistorMesh(group) {
-                const segments = isMobile ? 10 : 18;
+                const segments = GFX.seg(10, 18);
                 // Resistor body
                 const bodyGeometry = new THREE.CylinderGeometry(0.15, 0.15, 1, segments);
                 const bodyMaterial = new THREE.MeshStandardMaterial({ color: 0xccaa66, metalness: 0.0, roughness: 0.85 });
@@ -7339,7 +7404,7 @@ body.android-optimized .zoom-btn {
             }
 
             createLEDMesh(group) {
-                const segments = isMobile ? 10 : 18;
+                const segments = GFX.seg(10, 18);
                 // LED dome
                 const domeGeometry = new THREE.SphereGeometry(0.25, segments, segments/2, 0, Math.PI * 2, 0, Math.PI / 2);
                 const domeMaterial = new THREE.MeshStandardMaterial({ 
@@ -7364,7 +7429,7 @@ body.android-optimized .zoom-btn {
             }
 
             createSwitchMesh(group) {
-                const segments = isMobile ? 10 : 16;
+                const segments = GFX.seg(10, 16);
                 const isOn = this.properties.isOn;
 
                 // ── Housing: dark rounded base plate ──
@@ -7438,7 +7503,7 @@ body.android-optimized .zoom-btn {
             }
 
             createCapacitorMesh(group) {
-                const segments = isMobile ? 10 : 18;
+                const segments = GFX.seg(10, 18);
                 // Capacitor body (cylinder)
                 const bodyGeometry = new THREE.CylinderGeometry(0.25, 0.25, 0.7, segments);
                 const bodyMaterial = new THREE.MeshStandardMaterial({ color: 0x4488ff, metalness: 0.05, roughness: 0.7 });
@@ -7458,7 +7523,7 @@ body.android-optimized .zoom-btn {
             }
 
             createInductorMesh(group) {
-                const segments = isMobile ? 10 : 18;
+                const segments = GFX.seg(10, 18);
                 // Inductor coil (multiple rings)
                 for (let i = 0; i < 4; i++) {
                     const coilGeometry = new THREE.TorusGeometry(0.15, 0.08, segments, segments);
@@ -7473,7 +7538,7 @@ body.android-optimized .zoom-btn {
             }
 
             createFluxCapacitorMesh(group) {
-                const segments = isMobile ? 8 : 16;
+                const segments = GFX.seg(8, 16);
                 const on = this.properties?.timeCircuitsOn !== false;
                 const glow = on ? 0x7df9ff : 0x2a3a44; // electric cyan when fluxing
 
@@ -7529,7 +7594,7 @@ body.android-optimized .zoom-btn {
             }
 
             createDiodeMesh(group) {
-                const segments = isMobile ? 10 : 18;
+                const segments = GFX.seg(10, 18);
                 // Diode body
                 const bodyGeometry = new THREE.CylinderGeometry(0.15, 0.15, 0.8, segments);
                 const bodyMaterial = new THREE.MeshStandardMaterial({ color: 0x1a1a1a, metalness: 0.05, roughness: 0.78 });
@@ -7549,7 +7614,7 @@ body.android-optimized .zoom-btn {
             }
 
             createBJTMesh(group) {
-                const segments = isMobile ? 10 : 18;
+                const segments = GFX.seg(10, 18);
                 // BJT body (TO-92 package)
                 const bodyGeometry = new THREE.CylinderGeometry(0.3, 0.3, 0.4, segments, 1, false, 0, Math.PI);
                 const bodyMaterial = new THREE.MeshStandardMaterial({ color: 0x1a1a1a, metalness: 0.05, roughness: 0.78 });
@@ -7596,7 +7661,7 @@ body.android-optimized .zoom-btn {
             }
 
             createFuseMesh(group) {
-                const segments = isMobile ? 10 : 18;
+                const segments = GFX.seg(10, 18);
                 // Fuse glass body
                 const bodyGeometry = new THREE.CylinderGeometry(0.12, 0.12, 0.8, segments);
                 const bodyMaterial = new THREE.MeshStandardMaterial({
@@ -7628,7 +7693,7 @@ body.android-optimized .zoom-btn {
             }
 
             createPotentiometerMesh(group) {
-                const segments = isMobile ? 10 : 18;
+                const segments = GFX.seg(10, 18);
                 // Potentiometer body
                 const bodyGeometry = new THREE.CylinderGeometry(0.3, 0.3, 0.2, segments);
                 const bodyMaterial = new THREE.MeshStandardMaterial({ color: 0x4444aa, metalness: 0.05, roughness: 0.7 });
@@ -7654,7 +7719,7 @@ body.android-optimized .zoom-btn {
             }
 
             createLampMesh(group) {
-                const segments = isMobile ? 12 : 20;
+                const segments = GFX.seg(12, 20);
 
                 // ── Glass envelope: classic A-shape bulb via a lathed profile ──
                 const glassProfile = [
@@ -7776,7 +7841,7 @@ body.android-optimized .zoom-btn {
 
             // AC Source - sine wave symbol inside a circle
             createACSourceMesh(group) {
-                const segments = isMobile ? 16 : 24;
+                const segments = GFX.seg(16, 24);
 
                 // Outer circle (source symbol)
                 const ringGeometry = new THREE.TorusGeometry(0.4, 0.05, 8, segments);
@@ -7804,7 +7869,7 @@ body.android-optimized .zoom-btn {
 
             // Motor - cylindrical body with shaft
             createMotorMesh(group) {
-                const segments = isMobile ? 10 : 18;
+                const segments = GFX.seg(10, 18);
 
                 // Motor body (cylinder)
                 const bodyGeometry = new THREE.CylinderGeometry(0.35, 0.35, 0.6, segments);
@@ -7841,7 +7906,7 @@ body.android-optimized .zoom-btn {
 
             // Speaker - cone shape with magnet base
             createSpeakerMesh(group) {
-                const segments = isMobile ? 10 : 18;
+                const segments = GFX.seg(10, 18);
 
                 // Speaker cone (truncated cone)
                 const coneGeometry = new THREE.CylinderGeometry(0.15, 0.4, 0.3, segments, 1, true);
@@ -7906,7 +7971,7 @@ body.android-optimized .zoom-btn {
 
             // Transformer - two coils with core
             createTransformerMesh(group) {
-                const segments = isMobile ? 10 : 18;
+                const segments = GFX.seg(10, 18);
 
                 // Core (E-shaped laminations represented as box)
                 const coreGeometry = new THREE.BoxGeometry(0.15, 0.8, 0.3);
@@ -7938,7 +8003,7 @@ body.android-optimized .zoom-btn {
 
             // Crystal oscillator — HC-49 metal can package with two leads
             createCrystalMesh(group) {
-                const segments = isMobile ? 10 : 18;
+                const segments = GFX.seg(10, 18);
 
                 // Metal can body (flat silver rectangular/capsule package)
                 const canGeometry = new THREE.BoxGeometry(0.7, 0.35, 0.22);
@@ -7971,7 +8036,7 @@ body.android-optimized .zoom-btn {
 
             // Ceramic disc capacitor — flat tan disc, distinct from electrolytic cylinder
             createCeramicCapacitorMesh(group) {
-                const segments = isMobile ? 10 : 18;
+                const segments = GFX.seg(10, 18);
 
                 // Flat disc body (ceramic disc cap shape)
                 const discGeometry = new THREE.CylinderGeometry(0.28, 0.28, 0.12, segments);
@@ -7994,7 +8059,7 @@ body.android-optimized .zoom-btn {
 
             // Zener diode — purple body with distinctive notched cathode band
             createZenerDiodeMesh(group) {
-                const segments = isMobile ? 10 : 18;
+                const segments = GFX.seg(10, 18);
 
                 // Purple-tinted body (distinguishes from regular diode)
                 const bodyGeometry = new THREE.CylinderGeometry(0.15, 0.15, 0.8, segments);
@@ -8030,7 +8095,7 @@ body.android-optimized .zoom-btn {
 
             // Photodiode — dark body with blue lens dome and light-ray indicators
             createPhotodiodeMesh(group) {
-                const segments = isMobile ? 10 : 18;
+                const segments = GFX.seg(10, 18);
 
                 // Dark body (like diode)
                 const bodyGeometry = new THREE.CylinderGeometry(0.15, 0.15, 0.8, segments);
@@ -8079,7 +8144,7 @@ body.android-optimized .zoom-btn {
 
             // Thermistor — small blue NTC bead with two leads (distinct from resistor)
             createThermistorMesh(group) {
-                const segments = isMobile ? 10 : 18;
+                const segments = GFX.seg(10, 18);
 
                 // NTC bead body — small round blue bead
                 const beadGeometry = new THREE.SphereGeometry(0.22, segments, segments);
@@ -8099,7 +8164,7 @@ body.android-optimized .zoom-btn {
 
             // Relay — blue coil housing with dark armature and mounting leads
             createRelayMesh(group) {
-                const segments = isMobile ? 10 : 18;
+                const segments = GFX.seg(10, 18);
 
                 // Coil housing body (rectangular blue block)
                 const bodyGeometry = new THREE.BoxGeometry(0.72, 0.52, 0.38);
@@ -8173,7 +8238,7 @@ body.android-optimized .zoom-btn {
                 }
             }
             createBJTNPNMesh(group) {
-                const segments = isMobile ? 10 : 18;
+                const segments = GFX.seg(10, 18);
                 // BJT body (TO-92 package)
                 const bodyGeometry = new THREE.CylinderGeometry(0.3, 0.3, 0.4, segments, 1, false, 0, Math.PI);
                 const bodyMaterial = new THREE.MeshStandardMaterial({ color: 0x1a1a1a, metalness: 0.05, roughness: 0.78 });
@@ -8202,7 +8267,7 @@ body.android-optimized .zoom-btn {
 
             // BJT PNP - TO-92 package with PNP marking
             createBJTPNPMesh(group) {
-                const segments = isMobile ? 10 : 18;
+                const segments = GFX.seg(10, 18);
                 // BJT body (TO-92 package)
                 const bodyGeometry = new THREE.CylinderGeometry(0.3, 0.3, 0.4, segments, 1, false, 0, Math.PI);
                 const bodyMaterial = new THREE.MeshStandardMaterial({ color: 0x1a1a1a, metalness: 0.05, roughness: 0.78 });
@@ -8231,7 +8296,7 @@ body.android-optimized .zoom-btn {
 
             // Darlington Pair - larger package with two transistors
             createDarlingtonMesh(group) {
-                const segments = isMobile ? 10 : 18;
+                const segments = GFX.seg(10, 18);
 
                 // Larger TO-220 style package
                 const bodyGeometry = new THREE.BoxGeometry(0.7, 0.5, 0.25);
@@ -8891,7 +8956,7 @@ body.android-optimized .zoom-btn {
                 this._jacketBaseColor   = radii.jacketColor;
                 this._jacketBaseOpacity = radii.jacketOpacity;
 
-                const cylSegs = isMobile ? 7 : 10;
+                const cylSegs = GFX.seg(7, 10);
 
                 for (let i = 0; i < path.length - 1; i++) {
                     const segStart = path[i];
@@ -9388,8 +9453,8 @@ body.android-optimized .zoom-btn {
                         renderer = new THREE.WebGLRenderer({ 
                             canvas: canvas,
                             alpha: false,
-                            antialias: !isMobile,
-                            powerPreference: isMobile ? "low-power" : "high-performance",
+                            antialias: GFX.aa,
+                            powerPreference: isMobile && GFX.tier === 'low' ? "low-power" : "high-performance",
                             failIfMajorPerformanceCaveat: false
                         });
                         _rendererOk = !!renderer;
@@ -9448,9 +9513,7 @@ body.android-optimized .zoom-btn {
                 // Other mobile is capped at 2× to retain retina sharpness.
                 // Cap desktop DPR at 2 too: above 2× (4K/Retina) the extra fill-rate
                 // is a large GPU cost for no perceptible sharpness gain.
-                renderer.setPixelRatio(isAndroid
-                    ? Math.min(window.devicePixelRatio, 1.5)
-                    : Math.min(window.devicePixelRatio, 2));
+                renderer.setPixelRatio(GFX.dpr);   // the Graphics level's ceiling (GFX above)
                 renderer.setSize(_vw, _vh);
                 renderer.setClearColor(0x090f1b, 1);   // = applySceneBackground(12, 222)
                 // Android System WebView (Capacitor) may have older GLSL compiler that
@@ -9461,9 +9524,10 @@ body.android-optimized .zoom-btn {
                 // current-flow particles are always visible.
                 renderer.toneMapping = isAndroid ? THREE.LinearToneMapping : THREE.ACESFilmicToneMapping;
                 renderer.toneMappingExposure = isAndroid ? 1.05 : 1.15;
-                // Soft shadows on capable (non-mobile) GPUs to ground the components and
-                // sell the PBR look. Mobile skips them to protect the frame/VRAM budget.
-                renderShadows = !isMobile;
+                // Soft shadows to ground the components and sell the PBR look. Since
+                // 31 Dec they follow the Graphics level: a phone gets them at Medium
+                // (the Auto default) on a 1024 map; Low skips them as before.
+                renderShadows = GFX.shadows;
                 renderer.shadowMap.enabled = renderShadows;
                 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
                 // sRGB encoding removed: Three.js r128 does not support
@@ -9513,7 +9577,7 @@ body.android-optimized .zoom-btn {
                 directionalLight.position.set(10, 10, 5);
                 if (renderShadows) {
                     directionalLight.castShadow = true;
-                    directionalLight.shadow.mapSize.set(2048, 2048);
+                    directionalLight.shadow.mapSize.set(GFX.shadowMap, GFX.shadowMap);
                     const sd = 45;
                     directionalLight.shadow.camera.left   = -sd;
                     directionalLight.shadow.camera.right  =  sd;
@@ -9879,8 +9943,34 @@ body.android-optimized .zoom-btn {
             });
         }
 
+        // Adaptive sharpness (GFX above): the average gap between frames over
+        // 30 frames steps the buffer a quarter up or down between 1x and the
+        // level's ceiling. A gap over 100 ms is the tab resting, not a frame.
+        let _gfxLast = 0, _gfxSum = 0, _gfxCount = 0;
+        function _gfxStep(now) {
+            if (GFX.hold || !renderer || !now) { _gfxLast = now || 0; return; }
+            const gap = _gfxLast ? now - _gfxLast : 0;
+            _gfxLast = now;
+            if (gap <= 0 || gap > 100) return;
+            _gfxSum += gap; _gfxCount += 1;
+            if (_gfxCount < 30) return;
+            const avg = _gfxSum / _gfxCount;
+            _gfxSum = 0; _gfxCount = 0;
+            let next = GFX.dpr;
+            if (avg > 23 && GFX.dpr > GFX.dprMin) next = Math.max(GFX.dprMin, GFX.dpr - 0.25);
+            else if (avg < 15 && GFX.dpr < GFX.dprMax) next = Math.min(GFX.dprMax, GFX.dpr + 0.25);
+            if (next !== GFX.dpr) {
+                GFX.dpr = next;
+                renderer.setPixelRatio(next);
+                const w = window.innerWidth || document.documentElement.clientWidth;
+                const h = window.innerHeight || document.documentElement.clientHeight;
+                if (w > 0 && h > 0) renderer.setSize(w, h);
+            }
+        }
+
         function animate(currentTime) {
             requestAnimationFrame(animate);
+            try { _gfxStep(currentTime); } catch (e) { /* never stops the loop */ }
             // The loop is re-queued FIRST, so a throw below cannot stop it. It
             // used to: one exception and the scene froze on whatever the last
             // clear left behind — a dark screen after a frame or two of correct
@@ -12100,9 +12190,7 @@ body.android-optimized .zoom-btn {
             if (w > 0 && h > 0) {
                 camera.aspect = w / h;
                 camera.updateProjectionMatrix();
-                renderer.setPixelRatio(isAndroid
-                    ? Math.min(window.devicePixelRatio, 1.5)
-                    : Math.min(window.devicePixelRatio, 2));
+                renderer.setPixelRatio(GFX.dpr);
                 renderer.setSize(w, h);
             }
         }

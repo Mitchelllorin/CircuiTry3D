@@ -43,6 +43,7 @@ import {
   type DamageUniforms,
 } from "./damageShader";
 import { isMobile } from "../../utils/mobilePerformance";
+import { arenaGraphics, gfxHold, readGraphicsLevel } from "../../lib/graphicsLevels";
 import type { Vec2 } from "../../schematic/types";
 import { STRESS_MAX, powerAt, voltageAt } from "./stressTest";
 import { SHORT_CLEAR_POP_MS, SHORT_OHMS, shortStage } from "./shortFailure";
@@ -2587,9 +2588,18 @@ export function ArenaScene({
       // Dropping to 1.5x cuts the fragment load ~44%, and at that density MSAA
       // buys little on a ~400 ppi screen.
       const onPhone = isMobile();
+      // Settings → Graphics (lib/graphicsLevels): antialiasing, the resolution
+      // ceiling and the shadow map. Low on a phone is the Arena as it was.
+      const gfx = arenaGraphics(
+        readGraphicsLevel(),
+        onPhone,
+        window.devicePixelRatio || 1,
+        (navigator as Navigator & { deviceMemory?: number }).deviceMemory,
+      );
+      const holdSharpness = gfxHold();
       renderer = new THREE.WebGLRenderer({
         canvas,
-        antialias: !onPhone,
+        antialias: gfx.antialias,
         alpha: false,
         powerPreference: "high-performance",
       });
@@ -2614,7 +2624,7 @@ export function ArenaScene({
         }
         console.error("THREE.WebGLProgram: shader error", why);
       };
-      const basePixelRatio = Math.min(window.devicePixelRatio, onPhone ? 1.5 : 2);
+      const basePixelRatio = gfx.pixelRatio;
       renderer.setPixelRatio(basePixelRatio);
       /**
        * ── Adaptive resolution ─────────────────────────────────────────────
@@ -2802,7 +2812,7 @@ export function ArenaScene({
       keyLight.shadow.camera.bottom = -shadowSpan;
       keyLight.shadow.camera.near = 1;
       keyLight.shadow.camera.far = 40;
-      keyLight.shadow.mapSize.set(onPhone ? 1024 : 2048, onPhone ? 1024 : 2048);
+      keyLight.shadow.mapSize.set(gfx.shadowMap, gfx.shadowMap);
       // Bias against the acne that a low-angle key produces on near-flat
       // surfaces (the floor, the faceplate) — normalBias handles the sloped
       // cases the constant bias cannot.
@@ -4863,7 +4873,7 @@ export function ArenaScene({
         // for good.
         pixelRatioFrameSum += frameDelta;
         pixelRatioFrameCount += 1;
-        if (pixelRatioFrameCount >= 30) {
+        if (pixelRatioFrameCount >= 30 && !holdSharpness) {
           const averageFrameMs = pixelRatioFrameSum / pixelRatioFrameCount;
           pixelRatioFrameSum = 0;
           pixelRatioFrameCount = 0;
