@@ -1340,7 +1340,9 @@ export default function Builder() {
       // nothing to re-center behind them.
       document.querySelectorAll(".workspace-mode-panel.open").forEach((el) => {
         const r = (el as HTMLElement).getBoundingClientRect();
-        if (r.height > 0 && r.width > 0) {
+        // A sheet that opens nearly to the top (the Arcade) leaves no room to
+        // move the circuit into, so the circuit stays where it is behind it.
+        if (r.height > 0 && r.width > 0 && r.top > vh * 0.25) {
           bottom = Math.max(bottom, vh - r.top);
         }
       });
