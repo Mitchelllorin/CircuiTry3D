@@ -53,6 +53,8 @@ export default function PrivacyPolicy() {
           or passed to anyone else. Sharing is on by default; turn it off at any time in Settings → Simulation →{" "}
           <em>Share my runs (anonymous)</em>. Records already sent carry nothing that ties them to you, so they cannot
           be singled out for deletion.
+          The web version, the app opened in a browser, sends the same anonymous records, and the same switch turns
+          them off.
         </p>
 
         <h2>How We Use Your Information</h2>
