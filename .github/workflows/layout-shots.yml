@@ -18,6 +18,14 @@ concurrency:
 
 jobs:
   shots:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { size: 1366x768, phone: '' }
+          - { size: 1920x1080, phone: '' }
+          - { size: 1280x600, phone: '' }
+          - { size: 740x360, phone: '--phone' }
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
@@ -38,7 +46,7 @@ jobs:
           for i in $(seq 60); do curl -sf http://127.0.0.1:4173/legacy.html > /dev/null && exit 0; sleep 1; done
           cat preview.log; exit 1
       - name: Take the pictures
-        run: node scripts/layout-shots.mjs --url http://127.0.0.1:4173/ --out shots
+        run: node scripts/layout-shots.mjs --url http://127.0.0.1:4173/ --size ${{ matrix.size }} ${{ matrix.phone }} --out shots
       - name: Post to the layout-shots branch
         if: always()
         run: |
@@ -49,6 +57,7 @@ jobs:
           git fetch origin layout-shots:layout-shots 2>/dev/null && git checkout layout-shots || git checkout --orphan layout-shots
           git rm -rq --cached . 2>/dev/null || true
           find . -mindepth 1 -maxdepth 1 ! -name .git ! -name runs -exec rm -rf {} +
-          mkdir -p "runs/$sha" && cp -r /tmp/post/. "runs/$sha/"
-          git add runs && git commit -qm "Layout shots $sha" && git push origin layout-shots
+          mkdir -p "runs/$sha/${{ matrix.size }}" && cp -r /tmp/post/. "runs/$sha/${{ matrix.size }}/"
+          git add runs && git commit -qm "Layout shots $sha ${{ matrix.size }}"
+          for i in 1 2 3 4 5 6; do git push origin layout-shots && exit 0; git pull --rebase -q origin layout-shots; sleep $((i*3)); done; exit 1
 

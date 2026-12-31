@@ -1,57 +1,122 @@
 #!/usr/bin/env node
-// Temporary: Arena header and Part vs part at desktop sizes, and the lamp up close.
+// Temporary (not for main): a tour of every screen at one window size, with a
+// picture of each and a check of every button: cut off, covered, too small,
+// or sitting over the middle of the model.
 import { chromium } from 'playwright';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 const args = process.argv.slice(2);
 const flag = (n, d) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : d; };
 const BASE = flag('--url', 'http://127.0.0.1:4173/');
+const SIZE = flag('--size', '1366x768');
+const PHONE = args.includes('--phone');
 const OUT = flag('--out', 'shots');
+const [W, H] = SIZE.split('x').map(Number);
 mkdirSync(OUT, { recursive: true });
-const report = {};
 const browser = await chromium.launch({ headless: true, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0';
-const rects = (page) => page.evaluate(() => {
-  const r = (sel) => { const e = document.querySelector(sel); if (!e) return null; const b = e.getBoundingClientRect(); return [Math.round(b.top), Math.round(b.bottom), Math.round(b.left), Math.round(b.right)]; };
-  return { nav: r('.workspace-mode-bar'), quickbar: r('.arena-quickbar'), bar: r('.arena-quickbar__bar'), inline: document.querySelector('.arena-quickbar')?.style.insetBlockStart };
-});
-for (const [w, h] of [[1920, 1080], [1920, 992], [1536, 864], [1366, 768], [1280, 720]]) {
-  const id = `${w}x${h}`;
-  const ctx = await browser.newContext({ viewport: { width: w, height: h }, userAgent: UA });
-  await ctx.addInitScript(() => { try { localStorage.setItem('circuitry3d:circuit-sweep:dismissed:v1', '1'); } catch {} });
-  const page = await ctx.newPage();
-  const log = [];
-  page.on('console', (m) => { if (/Arena|shader|error/i.test(m.text())) log.push(m.text().slice(0, 200)); });
-  await page.goto(new URL('#/app', BASE).href, { waitUntil: 'domcontentloaded', timeout: 180000 });
-  await page.waitForTimeout(14000);
-  if (w === 1366) {
-    // The lamp up close, in Build.
-    const frame = page.frames().find((f) => /legacy\.html/.test(f.url()));
-    if (frame) {
-      await frame.evaluate(() => {
-        const lamp = (window.components || components).find((c) => c.type === 'lamp');
-        if (!lamp) return;
-        cameraTarget.copy(lamp.mesh.position);
-        cameraDistance = 4.5;
-        updateCameraPosition();
-      }).catch((e) => log.push('lamp: ' + e));
-      await page.waitForTimeout(2500);
-      await page.screenshot({ path: join(OUT, `build-lamp-close.png`) });
+const UA = PHONE
+  ? 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36'
+  : 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0';
+const ctx = await browser.newContext({ viewport: { width: W, height: H }, userAgent: UA, isMobile: PHONE, hasTouch: PHONE, deviceScaleFactor: 1 });
+await ctx.addInitScript(() => { try { localStorage.setItem('circuitry3d:circuit-sweep:dismissed:v1', '1'); } catch {} });
+const page = await ctx.newPage();
+const report = { size: SIZE, phone: PHONE, screens: [] };
+const errors = [];
+page.on('pageerror', (e) => errors.push(String(e).slice(0, 200)));
+
+// The check runs in the page (and in each same-origin frame for landing).
+const audit = (mid) => page.evaluate((mid) => {
+  const vw = innerWidth, vh = innerHeight;
+  const out = { offscreen: [], covered: [], small: [], middle: [] };
+  const name = (e) => (e.getAttribute('aria-label') || e.textContent || e.className || e.tagName).toString().replace(/\s+/g, ' ').trim().slice(0, 50);
+  const shown = (e) => {
+    const s = getComputedStyle(e);
+    if (s.visibility === 'hidden' || s.display === 'none' || +s.opacity < 0.05) return false;
+    let p = e; while (p) { const ps = getComputedStyle(p); if (+ps.opacity < 0.05 || ps.visibility === 'hidden') return false; p = p.parentElement; }
+    const r = e.getBoundingClientRect(); return r.width > 2 && r.height > 2;
+  };
+  const scroller = (e) => { let p = e.parentElement; while (p && p !== document.body) { const s = getComputedStyle(p); if (/(auto|scroll)/.test(s.overflowX + s.overflowY) && (p.scrollHeight > p.clientHeight + 1 || p.scrollWidth > p.clientWidth + 1)) return p; p = p.parentElement; } return null; };
+  const els = [...document.querySelectorAll('button, a[href], input:not([type=hidden]), select, textarea, [role=button], [role=tab], [role=slider]')].filter(shown);
+  for (const e of els) {
+    const r = e.getBoundingClientRect();
+    const sc = scroller(e);
+    const entirelyOut = r.right <= 0 || r.bottom <= 0 || r.left >= vw || r.top >= vh;
+    const partOut = !entirelyOut && (r.left < -1 || r.top < -1 || r.right > vw + 1 || r.bottom > vh + 1);
+    if ((partOut || entirelyOut) && !sc) out.offscreen.push({ n: name(e), r: [r.left, r.top, r.right, r.bottom].map(Math.round), whole: entirelyOut });
+    const cx = Math.min(vw - 1, Math.max(0, r.left + r.width / 2)), cy = Math.min(vh - 1, Math.max(0, r.top + r.height / 2));
+    if (!entirelyOut) {
+      const hit = document.elementFromPoint(cx, cy);
+      if (hit && hit !== e && !e.contains(hit) && !hit.contains(e)) out.covered.push({ n: name(e), by: name(hit) + ' <' + hit.tagName.toLowerCase() + '.' + String(hit.className).split(' ')[0] + '>', at: [Math.round(cx), Math.round(cy)] });
+    }
+    if (Math.min(r.width, r.height) < 32 && !entirelyOut) out.small.push({ n: name(e), wh: [Math.round(r.width), Math.round(r.height)] });
+  }
+  if (mid) {
+    // What sits over the middle of the model: a 5x5 grid over the central 30%.
+    const seen = new Set();
+    for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) {
+      const x = vw * (0.35 + 0.075 * i), y = vh * (0.35 + 0.075 * j);
+      const hit = document.elementFromPoint(x, y); if (!hit) continue;
+      if (/^(CANVAS|IFRAME|HTML|BODY|MAIN)$/.test(hit.tagName)) continue;
+      const s = getComputedStyle(hit);
+      const k = hit.tagName.toLowerCase() + '.' + String(hit.className).split(' ')[0];
+      if (s.backgroundColor === 'rgba(0, 0, 0, 0)' && !hit.textContent.trim()) continue;
+      if (!seen.has(k)) { seen.add(k); out.middle.push(k + ' "' + name(hit) + '"'); }
     }
   }
-  await page.getByRole('button', { name: 'Open the Arena' }).first().click().catch((e) => log.push('arena: ' + e));
-  await page.waitForTimeout(10000);
-  report[id] = { solo: await rects(page) };
-  await page.screenshot({ path: join(OUT, `arena-${id}.png`) });
-  const pvp = page.getByRole('button', { name: /^Part vs part$/ });
-  if (await pvp.count()) {
-    await pvp.first().click().catch((e) => log.push('pvp: ' + e));
-    await page.waitForTimeout(8000);
-    await page.screenshot({ path: join(OUT, `arena-part-vs-part-${id}.png`) });
-    report[id].pvp = await rects(page);
-  } else log.push('no Part vs part button');
-  report[id].log = log.slice(0, 12);
-  await ctx.close();
+  out.scroll = { w: document.documentElement.scrollWidth > vw + 1, h: document.documentElement.scrollHeight > vh + 1 };
+  return out;
+}, mid);
+
+let n = 0;
+async function shot(id, { mid = false, wait = 2500 } = {}) {
+  await page.waitForTimeout(wait);
+  const file = `${String(++n).padStart(2, '0')}-${id}.png`;
+  await page.screenshot({ path: join(OUT, file), timeout: 120000 }).catch((e) => errors.push(id + ' shot: ' + e));
+  let a = null; try { a = await audit(mid); } catch (e) { a = { error: String(e).slice(0, 200) }; }
+  report.screens.push({ id, file, url: page.url(), ...a });
 }
+const click = async (loc, what) => { try { await loc.first().click({ timeout: 8000 }); return true; } catch (e) { errors.push(what + ': ' + String(e).split('\n')[0]); return false; } };
+const legacy = () => page.frames().find((f) => /legacy\.html/.test(f.url()));
+
+// 1. Start screen
+await page.goto(new URL('#/', BASE).href, { waitUntil: 'domcontentloaded', timeout: 180000 });
+await shot('start', { wait: 9000 });
+// 2. Build
+await page.goto(new URL('#/app', BASE).href, { waitUntil: 'domcontentloaded', timeout: 180000 });
+await shot('build', { mid: true, wait: 15000 });
+if (await click(page.locator('.builder-menu-toggle-left'), 'library')) { await shot('build-library-open', { mid: true }); await click(page.locator('.builder-menu-toggle-left'), 'library close'); }
+if (await click(page.getByRole('button', { name: 'Toggle quick actions and tools' }), 'quick tools')) { await shot('build-quick-tools', { mid: true }); await click(page.getByRole('button', { name: 'Toggle quick actions and tools' }), 'quick tools close'); }
+// Dancers
+const f = legacy();
+if (f) { await f.evaluate(() => window.__ct3dShowNow && window.__ct3dShowNow()).catch((e) => errors.push('dancers: ' + e)); await shot('build-dancers', { mid: true, wait: 6000 }); await page.mouse.move(W / 2, H / 2); await page.mouse.click(5, H / 2).catch(() => {}); await page.waitForTimeout(1500); }
+// 3. Each mode in the top bar
+for (const label of ['Practice', 'Troubleshoot', 'Learn', 'Help', 'Wire Guide', 'Textbook', 'Pricing', 'Arcade', 'Classroom', 'Community', 'Gallery', 'Account', 'Settings']) {
+  await page.goto(new URL('#/app', BASE).href, { waitUntil: 'domcontentloaded' });
+  await page.waitForTimeout(3000);
+  const btn = label === 'Settings' ? page.getByRole('button', { name: 'Settings', exact: true }) : page.getByRole('button', { name: `${label} mode` });
+  if (await click(btn, label)) await shot('mode-' + label.toLowerCase().replace(/\s+/g, '-'), { wait: 4500, mid: ['Practice', 'Troubleshoot', 'Learn'].includes(label) });
+}
+for (const r of ['upgrade', 'pricing', 'settings']) { await page.goto(new URL('#/' + r, BASE).href, { waitUntil: 'domcontentloaded' }); await shot('route-' + r, { wait: 5000 }); }
+// 4. The Arena and each of its modes and sheets
+await page.goto(new URL('#/app', BASE).href, { waitUntil: 'domcontentloaded' });
+await page.waitForTimeout(12000);
+if (await click(page.getByRole('button', { name: 'Open the Arena' }), 'arena')) {
+  await shot('arena-solo', { mid: true, wait: 10000 });
+  for (const s of ['Parts', 'Conditions', 'Results']) {
+    const b = page.locator('.arena-quickbar__btn', { has: page.locator('.arena-quickbar__label', { hasText: new RegExp('^' + s + '$') }) });
+    if (await click(b, 'sheet ' + s)) { await shot('arena-solo-' + s.toLowerCase(), { mid: true }); await click(b, 'close ' + s); }
+  }
+  const run = page.locator('button', { has: page.locator('.arena-quickbar__label', { hasText: /^Run$/ }) });
+  if (await click(run, 'run')) { await shot('arena-solo-running', { mid: true, wait: 4000 }); await shot('arena-solo-fail-moment', { mid: true, wait: 9000 }); await shot('arena-solo-after', { mid: true, wait: 12000 }); }
+  for (const m of ['Battle', 'Part vs part']) {
+    if (await click(page.locator('button', { hasText: new RegExp('^\\s*' + m) }), 'mode ' + m)) {
+      const id = 'arena-' + m.toLowerCase().replace(/\s+/g, '-');
+      await shot(id, { mid: true, wait: 7000 });
+      const b = page.locator('.arena-quickbar__btn', { has: page.locator('.arena-quickbar__label', { hasText: /^Parts$/ }) });
+      if (await click(b, id + ' parts')) { await shot(id + '-parts', { mid: true }); await click(b, 'close'); }
+    }
+  }
+}
+report.errors = errors;
 writeFileSync(join(OUT, 'report.json'), JSON.stringify(report, null, 1));
 await browser.close();
