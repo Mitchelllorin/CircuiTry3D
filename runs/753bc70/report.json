@@ -1,0 +1,143 @@
+{
+ "1920x1080": {
+  "solo": {
+   "nav": [
+    12,
+    58,
+    360,
+    1560
+   ],
+   "quickbar": [
+    64,
+    104,
+    12,
+    1908
+   ],
+   "bar": [
+    64,
+    104,
+    12,
+    1908
+   ],
+   "inline": "64px"
+  },
+  "log": [
+   "[ClassroomAPI] Falling back to local document Error: Classroom function error\n    at fg (http://127.0.0.1:4173/assets/main-BYocBNrL.js:56:7703)\n    at async uR (http://127.0.0.1:4173/assets/main-BYocB",
+   "[ClassroomAPI] Falling back to local document Error: Classroom function error\n    at fg (http://127.0.0.1:4173/assets/main-BYocBNrL.js:56:7703)\n    at async uR (http://127.0.0.1:4173/assets/main-BYocB",
+   "THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.",
+   "no Part vs part button"
+  ]
+ },
+ "1920x992": {
+  "solo": {
+   "nav": [
+    12,
+    58,
+    360,
+    1560
+   ],
+   "quickbar": [
+    64,
+    104,
+    12,
+    1908
+   ],
+   "bar": [
+    64,
+    104,
+    12,
+    1908
+   ],
+   "inline": "64px"
+  },
+  "log": [
+   "[ClassroomAPI] Falling back to local document Error: Classroom function error\n    at fg (http://127.0.0.1:4173/assets/main-BYocBNrL.js:56:7703)\n    at async uR (http://127.0.0.1:4173/assets/main-BYocB",
+   "[ClassroomAPI] Falling back to local document Error: Classroom function error\n    at fg (http://127.0.0.1:4173/assets/main-BYocBNrL.js:56:7703)\n    at async uR (http://127.0.0.1:4173/assets/main-BYocB",
+   "no Part vs part button"
+  ]
+ },
+ "1536x864": {
+  "solo": {
+   "nav": [
+    12,
+    58,
+    168,
+    1368
+   ],
+   "quickbar": [
+    64,
+    104,
+    12,
+    1524
+   ],
+   "bar": [
+    64,
+    104,
+    12,
+    1524
+   ],
+   "inline": "64px"
+  },
+  "log": [
+   "[ClassroomAPI] Falling back to local document Error: Classroom function error\n    at fg (http://127.0.0.1:4173/assets/main-BYocBNrL.js:56:7703)\n    at async uR (http://127.0.0.1:4173/assets/main-BYocB",
+   "[ClassroomAPI] Falling back to local document Error: Classroom function error\n    at fg (http://127.0.0.1:4173/assets/main-BYocBNrL.js:56:7703)\n    at async uR (http://127.0.0.1:4173/assets/main-BYocB",
+   "no Part vs part button"
+  ]
+ },
+ "1366x768": {
+  "solo": {
+   "nav": [
+    12,
+    58,
+    83,
+    1283
+   ],
+   "quickbar": [
+    64,
+    104,
+    12,
+    1354
+   ],
+   "bar": [
+    64,
+    104,
+    12,
+    1354
+   ],
+   "inline": "64px"
+  },
+  "log": [
+   "[ClassroomAPI] Falling back to local document Error: Classroom function error\n    at fg (http://127.0.0.1:4173/assets/main-BYocBNrL.js:56:7703)\n    at async uR (http://127.0.0.1:4173/assets/main-BYocB",
+   "[ClassroomAPI] Falling back to local document Error: Classroom function error\n    at fg (http://127.0.0.1:4173/assets/main-BYocBNrL.js:56:7703)\n    at async uR (http://127.0.0.1:4173/assets/main-BYocB",
+   "no Part vs part button"
+  ]
+ },
+ "1280x720": {
+  "solo": {
+   "nav": [
+    12,
+    58,
+    40,
+    1240
+   ],
+   "quickbar": [
+    64,
+    104,
+    12,
+    1268
+   ],
+   "bar": [
+    64,
+    104,
+    12,
+    1268
+   ],
+   "inline": "64px"
+  },
+  "log": [
+   "[ClassroomAPI] Falling back to local document Error: Classroom function error\n    at fg (http://127.0.0.1:4173/assets/main-BYocBNrL.js:56:7703)\n    at async uR (http://127.0.0.1:4173/assets/main-BYocB",
+   "[ClassroomAPI] Falling back to local document Error: Classroom function error\n    at fg (http://127.0.0.1:4173/assets/main-BYocBNrL.js:56:7703)\n    at async uR (http://127.0.0.1:4173/assets/main-BYocB",
+   "no Part vs part button"
+  ]
+ }
+}
