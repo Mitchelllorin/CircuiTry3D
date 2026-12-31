@@ -76,6 +76,7 @@ async function shot(id, { mid = false, wait = 2500 } = {}) {
   report.screens.push({ id, file, url: page.url(), ...a });
 }
 const click = async (loc, what) => { try { await loc.first().click({ timeout: 8000 }); return true; } catch (e) { errors.push(what + ': ' + String(e).split('\n')[0]); return false; } };
+const fresh = async (hash, wait) => { await page.goto('about:blank'); await page.goto(new URL(hash, BASE).href, { waitUntil: 'domcontentloaded', timeout: 180000 }); await page.waitForTimeout(wait); };
 const legacy = () => page.frames().find((f) => /legacy\.html/.test(f.url()));
 
 // 1. Start screen
@@ -88,18 +89,19 @@ if (await click(page.locator('.builder-menu-toggle-left'), 'library')) { await s
 if (await click(page.getByRole('button', { name: 'Toggle quick actions and tools' }), 'quick tools')) { await shot('build-quick-tools', { mid: true }); await click(page.getByRole('button', { name: 'Toggle quick actions and tools' }), 'quick tools close'); }
 // Dancers
 const f = legacy();
-if (f) { await f.evaluate(() => window.__ct3dShowNow && window.__ct3dShowNow()).catch((e) => errors.push('dancers: ' + e)); await shot('build-dancers', { mid: true, wait: 6000 }); await page.mouse.move(W / 2, H / 2); await page.mouse.click(5, H / 2).catch(() => {}); await page.waitForTimeout(1500); }
+if (f) { await f.evaluate(() => window.__ct3dShowNow && window.__ct3dShowNow()).catch((e) => errors.push('dancers: ' + e)); await shot('build-dancers', { mid: true, wait: 6000 }); }
 // 3. Each mode in the top bar
 for (const label of ['Practice', 'Troubleshoot', 'Learn', 'Help', 'Wire Guide', 'Textbook', 'Pricing', 'Arcade', 'Classroom', 'Community', 'Gallery', 'Account', 'Settings']) {
-  await page.goto(new URL('#/app', BASE).href, { waitUntil: 'domcontentloaded' });
-  await page.waitForTimeout(3000);
+  await fresh('#/app', 9000);
   const btn = label === 'Settings' ? page.getByRole('button', { name: 'Settings', exact: true }) : page.getByRole('button', { name: `${label} mode` });
   if (await click(btn, label)) await shot('mode-' + label.toLowerCase().replace(/\s+/g, '-'), { wait: 4500, mid: ['Practice', 'Troubleshoot', 'Learn'].includes(label) });
 }
-for (const r of ['upgrade', 'pricing', 'settings']) { await page.goto(new URL('#/' + r, BASE).href, { waitUntil: 'domcontentloaded' }); await shot('route-' + r, { wait: 5000 }); }
+for (const r of ['upgrade', 'pricing', 'settings']) { await fresh('#/' + r, 2000); await shot('route-' + r, { wait: 4000 }); }
+// The numbers behind the readout
+await fresh('#/app', 12000);
+if (await click(page.locator('.ticker-wire-metric--watts'), 'readout')) await shot('build-numbers', { mid: true, wait: 3000 });
 // 4. The Arena and each of its modes and sheets
-await page.goto(new URL('#/app', BASE).href, { waitUntil: 'domcontentloaded' });
-await page.waitForTimeout(12000);
+await fresh('#/app', 12000);
 if (await click(page.getByRole('button', { name: 'Open the Arena' }), 'arena')) {
   await shot('arena-solo', { mid: true, wait: 10000 });
   for (const s of ['Parts', 'Conditions', 'Results']) {
