@@ -1,0 +1,477 @@
+{
+ "size": "1366x768",
+ "phone": false,
+ "screens": [
+  {
+   "id": "build",
+   "file": "01-build.png",
+   "url": "http://127.0.0.1:4173/#/app",
+   "offscreen": [
+    {
+     "n": "Close cinematic panel",
+     "r": [
+      981,
+      787,
+      1006,
+      810
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Orbit Sweep preset",
+     "r": [
+      360,
+      850,
+      516,
+      907
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Atom Dive preset",
+     "r": [
+      524,
+      850,
+      679,
+      907
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Lattice Drift preset",
+     "r": [
+      687,
+      850,
+      843,
+      907
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Component Focus preset",
+     "r": [
+      851,
+      850,
+      1006,
+      907
+     ],
+     "whole": true
+    },
+    {
+     "n": "+ Add Waypoint",
+     "r": [
+      360,
+      990,
+      470,
+      1018
+     ],
+     "whole": true
+    },
+    {
+     "n": "📷 Capture Frame",
+     "r": [
+      360,
+      1032,
+      485,
+      1060
+     ],
+     "whole": true
+    },
+    {
+     "n": "⏺ Start Recording",
+     "r": [
+      493,
+      1032,
+      612,
+      1060
+     ],
+     "whole": true
+    }
+   ],
+   "covered": [
+    {
+     "n": "Account mode",
+     "by": "builder-iframe <iframe.builder-iframe>",
+     "at": [
+      1354,
+      35
+     ]
+    },
+    {
+     "n": "Watts: 1.31 W. Open the numbers.",
+     "by": "builder-iframe <iframe.builder-iframe>",
+     "at": [
+      50,
+      92
+     ]
+    },
+    {
+     "n": "Current: 109 mA. Open the numbers.",
+     "by": "builder-iframe <iframe.builder-iframe>",
+     "at": [
+      135,
+      92
+     ]
+    },
+    {
+     "n": "Resistance: 110.2 Ω. Open the numbers.",
+     "by": "builder-iframe <iframe.builder-iframe>",
+     "at": [
+      220,
+      92
+     ]
+    },
+    {
+     "n": "Voltage: 12.0 V. Open the numbers.",
+     "by": "builder-iframe <iframe.builder-iframe>",
+     "at": [
+      302,
+      92
+     ]
+    },
+    {
+     "n": "Temperature: 96.3°C, R1 +71.3 K · θ 60 °C/W · Σ 1.",
+     "by": "builder-iframe <iframe.builder-iframe>",
+     "at": [
+      384,
+      92
+     ]
+    }
+   ],
+   "small": [
+    {
+     "n": "Build mode",
+     "wh": [
+      70,
+      26
+     ]
+    },
+    {
+     "n": "Practice mode",
+     "wh": [
+      88,
+      26
+     ]
+    },
+    {
+     "n": "Troubleshoot mode",
+     "wh": [
+      119,
+      26
+     ]
+    },
+    {
+     "n": "Learn mode",
+     "wh": [
+      72,
+      26
+     ]
+    },
+    {
+     "n": "Help mode",
+     "wh": [
+      65,
+      26
+     ]
+    },
+    {
+     "n": "Wire Guide mode",
+     "wh": [
+      106,
+      26
+     ]
+    },
+    {
+     "n": "Textbook mode",
+     "wh": [
+      94,
+      26
+     ]
+    },
+    {
+     "n": "Pricing mode",
+     "wh": [
+      81,
+      26
+     ]
+    },
+    {
+     "n": "Arcade mode",
+     "wh": [
+      81,
+      26
+     ]
+    },
+    {
+     "n": "Classroom mode",
+     "wh": [
+      104,
+      26
+     ]
+    },
+    {
+     "n": "Community mode",
+     "wh": [
+      109,
+      26
+     ]
+    },
+    {
+     "n": "Gallery mode",
+     "wh": [
+      81,
+      26
+     ]
+    },
+    {
+     "n": "Account mode",
+     "wh": [
+      89,
+      26
+     ]
+    }
+   ],
+   "middle": [],
+   "scroll": {
+    "w": false,
+    "h": false
+   }
+  },
+  {
+   "id": "mode-arcade",
+   "file": "02-mode-arcade.png",
+   "url": "http://127.0.0.1:4173/#/app",
+   "offscreen": [
+    {
+     "n": "Close cinematic panel",
+     "r": [
+      981,
+      787,
+      1006,
+      810
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Orbit Sweep preset",
+     "r": [
+      360,
+      850,
+      516,
+      907
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Atom Dive preset",
+     "r": [
+      524,
+      850,
+      679,
+      907
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Lattice Drift preset",
+     "r": [
+      687,
+      850,
+      843,
+      907
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Component Focus preset",
+     "r": [
+      851,
+      850,
+      1006,
+      907
+     ],
+     "whole": true
+    },
+    {
+     "n": "+ Add Waypoint",
+     "r": [
+      360,
+      990,
+      470,
+      1018
+     ],
+     "whole": true
+    },
+    {
+     "n": "📷 Capture Frame",
+     "r": [
+      360,
+      1032,
+      485,
+      1060
+     ],
+     "whole": true
+    },
+    {
+     "n": "⏺ Start Recording",
+     "r": [
+      493,
+      1032,
+      612,
+      1060
+     ],
+     "whole": true
+    }
+   ],
+   "covered": [
+    {
+     "n": "Account mode",
+     "by": "builder-iframe <iframe.builder-iframe>",
+     "at": [
+      1354,
+      35
+     ]
+    },
+    {
+     "n": "Watts: 1.31 W. Open the numbers.",
+     "by": "builder-iframe <iframe.builder-iframe>",
+     "at": [
+      50,
+      92
+     ]
+    },
+    {
+     "n": "Current: 109 mA. Open the numbers.",
+     "by": "builder-iframe <iframe.builder-iframe>",
+     "at": [
+      135,
+      92
+     ]
+    },
+    {
+     "n": "Resistance: 110.2 Ω. Open the numbers.",
+     "by": "builder-iframe <iframe.builder-iframe>",
+     "at": [
+      220,
+      92
+     ]
+    },
+    {
+     "n": "Voltage: 12.0 V. Open the numbers.",
+     "by": "builder-iframe <iframe.builder-iframe>",
+     "at": [
+      302,
+      92
+     ]
+    },
+    {
+     "n": "Temperature: 96.3°C, R1 +71.3 K · θ 60 °C/W · Σ 1.",
+     "by": "builder-iframe <iframe.builder-iframe>",
+     "at": [
+      384,
+      92
+     ]
+    }
+   ],
+   "small": [
+    {
+     "n": "Build mode",
+     "wh": [
+      70,
+      26
+     ]
+    },
+    {
+     "n": "Practice mode",
+     "wh": [
+      88,
+      26
+     ]
+    },
+    {
+     "n": "Troubleshoot mode",
+     "wh": [
+      119,
+      26
+     ]
+    },
+    {
+     "n": "Learn mode",
+     "wh": [
+      72,
+      26
+     ]
+    },
+    {
+     "n": "Help mode",
+     "wh": [
+      65,
+      26
+     ]
+    },
+    {
+     "n": "Wire Guide mode",
+     "wh": [
+      106,
+      26
+     ]
+    },
+    {
+     "n": "Textbook mode",
+     "wh": [
+      94,
+      26
+     ]
+    },
+    {
+     "n": "Pricing mode",
+     "wh": [
+      81,
+      26
+     ]
+    },
+    {
+     "n": "Arcade mode",
+     "wh": [
+      89,
+      29
+     ]
+    },
+    {
+     "n": "Classroom mode",
+     "wh": [
+      104,
+      26
+     ]
+    },
+    {
+     "n": "Community mode",
+     "wh": [
+      109,
+      26
+     ]
+    },
+    {
+     "n": "Gallery mode",
+     "wh": [
+      81,
+      26
+     ]
+    },
+    {
+     "n": "Account mode",
+     "wh": [
+      89,
+      26
+     ]
+    }
+   ],
+   "middle": [],
+   "scroll": {
+    "w": false,
+    "h": false
+   }
+  }
+ ],
+ "errors": []
+}
