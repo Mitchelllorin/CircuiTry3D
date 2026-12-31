@@ -1,0 +1,1188 @@
+{
+ "sizes": {
+  "laptop-1366x768": {
+   "boxes": [
+    {
+     "doc": 0,
+     "sel": ".unified-action-bar",
+     "cls": "unified-action-bar",
+     "label": "Quick actions",
+     "x": 0,
+     "y": 280,
+     "w": 52,
+     "h": 373
+    },
+    {
+     "doc": 0,
+     "sel": ".unified-action-bar > *",
+     "cls": "edge-action-btn edge-action-btn--clear",
+     "label": "Clear the board",
+     "x": 0,
+     "y": 379,
+     "w": 52,
+     "h": 52
+    },
+    {
+     "doc": 0,
+     "sel": ".unified-action-bar > *",
+     "cls": "edge-action-btn edge-action-btn--wire",
+     "label": "Enter wire mode",
+     "x": 0,
+     "y": 439,
+     "w": 52,
+     "h": 52
+    },
+    {
+     "doc": 0,
+     "sel": ".unified-action-bar > *",
+     "cls": "edge-action-btn edge-action-btn--simulate",
+     "label": "Run simulation",
+     "x": 0,
+     "y": 499,
+     "w": 52,
+     "h": 52
+    },
+    {
+     "doc": 0,
+     "sel": ".unified-action-bar > *",
+     "cls": "edge-action-btn",
+     "label": "Undo last change",
+     "x": 0,
+     "y": 559,
+     "w": 52,
+     "h": 52
+    },
+    {
+     "doc": 0,
+     "sel": ".unified-action-bar > *",
+     "cls": "action-bar-cycle action-bar-cycle--tools",
+     "label": "Toggle quick actions and tools",
+     "x": 9,
+     "y": 619,
+     "w": 34,
+     "h": 34
+    },
+    {
+     "doc": 0,
+     "sel": ".circuit-zoom-controls",
+     "cls": "circuit-zoom-controls",
+     "label": "Zoom controls",
+     "x": 1324,
+     "y": 307,
+     "w": 34,
+     "h": 341
+    },
+    {
+     "doc": 0,
+     "sel": ".circuit-zoom-controls > *",
+     "cls": "circuit-zoom-btn circuit-zoom-btn--labeled circuit-zoom-btn--arena",
+     "label": "Open the Arena",
+     "x": 1324,
+     "y": 307,
+     "w": 34,
+     "h": 39
+    },
+    {
+     "doc": 0,
+     "sel": ".circuit-zoom-controls > *",
+     "cls": "circuit-zoom-btn",
+     "label": "Zoom in",
+     "x": 1324,
+     "y": 355,
+     "w": 34,
+     "h": 34
+    },
+    {
+     "doc": 0,
+     "sel": ".circuit-zoom-controls > *",
+     "cls": "circuit-zoom-btn",
+     "label": "Fit circuit to screen",
+     "x": 1324,
+     "y": 392,
+     "w": 34,
+     "h": 34
+    },
+    {
+     "doc": 0,
+     "sel": ".circuit-zoom-controls > *",
+     "cls": "circuit-zoom-btn",
+     "label": "Reset the view",
+     "x": 1324,
+     "y": 429,
+     "w": 34,
+     "h": 34
+    },
+    {
+     "doc": 0,
+     "sel": ".circuit-zoom-controls > *",
+     "cls": "circuit-zoom-btn",
+     "label": "Zoom out",
+     "x": 1324,
+     "y": 466,
+     "w": 34,
+     "h": 34
+    },
+    {
+     "doc": 0,
+     "sel": ".circuit-zoom-controls > *",
+     "cls": "circuit-zoom-btn",
+     "label": "Cycle component label detail (Names and values)",
+     "x": 1324,
+     "y": 503,
+     "w": 34,
+     "h": 34
+    },
+    {
+     "doc": 0,
+     "sel": ".circuit-zoom-controls > *",
+     "cls": "circuit-zoom-btn",
+     "label": "Open settings",
+     "x": 1324,
+     "y": 540,
+     "w": 34,
+     "h": 34
+    },
+    {
+     "doc": 0,
+     "sel": ".circuit-zoom-controls > *",
+     "cls": "circuit-zoom-btn",
+     "label": "3D Family",
+     "x": 1324,
+     "y": 577,
+     "w": 34,
+     "h": 34
+    },
+    {
+     "doc": 0,
+     "sel": ".circuit-zoom-controls > *",
+     "cls": "explode-control",
+     "label": "",
+     "x": 1324,
+     "y": 614,
+     "w": 34,
+     "h": 34
+    },
+    {
+     "doc": 0,
+     "sel": ".builder-menu-stage-left",
+     "cls": "builder-menu-stage builder-menu-stage-left",
+     "label": "LibraryAll─||─▣●+−Batter",
+     "x": -180,
+     "y": 124,
+     "w": 220,
+     "h": 499
+    },
+    {
+     "doc": 0,
+     "sel": ".builder-menu-toggle-left",
+     "cls": "builder-menu-toggle builder-menu-toggle-left",
+     "label": "Expand component library",
+     "x": 0,
+     "y": 124,
+     "w": 40,
+     "h": 148
+    },
+    {
+     "doc": 0,
+     "sel": ".workspace-mode-bar--global",
+     "cls": "workspace-mode-bar workspace-mode-bar--global",
+     "label": "BuildPracticeTroubleshoo",
+     "x": 83,
+     "y": 12,
+     "w": 1200,
+     "h": 46
+    }
+   ],
+   "errors": []
+  },
+  "laptop-1536x864": {
+   "boxes": [
+    {
+     "doc": 0,
+     "sel": ".unified-action-bar",
+     "cls": "unified-action-bar",
+     "label": "Quick actions",
+     "x": 0,
+     "y": 280,
+     "w": 52,
+     "h": 454
+    },
+    {
+     "doc": 0,
+     "sel": ".unified-action-bar > *",
+     "cls": "edge-action-btn edge-action-btn--clear",
+     "label": "Clear the board",
+     "x": 0,
+     "y": 460,
+     "w": 52,
+     "h": 52
+    },
+    {
+     "doc": 0,
+     "sel": ".unified-action-bar > *",
+     "cls": "edge-action-btn edge-action-btn--wire",
+     "label": "Enter wire mode",
+     "x": 0,
+     "y": 520,
+     "w": 52,
+     "h": 52
+    },
+    {
+     "doc": 0,
+     "sel": ".unified-action-bar > *",
+     "cls": "edge-action-btn edge-action-btn--simulate",
+     "label": "Run simulation",
+     "x": 0,
+     "y": 580,
+     "w": 52,
+     "h": 52
+    },
+    {
+     "doc": 0,
+     "sel": ".unified-action-bar > *",
+     "cls": "edge-action-btn",
+     "label": "Undo last change",
+     "x": 0,
+     "y": 640,
+     "w": 52,
+     "h": 52
+    },
+    {
+     "doc": 0,
+     "sel": ".unified-action-bar > *",
+     "cls": "action-bar-cycle action-bar-cycle--tools",
+     "label": "Toggle quick actions and tools",
+     "x": 9,
+     "y": 700,
+     "w": 34,
+     "h": 34
+    },
+    {
+     "doc": 0,
+     "sel": ".circuit-zoom-controls",
+     "cls": "circuit-zoom-controls",
+     "label": "Zoom controls",
+     "x": 1494,
+     "y": 403,
+     "w": 34,
+     "h": 341
+    },
+    {
+     "doc": 0,
+     "sel": ".circuit-zoom-controls > *",
+     "cls": "circuit-zoom-btn circuit-zoom-btn--labeled circuit-zoom-btn--arena",
+     "label": "Open the Arena",
+     "x": 1494,
+     "y": 403,
+     "w": 34,
+     "h": 39
+    },
+    {
+     "doc": 0,
+     "sel": ".circuit-zoom-controls > *",
+     "cls": "circuit-zoom-btn",
+     "label": "Zoom in",
+     "x": 1494,
+     "y": 451,
+     "w": 34,
+     "h": 34
+    },
+    {
+     "doc": 0,
+     "sel": ".circuit-zoom-controls > *",
+     "cls": "circuit-zoom-btn",
+     "label": "Fit circuit to screen",
+     "x": 1494,
+     "y": 488,
+     "w": 34,
+     "h": 34
+    },
+    {
+     "doc": 0,
+     "sel": ".circuit-zoom-controls > *",
+     "cls": "circuit-zoom-btn",
+     "label": "Reset the view",
+     "x": 1494,
+     "y": 525,
+     "w": 34,
+     "h": 34
+    },
+    {
+     "doc": 0,
+     "sel": ".circuit-zoom-controls > *",
+     "cls": "circuit-zoom-btn",
+     "label": "Zoom out",
+     "x": 1494,
+     "y": 562,
+     "w": 34,
+     "h": 34
+    },
+    {
+     "doc": 0,
+     "sel": ".circuit-zoom-controls > *",
+     "cls": "circuit-zoom-btn",
+     "label": "Cycle component label detail (Names and values)",
+     "x": 1494,
+     "y": 599,
+     "w": 34,
+     "h": 34
+    },
+    {
+     "doc": 0,
+     "sel": ".circuit-zoom-controls > *",
+     "cls": "circuit-zoom-btn",
+     "label": "Open settings",
+     "x": 1494,
+     "y": 636,
+     "w": 34,
+     "h": 34
+    },
+    {
+     "doc": 0,
+     "sel": ".circuit-zoom-controls > *",
+     "cls": "circuit-zoom-btn",
+     "label": "3D Family",
+     "x": 1494,
+     "y": 673,
+     "w": 34,
+     "h": 34
+    },
+    {
+     "doc": 0,
+     "sel": ".circuit-zoom-controls > *",
+     "cls": "explode-control",
+     "label": "",
+     "x": 1494,
+     "y": 710,
+     "w": 34,
+     "h": 34
+    },
+    {
+     "doc": 0,
+     "sel": ".builder-menu-stage-left",
+     "cls": "builder-menu-stage builder-menu-stage-left",
+     "label": "LibraryAll─||─▣●+−Batter",
+     "x": -180,
+     "y": 124,
+     "w": 220,
+     "h": 562
+    },
+    {
+     "doc": 0,
+     "sel": ".builder-menu-toggle-left",
+     "cls": "builder-menu-toggle builder-menu-toggle-left",
+     "label": "Expand component library",
+     "x": 0,
+     "y": 124,
+     "w": 40,
+     "h": 148
+    },
+    {
+     "doc": 0,
+     "sel": ".workspace-mode-bar--global",
+     "cls": "workspace-mode-bar workspace-mode-bar--global",
+     "label": "BuildPracticeTroubleshoo",
+     "x": 168,
+     "y": 12,
+     "w": 1200,
+     "h": 46
+    }
+   ],
+   "errors": []
+  },
+  "desktop-1920x1080": {
+   "boxes": [
+    {
+     "doc": 0,
+     "sel": ".unified-action-bar",
+     "cls": "unified-action-bar",
+     "label": "Quick actions",
+     "x": 0,
+     "y": 280,
+     "w": 52,
+     "h": 638
+    },
+    {
+     "doc": 0,
+     "sel": ".unified-action-bar > *",
+     "cls": "edge-action-btn edge-action-btn--clear",
+     "label": "Clear the board",
+     "x": 0,
+     "y": 644,
+     "w": 52,
+     "h": 52
+    },
+    {
+     "doc": 0,
+     "sel": ".unified-action-bar > *",
+     "cls": "edge-action-btn edge-action-btn--wire",
+     "label": "Enter wire mode",
+     "x": 0,
+     "y": 704,
+     "w": 52,
+     "h": 52
+    },
+    {
+     "doc": 0,
+     "sel": ".unified-action-bar > *",
+     "cls": "edge-action-btn edge-action-btn--simulate",
+     "label": "Run simulation",
+     "x": 0,
+     "y": 764,
+     "w": 52,
+     "h": 52
+    },
+    {
+     "doc": 0,
+     "sel": ".unified-action-bar > *",
+     "cls": "edge-action-btn",
+     "label": "Undo last change",
+     "x": 0,
+     "y": 824,
+     "w": 52,
+     "h": 52
+    },
+    {
+     "doc": 0,
+     "sel": ".unified-action-bar > *",
+     "cls": "action-bar-cycle action-bar-cycle--tools",
+     "label": "Toggle quick actions and tools",
+     "x": 9,
+     "y": 884,
+     "w": 34,
+     "h": 34
+    },
+    {
+     "doc": 0,
+     "sel": ".circuit-zoom-controls",
+     "cls": "circuit-zoom-controls",
+     "label": "Zoom controls",
+     "x": 1878,
+     "y": 619,
+     "w": 34,
+     "h": 341
+    },
+    {
+     "doc": 0,
+     "sel": ".circuit-zoom-controls > *",
+     "cls": "circuit-zoom-btn circuit-zoom-btn--labeled circuit-zoom-btn--arena",
+     "label": "Open the Arena",
+     "x": 1878,
+     "y": 619,
+     "w": 34,
+     "h": 39
+    },
+    {
+     "doc": 0,
+     "sel": ".circuit-zoom-controls > *",
+     "cls": "circuit-zoom-btn",
+     "label": "Zoom in",
+     "x": 1878,
+     "y": 667,
+     "w": 34,
+     "h": 34
+    },
+    {
+     "doc": 0,
+     "sel": ".circuit-zoom-controls > *",
+     "cls": "circuit-zoom-btn",
+     "label": "Fit circuit to screen",
+     "x": 1878,
+     "y": 704,
+     "w": 34,
+     "h": 34
+    },
+    {
+     "doc": 0,
+     "sel": ".circuit-zoom-controls > *",
+     "cls": "circuit-zoom-btn",
+     "label": "Reset the view",
+     "x": 1878,
+     "y": 741,
+     "w": 34,
+     "h": 34
+    },
+    {
+     "doc": 0,
+     "sel": ".circuit-zoom-controls > *",
+     "cls": "circuit-zoom-btn",
+     "label": "Zoom out",
+     "x": 1878,
+     "y": 778,
+     "w": 34,
+     "h": 34
+    },
+    {
+     "doc": 0,
+     "sel": ".circuit-zoom-controls > *",
+     "cls": "circuit-zoom-btn",
+     "label": "Cycle component label detail (Names and values)",
+     "x": 1878,
+     "y": 815,
+     "w": 34,
+     "h": 34
+    },
+    {
+     "doc": 0,
+     "sel": ".circuit-zoom-controls > *",
+     "cls": "circuit-zoom-btn",
+     "label": "Open settings",
+     "x": 1878,
+     "y": 852,
+     "w": 34,
+     "h": 34
+    },
+    {
+     "doc": 0,
+     "sel": ".circuit-zoom-controls > *",
+     "cls": "circuit-zoom-btn",
+     "label": "3D Family",
+     "x": 1878,
+     "y": 889,
+     "w": 34,
+     "h": 34
+    },
+    {
+     "doc": 0,
+     "sel": ".circuit-zoom-controls > *",
+     "cls": "explode-control",
+     "label": "",
+     "x": 1878,
+     "y": 926,
+     "w": 34,
+     "h": 34
+    },
+    {
+     "doc": 0,
+     "sel": ".builder-menu-stage-left",
+     "cls": "builder-menu-stage builder-menu-stage-left",
+     "label": "LibraryAll─||─▣●+−Batter",
+     "x": -180,
+     "y": 124,
+     "w": 220,
+     "h": 600
+    },
+    {
+     "doc": 0,
+     "sel": ".builder-menu-toggle-left",
+     "cls": "builder-menu-toggle builder-menu-toggle-left",
+     "label": "Expand component library",
+     "x": 0,
+     "y": 124,
+     "w": 40,
+     "h": 148
+    },
+    {
+     "doc": 0,
+     "sel": ".workspace-mode-bar--global",
+     "cls": "workspace-mode-bar workspace-mode-bar--global",
+     "label": "BuildPracticeTroubleshoo",
+     "x": 360,
+     "y": 12,
+     "w": 1200,
+     "h": 46
+    }
+   ],
+   "errors": []
+  },
+  "window-1280x720": {
+   "boxes": [
+    {
+     "doc": 0,
+     "sel": ".unified-action-bar",
+     "cls": "unified-action-bar",
+     "label": "Quick actions",
+     "x": 0,
+     "y": 280,
+     "w": 52,
+     "h": 332
+    },
+    {
+     "doc": 0,
+     "sel": ".unified-action-bar > *",
+     "cls": "edge-action-btn edge-action-btn--clear",
+     "label": "Clear the board",
+     "x": 0,
+     "y": 338,
+     "w": 52,
+     "h": 52
+    },
+    {
+     "doc": 0,
+     "sel": ".unified-action-bar > *",
+     "cls": "edge-action-btn edge-action-btn--wire",
+     "label": "Enter wire mode",
+     "x": 0,
+     "y": 398,
+     "w": 52,
+     "h": 52
+    },
+    {
+     "doc": 0,
+     "sel": ".unified-action-bar > *",
+     "cls": "edge-action-btn edge-action-btn--simulate",
+     "label": "Run simulation",
+     "x": 0,
+     "y": 458,
+     "w": 52,
+     "h": 52
+    },
+    {
+     "doc": 0,
+     "sel": ".unified-action-bar > *",
+     "cls": "edge-action-btn",
+     "label": "Undo last change",
+     "x": 0,
+     "y": 518,
+     "w": 52,
+     "h": 52
+    },
+    {
+     "doc": 0,
+     "sel": ".unified-action-bar > *",
+     "cls": "action-bar-cycle action-bar-cycle--tools",
+     "label": "Toggle quick actions and tools",
+     "x": 9,
+     "y": 578,
+     "w": 34,
+     "h": 34
+    },
+    {
+     "doc": 0,
+     "sel": ".circuit-zoom-controls",
+     "cls": "circuit-zoom-controls",
+     "label": "Zoom controls",
+     "x": 1238,
+     "y": 259,
+     "w": 34,
+     "h": 341
+    },
+    {
+     "doc": 0,
+     "sel": ".circuit-zoom-controls > *",
+     "cls": "circuit-zoom-btn circuit-zoom-btn--labeled circuit-zoom-btn--arena",
+     "label": "Open the Arena",
+     "x": 1238,
+     "y": 259,
+     "w": 34,
+     "h": 39
+    },
+    {
+     "doc": 0,
+     "sel": ".circuit-zoom-controls > *",
+     "cls": "circuit-zoom-btn",
+     "label": "Zoom in",
+     "x": 1238,
+     "y": 307,
+     "w": 34,
+     "h": 34
+    },
+    {
+     "doc": 0,
+     "sel": ".circuit-zoom-controls > *",
+     "cls": "circuit-zoom-btn",
+     "label": "Fit circuit to screen",
+     "x": 1238,
+     "y": 344,
+     "w": 34,
+     "h": 34
+    },
+    {
+     "doc": 0,
+     "sel": ".circuit-zoom-controls > *",
+     "cls": "circuit-zoom-btn",
+     "label": "Reset the view",
+     "x": 1238,
+     "y": 381,
+     "w": 34,
+     "h": 34
+    },
+    {
+     "doc": 0,
+     "sel": ".circuit-zoom-controls > *",
+     "cls": "circuit-zoom-btn",
+     "label": "Zoom out",
+     "x": 1238,
+     "y": 418,
+     "w": 34,
+     "h": 34
+    },
+    {
+     "doc": 0,
+     "sel": ".circuit-zoom-controls > *",
+     "cls": "circuit-zoom-btn",
+     "label": "Cycle component label detail (Names and values)",
+     "x": 1238,
+     "y": 455,
+     "w": 34,
+     "h": 34
+    },
+    {
+     "doc": 0,
+     "sel": ".circuit-zoom-controls > *",
+     "cls": "circuit-zoom-btn",
+     "label": "Open settings",
+     "x": 1238,
+     "y": 492,
+     "w": 34,
+     "h": 34
+    },
+    {
+     "doc": 0,
+     "sel": ".circuit-zoom-controls > *",
+     "cls": "circuit-zoom-btn",
+     "label": "3D Family",
+     "x": 1238,
+     "y": 529,
+     "w": 34,
+     "h": 34
+    },
+    {
+     "doc": 0,
+     "sel": ".circuit-zoom-controls > *",
+     "cls": "explode-control",
+     "label": "",
+     "x": 1238,
+     "y": 566,
+     "w": 34,
+     "h": 34
+    },
+    {
+     "doc": 0,
+     "sel": ".builder-menu-stage-left",
+     "cls": "builder-menu-stage builder-menu-stage-left",
+     "label": "LibraryAll─||─▣●+−Batter",
+     "x": -180,
+     "y": 124,
+     "w": 220,
+     "h": 468
+    },
+    {
+     "doc": 0,
+     "sel": ".builder-menu-toggle-left",
+     "cls": "builder-menu-toggle builder-menu-toggle-left",
+     "label": "Expand component library",
+     "x": 0,
+     "y": 124,
+     "w": 40,
+     "h": 148
+    },
+    {
+     "doc": 0,
+     "sel": ".workspace-mode-bar--global",
+     "cls": "workspace-mode-bar workspace-mode-bar--global",
+     "label": "BuildPracticeTroubleshoo",
+     "x": 40,
+     "y": 12,
+     "w": 1200,
+     "h": 46
+    }
+   ],
+   "errors": []
+  },
+  "window-1024x640": {
+   "boxes": [
+    {
+     "doc": 0,
+     "sel": ".unified-action-bar",
+     "cls": "unified-action-bar",
+     "label": "Quick actions",
+     "x": 0,
+     "y": 280,
+     "w": 94,
+     "h": 264
+    },
+    {
+     "doc": 0,
+     "sel": ".unified-action-bar > *",
+     "cls": "edge-action-btn edge-action-btn--clear",
+     "label": "Clear the board",
+     "x": 0,
+     "y": 312,
+     "w": 52,
+     "h": 52
+    },
+    {
+     "doc": 0,
+     "sel": ".unified-action-bar > *",
+     "cls": "edge-action-btn edge-action-btn--wire",
+     "label": "Enter wire mode",
+     "x": 0,
+     "y": 372,
+     "w": 52,
+     "h": 52
+    },
+    {
+     "doc": 0,
+     "sel": ".unified-action-bar > *",
+     "cls": "edge-action-btn edge-action-btn--simulate",
+     "label": "Run simulation",
+     "x": 0,
+     "y": 432,
+     "w": 52,
+     "h": 52
+    },
+    {
+     "doc": 0,
+     "sel": ".unified-action-bar > *",
+     "cls": "edge-action-btn",
+     "label": "Undo last change",
+     "x": 0,
+     "y": 492,
+     "w": 52,
+     "h": 52
+    },
+    {
+     "doc": 0,
+     "sel": ".unified-action-bar > *",
+     "cls": "action-bar-cycle action-bar-cycle--tools",
+     "label": "Toggle quick actions and tools",
+     "x": 60,
+     "y": 510,
+     "w": 34,
+     "h": 34
+    },
+    {
+     "doc": 0,
+     "sel": ".circuit-zoom-controls",
+     "cls": "circuit-zoom-controls",
+     "label": "Zoom controls",
+     "x": 982,
+     "y": 179,
+     "w": 34,
+     "h": 341
+    },
+    {
+     "doc": 0,
+     "sel": ".circuit-zoom-controls > *",
+     "cls": "circuit-zoom-btn circuit-zoom-btn--labeled circuit-zoom-btn--arena",
+     "label": "Open the Arena",
+     "x": 982,
+     "y": 179,
+     "w": 34,
+     "h": 39
+    },
+    {
+     "doc": 0,
+     "sel": ".circuit-zoom-controls > *",
+     "cls": "circuit-zoom-btn",
+     "label": "Zoom in",
+     "x": 982,
+     "y": 227,
+     "w": 34,
+     "h": 34
+    },
+    {
+     "doc": 0,
+     "sel": ".circuit-zoom-controls > *",
+     "cls": "circuit-zoom-btn",
+     "label": "Fit circuit to screen",
+     "x": 982,
+     "y": 264,
+     "w": 34,
+     "h": 34
+    },
+    {
+     "doc": 0,
+     "sel": ".circuit-zoom-controls > *",
+     "cls": "circuit-zoom-btn",
+     "label": "Reset the view",
+     "x": 982,
+     "y": 301,
+     "w": 34,
+     "h": 34
+    },
+    {
+     "doc": 0,
+     "sel": ".circuit-zoom-controls > *",
+     "cls": "circuit-zoom-btn",
+     "label": "Zoom out",
+     "x": 982,
+     "y": 338,
+     "w": 34,
+     "h": 34
+    },
+    {
+     "doc": 0,
+     "sel": ".circuit-zoom-controls > *",
+     "cls": "circuit-zoom-btn",
+     "label": "Cycle component label detail (Names and values)",
+     "x": 982,
+     "y": 375,
+     "w": 34,
+     "h": 34
+    },
+    {
+     "doc": 0,
+     "sel": ".circuit-zoom-controls > *",
+     "cls": "circuit-zoom-btn",
+     "label": "Open settings",
+     "x": 982,
+     "y": 412,
+     "w": 34,
+     "h": 34
+    },
+    {
+     "doc": 0,
+     "sel": ".circuit-zoom-controls > *",
+     "cls": "circuit-zoom-btn",
+     "label": "3D Family",
+     "x": 982,
+     "y": 449,
+     "w": 34,
+     "h": 34
+    },
+    {
+     "doc": 0,
+     "sel": ".circuit-zoom-controls > *",
+     "cls": "explode-control",
+     "label": "",
+     "x": 982,
+     "y": 486,
+     "w": 34,
+     "h": 34
+    },
+    {
+     "doc": 0,
+     "sel": ".builder-menu-stage-left",
+     "cls": "builder-menu-stage builder-menu-stage-left",
+     "label": "LibraryAll─||─▣●+−Batter",
+     "x": -180,
+     "y": 124,
+     "w": 220,
+     "h": 416
+    },
+    {
+     "doc": 0,
+     "sel": ".builder-menu-toggle-left",
+     "cls": "builder-menu-toggle builder-menu-toggle-left",
+     "label": "Expand component library",
+     "x": 0,
+     "y": 124,
+     "w": 40,
+     "h": 148
+    },
+    {
+     "doc": 0,
+     "sel": ".workspace-mode-bar--global",
+     "cls": "workspace-mode-bar workspace-mode-bar--global",
+     "label": "BuildPracticeTroubleshoo",
+     "x": 12,
+     "y": 12,
+     "w": 1000,
+     "h": 46
+    }
+   ],
+   "errors": []
+  },
+  "phone-360x640": {
+   "boxes": [
+    {
+     "doc": 0,
+     "sel": ".unified-action-bar",
+     "cls": "unified-action-bar",
+     "label": "Quick actions",
+     "x": 0,
+     "y": 274,
+     "w": 48,
+     "h": 270
+    },
+    {
+     "doc": 0,
+     "sel": ".unified-action-bar > *",
+     "cls": "edge-action-btn edge-action-btn--clear",
+     "label": "Clear the board",
+     "x": 0,
+     "y": 276,
+     "w": 48,
+     "h": 48
+    },
+    {
+     "doc": 0,
+     "sel": ".unified-action-bar > *",
+     "cls": "edge-action-btn edge-action-btn--wire",
+     "label": "Enter wire mode",
+     "x": 0,
+     "y": 332,
+     "w": 48,
+     "h": 48
+    },
+    {
+     "doc": 0,
+     "sel": ".unified-action-bar > *",
+     "cls": "edge-action-btn edge-action-btn--simulate",
+     "label": "Run simulation",
+     "x": 0,
+     "y": 388,
+     "w": 48,
+     "h": 48
+    },
+    {
+     "doc": 0,
+     "sel": ".unified-action-bar > *",
+     "cls": "edge-action-btn",
+     "label": "Undo last change",
+     "x": 0,
+     "y": 444,
+     "w": 48,
+     "h": 48
+    },
+    {
+     "doc": 0,
+     "sel": ".unified-action-bar > *",
+     "cls": "action-bar-cycle action-bar-cycle--tools",
+     "label": "Toggle quick actions and tools",
+     "x": 2,
+     "y": 500,
+     "w": 44,
+     "h": 44
+    },
+    {
+     "doc": 0,
+     "sel": ".circuit-zoom-controls",
+     "cls": "circuit-zoom-controls",
+     "label": "Zoom controls",
+     "x": 308,
+     "y": 94,
+     "w": 44,
+     "h": 426
+    },
+    {
+     "doc": 0,
+     "sel": ".circuit-zoom-controls > *",
+     "cls": "circuit-zoom-btn circuit-zoom-btn--labeled circuit-zoom-btn--arena",
+     "label": "Open the Arena",
+     "x": 308,
+     "y": 94,
+     "w": 44,
+     "h": 44
+    },
+    {
+     "doc": 0,
+     "sel": ".circuit-zoom-controls > *",
+     "cls": "circuit-zoom-btn",
+     "label": "Zoom in",
+     "x": 308,
+     "y": 147,
+     "w": 44,
+     "h": 44
+    },
+    {
+     "doc": 0,
+     "sel": ".circuit-zoom-controls > *",
+     "cls": "circuit-zoom-btn",
+     "label": "Fit circuit to screen",
+     "x": 308,
+     "y": 194,
+     "w": 44,
+     "h": 44
+    },
+    {
+     "doc": 0,
+     "sel": ".circuit-zoom-controls > *",
+     "cls": "circuit-zoom-btn",
+     "label": "Reset the view",
+     "x": 308,
+     "y": 241,
+     "w": 44,
+     "h": 44
+    },
+    {
+     "doc": 0,
+     "sel": ".circuit-zoom-controls > *",
+     "cls": "circuit-zoom-btn",
+     "label": "Zoom out",
+     "x": 308,
+     "y": 288,
+     "w": 44,
+     "h": 44
+    },
+    {
+     "doc": 0,
+     "sel": ".circuit-zoom-controls > *",
+     "cls": "circuit-zoom-btn",
+     "label": "Cycle component label detail (Names and values)",
+     "x": 308,
+     "y": 335,
+     "w": 44,
+     "h": 44
+    },
+    {
+     "doc": 0,
+     "sel": ".circuit-zoom-controls > *",
+     "cls": "circuit-zoom-btn",
+     "label": "Open settings",
+     "x": 308,
+     "y": 382,
+     "w": 44,
+     "h": 44
+    },
+    {
+     "doc": 0,
+     "sel": ".circuit-zoom-controls > *",
+     "cls": "circuit-zoom-btn",
+     "label": "3D Family",
+     "x": 308,
+     "y": 429,
+     "w": 44,
+     "h": 44
+    },
+    {
+     "doc": 0,
+     "sel": ".circuit-zoom-controls > *",
+     "cls": "explode-control",
+     "label": "",
+     "x": 308,
+     "y": 476,
+     "w": 44,
+     "h": 44
+    },
+    {
+     "doc": 0,
+     "sel": ".builder-menu-stage-left",
+     "cls": "builder-menu-stage builder-menu-stage-left",
+     "label": "LibraryAll─||─▣●+−Batter",
+     "x": -140,
+     "y": 118,
+     "w": 174,
+     "h": 384
+    },
+    {
+     "doc": 0,
+     "sel": ".builder-menu-toggle-left",
+     "cls": "builder-menu-toggle builder-menu-toggle-left",
+     "label": "Expand component library",
+     "x": -10,
+     "y": 118,
+     "w": 44,
+     "h": 148
+    },
+    {
+     "doc": 0,
+     "sel": ".workspace-mode-bar--global",
+     "cls": "workspace-mode-bar workspace-mode-bar--global",
+     "label": "BuildPracticeTroubleshoo",
+     "x": 8,
+     "y": 22,
+     "w": 344,
+     "h": 32
+    }
+   ],
+   "errors": []
+  }
+ },
+ "firstOpen": [
+  "663ms log: [Android] Not running in Capacitor, skipping native initialization",
+  "500ms state {\"loader\":true,\"status\":\"\",\"root\":1,\"iframe\":\"complete\"}",
+  "777ms warning: An iframe which has both allow-scripts and allow-same-origin for its sandbox attribute can escape its sandboxing.",
+  "1062ms error: Failed to load resource: the server responded with a status of 404 (Not Found)",
+  "1170ms warning: [ClassroomAPI] Falling back to local document Error: Classroom function error\n    at fg (http://127.0.0.1:4173/assets/main-CZktY4Tu.js:56:7703)\n    at async uR ",
+  "1000ms state {\"loader\":false,\"status\":\"\",\"root\":1,\"iframe\":\"complete\"}",
+  "2000ms state {\"loader\":false,\"status\":\"\",\"root\":1,\"iframe\":\"complete\"}",
+  "3000ms state {\"loader\":false,\"status\":\"\",\"root\":1,\"iframe\":\"complete\"}",
+  "5000ms state {\"loader\":false,\"status\":\"\",\"root\":1,\"iframe\":\"complete\"}",
+  "8000ms state {\"loader\":false,\"status\":\"\",\"root\":1,\"iframe\":\"complete\"}",
+  "12000ms state {\"loader\":false,\"status\":\"\",\"root\":1,\"iframe\":\"complete\"}",
+  "20000ms state {\"loader\":false,\"status\":\"\",\"root\":1,\"iframe\":\"complete\"}"
+ ]
+}
