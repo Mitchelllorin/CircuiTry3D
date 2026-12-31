@@ -179,6 +179,43 @@ describe("the damage patch lands in the standard material's shader", () => {
   });
 });
 
+describe("a healthy part keeps its stock shader", () => {
+  it("puts the damage patch on only once the part shows damage", async () => {
+    const { applyDamageShader, syncDamageShader, resetDamageShaderRefusal } = await import("./damageShader");
+    resetDamageShaderRefusal();
+    const material = new THREE.MeshStandardMaterial();
+    const stockKey = material.customProgramCacheKey();
+    const uniforms = applyDamageShader(THREE, material, { deferred: true });
+    syncDamageShader([material]);
+    expect(material.userData.damageActive).toBeFalsy();
+    expect(material.customProgramCacheKey()).toBe(stockKey);
+    uniforms.uDmgSpread.value = 0.2;
+    syncDamageShader([material]);
+    expect(material.userData.damageActive).toBe(true);
+    expect(material.customProgramCacheKey()).toBe("ct3d-heat-damage-v1");
+  });
+
+  it("takes the patch off every part, for good, when the GPU refuses it", async () => {
+    const { applyDamageShader, syncDamageShader, refuseDamageShader, damageShaderIsRefused, resetDamageShaderRefusal } =
+      await import("./damageShader");
+    resetDamageShaderRefusal();
+    const burning = new THREE.MeshStandardMaterial();
+    const stockKey = burning.customProgramCacheKey();
+    applyDamageShader(THREE, burning);
+    expect(burning.customProgramCacheKey()).toBe("ct3d-heat-damage-v1");
+    refuseDamageShader();
+    expect(damageShaderIsRefused()).toBe(true);
+    expect(burning.userData.damageActive).toBe(false);
+    expect(burning.customProgramCacheKey()).toBe(stockKey);
+    const later = new THREE.MeshStandardMaterial();
+    const uniforms = applyDamageShader(THREE, later, { deferred: true });
+    uniforms.uDmgSpread.value = 1;
+    syncDamageShader([later]);
+    expect(later.userData.damageActive).toBeFalsy();
+    resetDamageShaderRefusal();
+  });
+});
+
 describe("the two failures with a shape of their own", () => {
   /** A body built the way the arena builds one: primitives tagged with their casing. */
   function bodyFrom(type: "capacitor" | "led"): THREE.Group {

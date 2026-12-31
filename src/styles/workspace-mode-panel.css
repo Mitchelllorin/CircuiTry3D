@@ -217,3 +217,44 @@
     display: none;
   }
 }
+
+/* ── Arcade: nearly the whole screen ──
+   Mitchell, 31 Dec 2026: the Arcade only opened halfway, so its missions and
+   boards got half a screen. It now opens up to just under the top menu, still
+   see-through, with the workspace behind it. */
+.workspace-mode-panel--arcade {
+  height: calc(100vh - var(--app-mode-bar-top, 12px) - var(--app-mode-bar-height, 46px) - 10px - var(--builder-safe-area-top, 0px));
+  height: calc(100dvh - var(--app-mode-bar-top, 12px) - var(--app-mode-bar-height, 46px) - 10px - var(--builder-safe-area-top, 0px));
+  max-height: none;
+}
+
+/* The Arcade's own words took the page's ink colours, which on the light theme
+   are dark - dark text on the dark see-through panel, close to unreadable. In the
+   panel it always writes in light ink. */
+.workspace-mode-panel-content .arcade-page {
+  --arcade-text: #e8f3ff;
+  --arcade-muted: rgba(200, 222, 255, 0.78);
+  /* The cabinet panel was the light theme's near-white card: a white slab in a
+     dark sheet, with its pale title on it. It takes a dark see-through fill. */
+  --arcade-panel: rgba(8, 18, 36, 0.72);
+  --arcade-border: rgba(136, 204, 255, 0.22);
+}
+
+.workspace-mode-panel-content .arcade-hero {
+  --arcade-accent: #7fe9ff;
+}
+
+/* The sheet is always dark glass, but the pages inside it (Settings, Arcade,
+   Classroom, Community, Account, Textbook, Pricing) take the page's ink and
+   card colours, and on the light theme those are dark ink and near-white cards:
+   dark text on dark glass in Settings, and white slabs elsewhere. Inside the
+   sheet they always get the dark theme's colours. */
+.workspace-mode-panel-content {
+  --bg-surface: rgba(14, 12, 40, 0.78);
+  --bg-overlay: rgba(12, 10, 36, 0.76);
+  --text-primary: #f3f8ff;
+  --text-secondary: #e2e8f0;
+  --text-muted: rgba(226, 232, 240, 0.7);
+  --border-subtle: rgba(136, 204, 255, 0.22);
+  color: var(--text-primary);
+}

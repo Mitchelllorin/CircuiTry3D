@@ -14,7 +14,16 @@ const TYPE_ALIASES: Record<string, string> = {
   "capacitor-ceramic": "capacitor-ceramic",
   bjt: "transistor-bjt-npn",
   transistor: "transistor-bjt-npn",
-  mosfet: "mosfet",
+  // The 3D library names its transistors by package family. Without these a
+  // MOSFET on the bench fell back to the resistor model (seen in Part vs part,
+  // Dec 31 2026), and so did a Darlington, an IC and a regulator.
+  mosfet: "transistor-mosfet",
+  "bjt-npn": "transistor-bjt-npn",
+  "bjt-pnp": "transistor-bjt-pnp",
+  darlington: "darlington-pair",
+  ic: "ic-dip8",
+  voltage_regulator: "voltage-regulator",
+  zener_diode: "zener-diode",
   diode: "diode",
   led: "led",
   resistor: "resistor",

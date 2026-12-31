@@ -72,6 +72,7 @@ const CONFIG: CategoryConfig[] = [
     controls: [
       { kind: "slider", key: "bgBrightness", label: "Background brightness", min: 0, max: 100, step: 1, format: pct, hint: "Lightness of the 3D void behind the circuit" },
       { kind: "slider", key: "bgHue", label: "Background colour (hue)", min: 0, max: 360, step: 1, format: (v) => `${v}°` },
+      { kind: "toggle", key: "bgDrift", label: "Background colour drift", hint: "The background shifts slowly through deep blues and violets" },
       { kind: "slider", key: "gridBrightness", label: "Grid brightness", min: 0, max: 100, step: 1, format: pct },
       { kind: "slider", key: "gridLineWidth", label: "Grid line width", min: 1, max: 5, step: 1, format: (v) => `${v}px` },
       { kind: "slider", key: "gridHue", label: "Grid color (hue)", min: 0, max: 360, step: 1, format: (v) => `${v}°` },
@@ -98,6 +99,7 @@ const CONFIG: CategoryConfig[] = [
     controls: [
       { kind: "slider", key: "uiScale", label: "UI scale", min: 80, max: 140, step: 5, format: pct },
       { kind: "slider", key: "soundVolume", label: "Sound volume", min: 0, max: 100, step: 1, format: pct },
+      { kind: "toggle", key: "showMusic", label: "Music for the dancing parts", hint: "The beat that plays when the parts dance on an idle board. Sound volume sets how loud" },
       { kind: "toggle", key: "reducedMotion", label: "Reduce motion" },
       { kind: "toggle", key: "highContrast", label: "High contrast" },
     ],

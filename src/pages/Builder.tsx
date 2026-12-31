@@ -1047,6 +1047,7 @@ export default function Builder() {
     triggerBuilderAction("apply-scene-settings", {
       bgBrightness: appWorkspaceSettings.bgBrightness,
       bgHue: appWorkspaceSettings.bgHue,
+      bgDrift: appWorkspaceSettings.bgDrift,
       gridBrightness: appWorkspaceSettings.gridBrightness,
       gridLineWidth: appWorkspaceSettings.gridLineWidth,
       gridHue: appWorkspaceSettings.gridHue,
@@ -1326,23 +1327,32 @@ export default function Builder() {
       const vh = window.innerHeight || 1;
       let top = 0;
       let bottom = 0;
-      const ticker = document.querySelector(".ticker-wire-fixed");
-      if (ticker) {
-        const r = ticker.getBoundingClientRect();
+      // The readout under the nav, or the nav itself where the readout is hidden
+      // (a phone on its side): whichever reaches lower is the top of the free view.
+      document.querySelectorAll(".ticker-wire-fixed, .workspace-mode-bar").forEach((el) => {
+        const r = (el as HTMLElement).getBoundingClientRect();
         if (r.height > 0 && r.top < vh * 0.4) {
-          top = Math.min(vh * 0.4, Math.max(0, r.bottom));
+          top = Math.max(top, Math.min(vh * 0.4, Math.max(0, r.bottom)));
         }
-      }
+      });
       // Only the non-modal bottom sheet occludes while you keep building; the
       // full-screen `.builder-panel-overlay` modals cover everything, so there's
       // nothing to re-center behind them.
       document.querySelectorAll(".workspace-mode-panel.open").forEach((el) => {
         const r = (el as HTMLElement).getBoundingClientRect();
-        if (r.height > 0 && r.width > 0) {
+        // A sheet that opens nearly to the top (the Arcade) leaves no room to
+        // move the circuit into, so the circuit stays where it is behind it.
+        if (r.height > 0 && r.width > 0 && r.top > vh * 0.25) {
           bottom = Math.max(bottom, vh - r.top);
         }
       });
       bottom = Math.min(bottom, vh * 0.72);
+      // On a phone on its side the strip left above a sheet is too thin for the
+      // circuit and its labels, which then sat in the top menu. There the circuit
+      // only rises a little and the rest of it shows through the see-through sheet.
+      if (vh < 500) {
+        bottom = Math.min(bottom, vh * 0.2);
+      }
       triggerBuilderAction("set-view-insets", { top, right: 0, bottom, left: 0 });
       const now = typeof performance !== "undefined" ? performance.now() : deadline;
       if (now < deadline) {
@@ -3581,7 +3591,9 @@ export default function Builder() {
               ? "workspace-mode-panel--arena"
               : activeWorkspacePanelMode === "settings"
                 ? "workspace-mode-panel--settings"
-                : undefined
+                : activeWorkspacePanelMode === "arcade"
+                  ? "workspace-mode-panel--arcade"
+                  : undefined
           }
         >
           {workspacePanelContent}

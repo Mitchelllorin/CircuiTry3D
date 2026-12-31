@@ -155,13 +155,26 @@ export function ArenaQuickBar({
   useEffect(() => {
     const element = rootRef.current;
     if (!element) return;
-    const nav = document.querySelector<HTMLElement>(".workspace-mode-bar");
-    if (!nav) return; // no nav on this surface: the CSS fallback holds
+    if (!document.querySelector(".workspace-mode-bar")) return; // no nav on this surface: the CSS fallback holds
 
+    // The nav is looked up again every time, and checked twice a second as
+    // well as on a resize. Placed once against the nav as it stood on the first
+    // frame, the strip could end up UNDER the nav on a desktop window (Dec 31
+    // 2026): if the nav was swapped for a new element, or moved without
+    // changing size, nothing told the strip, and a ResizeObserver on the old
+    // element never fires again.
+    let lastBottom = -1;
     const place = () => {
+      const nav = document.querySelector<HTMLElement>(".workspace-mode-bar");
+      if (!nav) return;
+      const bottom = nav.getBoundingClientRect().bottom;
+      // A nav that has not been laid out yet reads 0: keep the CSS fallback.
+      if (bottom <= 0) return;
+      if (Math.abs(bottom - lastBottom) < 0.5) return;
+      lastBottom = bottom;
       // 6px of air. Enough to read as two separate things, not enough to
       // read as a gap.
-      element.style.insetBlockStart = `${nav.getBoundingClientRect().bottom + 6}px`;
+      element.style.insetBlockStart = `${bottom + 6}px`;
       // And publish where the strip ENDS: that is the top of the free space the
       // circuit has to compose into. Measured after the move above, so a strip
       // that just wrapped to two rows reports its new edge rather than the old
@@ -170,12 +183,23 @@ export function ArenaQuickBar({
     };
     place();
 
-    const observer = new ResizeObserver(place);
-    observer.observe(nav);
+    const observer = new ResizeObserver(() => {
+      lastBottom = -1;
+      place();
+    });
+    const nav = document.querySelector<HTMLElement>(".workspace-mode-bar");
+    if (nav) observer.observe(nav);
+    observer.observe(element);
+    const timer = window.setInterval(place, 500);
     window.addEventListener("resize", place);
     window.addEventListener("orientationchange", place);
+    void document.fonts?.ready.then(() => {
+      lastBottom = -1;
+      place();
+    });
     return () => {
       observer.disconnect();
+      window.clearInterval(timer);
       window.removeEventListener("resize", place);
       window.removeEventListener("orientationchange", place);
     };

@@ -98,11 +98,27 @@ export function GlobalModeBar() {
       checkModeBarScroll();
       trackPeek();
     };
+    // A mouse has no sideways swipe. When the row is wider than the window, the
+    // wheel moves it along, so the tabs at the far end are always reachable on a
+    // PC (Store app on a laptop, 31 Dec 2026: Gallery, Account and Settings sat
+    // past the edge with no way to get to them).
+    const onWheel = (event: WheelEvent) => {
+      if (event.ctrlKey || Math.abs(event.deltaX) > Math.abs(event.deltaY)) {
+        return;
+      }
+      if (container.scrollWidth <= container.clientWidth + 2) {
+        return;
+      }
+      event.preventDefault();
+      container.scrollLeft += event.deltaY;
+    };
     checkModeBarScroll();
     container.addEventListener("scroll", onScroll, { passive: true });
+    container.addEventListener("wheel", onWheel, { passive: false });
     window.addEventListener("resize", checkModeBarScroll, { passive: true });
     return () => {
       container.removeEventListener("scroll", onScroll);
+      container.removeEventListener("wheel", onWheel);
       window.removeEventListener("resize", checkModeBarScroll);
       if (peekTimer.current !== null) {
         window.clearTimeout(peekTimer.current);

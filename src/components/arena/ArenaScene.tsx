@@ -33,10 +33,13 @@ import {
   tickMoments,
 } from "./failMoment";
 import {
+  DAMAGE_PROGRAM_KEY,
   applyDamageShader,
   damageAt,
   damageTakeFor,
   placeDamage,
+  refuseDamageShader,
+  syncDamageShader,
   type DamageUniforms,
 } from "./damageShader";
 import { isMobile } from "../../utils/mobilePerformance";
@@ -2591,6 +2594,26 @@ export function ArenaScene({
         powerPreference: "high-performance",
       });
       liveRendererRef.current = renderer;
+      // A GPU that will not build the heat-damage shader (damageShader.ts) must
+      // not cost the parts: take the patch off every part and draw them stock.
+      // Every other shader error is reported the way three.js reports it.
+      renderer.debug.onShaderError = (gl, program, glVertexShader, glFragmentShader) => {
+        const fragment = gl.getShaderSource(glFragmentShader) ?? "";
+        const why =
+          gl.getProgramInfoLog(program) ||
+          gl.getShaderInfoLog(glFragmentShader) ||
+          gl.getShaderInfoLog(glVertexShader) ||
+          "";
+        if (fragment.includes("uDmgSpread")) {
+          console.warn(
+            `[Arena] This GPU would not build the heat-damage shader (${DAMAGE_PROGRAM_KEY}); parts draw without the painted burn.`,
+            why,
+          );
+          refuseDamageShader();
+          return;
+        }
+        console.error("THREE.WebGLProgram: shader error", why);
+      };
       const basePixelRatio = Math.min(window.devicePixelRatio, onPhone ? 1.5 : 2);
       renderer.setPixelRatio(basePixelRatio);
       /**
@@ -3026,7 +3049,8 @@ export function ArenaScene({
         const damage: DamageUniforms[] = [];
         if (agent.family !== "battery" && agent.family !== "switch") {
           for (const material of materials) {
-            const uniforms = applyDamageShader(THREE, material);
+            // Deferred: the part keeps its stock shader until it shows damage.
+            const uniforms = applyDamageShader(THREE, material, { deferred: true });
             uniforms.uDmgTake.value = damageTakeFor(material.metalness);
             damage.push(uniforms);
           }
@@ -4639,6 +4663,19 @@ export function ArenaScene({
                 if ((object as { isLight?: boolean }).isLight) lights.push(object);
               });
               lights.forEach((light) => light.parent?.remove(light));
+              // The real parts keep their stock shader until they take damage,
+              // so the warm copy wears patched copies of their materials: the
+              // damage program is built here, off screen, and a part that starts
+              // to burn later finds it ready.
+              body.traverse((object) => {
+                const mesh = object as import("three").Mesh;
+                const material = mesh.material as import("three").MeshStandardMaterial | undefined;
+                if (!mesh.isMesh || !material?.userData?.damage) return;
+                const warm = material.clone();
+                warm.userData = {};
+                applyDamageShader(THREE, warm);
+                mesh.material = warm;
+              });
               holder.add(body);
               holder.updateMatrixWorld(true);
             }
@@ -4677,7 +4714,96 @@ export function ArenaScene({
           .catch(() => undefined)
           .then(() => {
             holder.visible = false;
+            if (!isDisposed) checkDamageShaderDraws();
           });
+      };
+
+      /**
+       * Does this GPU draw a part properly with the heat-damage patch on?
+       *
+       * On a Windows laptop in the Microsoft Store app (Edge, drawing through
+       * Direct3D) parts with the patch did not show until they glowed at their
+       * failure, while the battery, which never wears it, showed fine. A shader
+       * can build and still draw wrong, so this looks at the pixels: one part
+       * is drawn twice, out of sight under the floor with the scene's own
+       * lights, once stock and once patched (no damage on it either way, so the
+       * two should match). If the patched one comes out much darker, the patch
+       * is switched off for good and the parts keep their stock shader. They
+       * still heat, glow and fail; only the painted-on burn is lost.
+       */
+      const checkDamageShaderDraws = (): void => {
+        if (!renderer) return;
+        const source = agentsRef.current
+          .map((agent) => agentObjects.get(agent.id))
+          .find((entry) => entry?.core && entry.damage.length > 0);
+        if (!source?.core) return;
+        const size = 24;
+        const target = new THREE.WebGLRenderTarget(size, size);
+        const probe = new THREE.PerspectiveCamera(30, 1, 0.05, 200);
+        const pixels = new Uint8Array(size * size * 4);
+        const copyOf = (patched: boolean): import("three").Object3D => {
+          const body = source.core!.clone();
+          const lights: import("three").Object3D[] = [];
+          body.traverse((object) => {
+            if ((object as { isLight?: boolean }).isLight) lights.push(object);
+            const mesh = object as import("three").Mesh;
+            const material = mesh.material as import("three").MeshStandardMaterial | undefined;
+            if (!patched || !mesh.isMesh || !material?.userData?.damage) return;
+            const warm = material.clone();
+            warm.userData = {};
+            applyDamageShader(THREE, warm);
+            mesh.material = warm;
+          });
+          lights.forEach((light) => light.parent?.remove(light));
+          return body;
+        };
+        const shoot = (body: import("three").Object3D | null): Uint8Array => {
+          const out = new Uint8Array(size * size * 4);
+          if (body) {
+            body.position.set(0, -80, 0);
+            scene.add(body);
+            body.updateMatrixWorld(true);
+          }
+          const box = new THREE.Box3().setFromObject(source.core!);
+          const extent = Math.max(box.getSize(new THREE.Vector3()).length(), 0.5);
+          probe.position.set(0, -80 + extent * 0.5, extent * 2.2);
+          probe.lookAt(0, -80, 0);
+          probe.updateMatrixWorld();
+          const previous = renderer!.getRenderTarget();
+          renderer!.setRenderTarget(target);
+          renderer!.render(scene, probe);
+          renderer!.readRenderTargetPixels(target, 0, 0, size, size, pixels);
+          renderer!.setRenderTarget(previous);
+          out.set(pixels);
+          if (body) scene.remove(body);
+          return out;
+        };
+        try {
+          const empty = shoot(null);
+          const stock = shoot(copyOf(false));
+          const patched = shoot(copyOf(true));
+          let stockLight = 0;
+          let patchedLight = 0;
+          let covered = 0;
+          for (let i = 0; i < size * size * 4; i += 4) {
+            const differs =
+              Math.abs(stock[i] - empty[i]) + Math.abs(stock[i + 1] - empty[i + 1]) + Math.abs(stock[i + 2] - empty[i + 2]);
+            if (differs < 12) continue;
+            covered += 1;
+            stockLight += stock[i] + stock[i + 1] + stock[i + 2];
+            patchedLight += patched[i] + patched[i + 1] + patched[i + 2];
+          }
+          if (covered >= 6 && stockLight > covered * 30 && patchedLight < stockLight * 0.45) {
+            console.warn(
+              `[Arena] Parts drew dark with the heat-damage shader on this GPU (${Math.round((100 * patchedLight) / stockLight)}% of stock); using the stock shader.`,
+            );
+            refuseDamageShader();
+          }
+        } catch (error) {
+          console.warn("[Arena] Could not check the heat-damage shader:", error);
+        } finally {
+          target.dispose();
+        }
       };
 
       const animate = (time: number) => {
@@ -5765,6 +5891,7 @@ export function ArenaScene({
                 // The ember, and the flash's own glow, live at the hot spot.
                 uniforms.uDmgLocalGlow.value = 1;
               }
+              syncDamageShader(materials);
             }
 
             // ── Plume ── only for families that actually smoke.
@@ -5964,6 +6091,7 @@ export function ArenaScene({
               uniforms.uDmgCloud.value = liveDamage.cloud;
               uniforms.uDmgLocalGlow.value = 0;
             }
+            syncDamageShader(materials);
             // A part that is cooking smokes BEFORE it fails — thin wisps off
             // the hot spot from just short of its limit. It is the warning a
             // tech actually gets on a bench, and it is what makes the failure
@@ -6022,6 +6150,7 @@ export function ArenaScene({
                 if (uniforms) uniforms.uDmgLocalGlow.value = glowT > 0 ? 1 : 0;
               }
             }
+            syncDamageShader(materials);
             // Nothing drives the survivor once the bench is over, so its light
             // fades out with the same cooldown that stops the heat glow.
             for (const light of objectEntry.emitterLights) {
