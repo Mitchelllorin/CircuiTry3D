@@ -29,12 +29,20 @@ jobs:
         shell: bash
         run: |
           mkdir -p shots
-          npx vitest run src/lib/graphicsLevels.test.ts --reporter=dot 2>&1 | tail -12 | tee shots/checks.txt
-          (npx tsc --noEmit -p tsconfig.json 2>&1 | tail -15; echo tsc exit ${PIPESTATUS[0]}) | tee -a shots/checks.txt
-          npm run build 2>&1 | tail -8 | tee -a shots/checks.txt
+          set +e +o pipefail
+          npx vitest run src/lib/graphicsLevels.test.ts --reporter=dot > shots/tests.txt 2>&1; echo "graphics tests exit $?" >> shots/checks.txt
+          grep -E "Test Files|Tests " shots/tests.txt >> shots/checks.txt
+          npx tsc --noEmit -p tsconfig.json > shots/tsc.txt 2>&1; echo "tsc exit $?" >> shots/checks.txt
+          grep -c "error TS" shots/tsc.txt >> shots/checks.txt
+          grep -E "graphicsLevels|Settings.tsx|AppSettingsContext|ArenaScene" shots/tsc.txt >> shots/checks.txt
+          npm run build > shots/build.txt 2>&1; echo "build exit $?" >> shots/checks.txt
+          tail -5 shots/build.txt >> shots/checks.txt
+          cat shots/checks.txt
       - name: Shots
+        if: always()
         shell: bash
         run: |
+          set +o pipefail
           npx playwright install --with-deps chromium
           git worktree add ../before origin/store-window-fixes
           (cd ../before && ln -s "$GITHUB_WORKSPACE/node_modules" node_modules && npm run build > ../build-before.log 2>&1; npx vite preview --host 127.0.0.1 --port 4174 --strictPort > ../preview-before.log 2>&1 &)
