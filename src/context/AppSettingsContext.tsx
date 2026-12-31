@@ -36,6 +36,7 @@ export type AppSettings = {
   workspace: {
     bgBrightness: number; // 0-100 → 3D scene background lightness
     bgHue: number; // 0-360 → 3D scene background tint
+    bgDrift: boolean; // the background colour shifts slowly through deep blues and violets
     gridBrightness: number; // 0-100
     gridLineWidth: number; // 1-5
     gridHue: number; // 0-360
@@ -91,8 +92,10 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
     geometryDetail: 70,
   },
   workspace: {
-    bgBrightness: 60,
+    // Near-black (Mitchell, 31 Dec 2026: the navy "is dulling everything").
+    bgBrightness: 12,
     bgHue: 222,
+    bgDrift: false,
     gridBrightness: 50,
     gridLineWidth: 1,
     gridHue: 210,
@@ -171,6 +174,8 @@ function mergeWithDefaults(stored: unknown): AppSettings {
 // Lift a saved 35 once; a value someone actually chose is left alone.
 const BG_LIFT_KEY = "circuitry:bg-default-60";
 const OLD_BG_DEFAULT = 35;
+const BG_DARK_KEY = "circuitry:bg-default-12";
+const PREVIOUS_BG_DEFAULT = 60;
 
 function loadSettings(): AppSettings {
   if (typeof window === "undefined") return DEFAULT_APP_SETTINGS;
@@ -182,6 +187,14 @@ function loadSettings(): AppSettings {
         merged.workspace.bgBrightness = DEFAULT_APP_SETTINGS.workspace.bgBrightness;
       }
       window.localStorage.setItem(BG_LIFT_KEY, "1");
+    }
+    // 31 Dec 2026: the default went from the navy at 60 to near-black. Move a
+    // saved 60 down once, the same way 35 was lifted; a value someone chose stays.
+    if (window.localStorage.getItem(BG_DARK_KEY) !== "1") {
+      if (merged.workspace.bgBrightness === PREVIOUS_BG_DEFAULT) {
+        merged.workspace.bgBrightness = DEFAULT_APP_SETTINGS.workspace.bgBrightness;
+      }
+      window.localStorage.setItem(BG_DARK_KEY, "1");
     }
     return merged;
   } catch {

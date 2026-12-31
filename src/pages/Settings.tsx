@@ -72,6 +72,7 @@ const CONFIG: CategoryConfig[] = [
     controls: [
       { kind: "slider", key: "bgBrightness", label: "Background brightness", min: 0, max: 100, step: 1, format: pct, hint: "Lightness of the 3D void behind the circuit" },
       { kind: "slider", key: "bgHue", label: "Background colour (hue)", min: 0, max: 360, step: 1, format: (v) => `${v}°` },
+      { kind: "toggle", key: "bgDrift", label: "Background colour drift", hint: "The background shifts slowly through deep blues and violets" },
       { kind: "slider", key: "gridBrightness", label: "Grid brightness", min: 0, max: 100, step: 1, format: pct },
       { kind: "slider", key: "gridLineWidth", label: "Grid line width", min: 1, max: 5, step: 1, format: (v) => `${v}px` },
       { kind: "slider", key: "gridHue", label: "Grid color (hue)", min: 0, max: 360, step: 1, format: (v) => `${v}°` },

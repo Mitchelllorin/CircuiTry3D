@@ -4399,9 +4399,12 @@ body.android-optimized .zoom-btn {
                                 try {
                                     if (typeof data.bgBrightness === 'number' || typeof data.bgHue === 'number') {
                                         applySceneBackground(
-                                            typeof data.bgBrightness === 'number' ? data.bgBrightness : 60,
+                                            typeof data.bgBrightness === 'number' ? data.bgBrightness : 12,
                                             typeof data.bgHue === 'number' ? data.bgHue : 222
                                         );
+                                    }
+                                    if (typeof data.bgDrift === 'boolean') {
+                                        setSceneBackgroundDrift(data.bgDrift);
                                     }
                                     if (typeof data.flowSpeedScale === 'number') {
                                         userFlowSpeedScale = Math.max(0.15, Math.min(2.5, data.flowSpeedScale));
@@ -9348,7 +9351,7 @@ body.android-optimized .zoom-btn {
                 const initHeight = (window.innerHeight || document.documentElement.clientHeight || 640);
 
                 scene = new THREE.Scene();
-                scene.background = new THREE.Color(0x19284b);   // = applySceneBackground(60, 222)
+                scene.background = new THREE.Color(0x090f1b);   // = applySceneBackground(12, 222)
                 
                 // Use safe non-zero viewport dimensions.  On Android/Capacitor
                 // the local-bundle iframe can execute before the browser layout
@@ -9436,7 +9439,7 @@ body.android-optimized .zoom-btn {
                     ? Math.min(window.devicePixelRatio, 1.5)
                     : Math.min(window.devicePixelRatio, 2));
                 renderer.setSize(_vw, _vh);
-                renderer.setClearColor(0x19284b, 1);   // = applySceneBackground(60, 222)
+                renderer.setClearColor(0x090f1b, 1);   // = applySceneBackground(12, 222)
                 // Android System WebView (Capacitor) may have older GLSL compiler that
                 // misprecises or fails to compile the ACES tone-mapping fragment shader,
                 // resulting in invisible / black materials (including current-flow particles).
@@ -12263,10 +12266,16 @@ body.android-optimized .zoom-btn {
          * Dark enough at the default that the current still glows, but the top of
          * the slider has to actually reach a lit room — 0.19 max read as black.
          */
-        function applySceneBackground(brightness, hue) {
+        // The background as the Settings page last set it, kept so the drift has
+        // something to drift around.
+        let _sceneBg = { b: 12, h: 222 };
+        let _sceneBgDrift = null;
+        function applySceneBackground(brightness, hue, driftOffset) {
             if (!scene) return;
-            const b = _clamp(brightness, 0, 100, 60);
-            const h = _clamp(hue, 0, 360, 222);
+            const b = _clamp(brightness, 0, 100, 12);
+            const h0 = _clamp(hue, 0, 360, 222);
+            if (driftOffset == null) _sceneBg = { b, h: h0 };
+            const h = (((h0 + (driftOffset || 0)) % 360) + 360) % 360;
             // 0–60 is unchanged (0.04 .. 0.20, default 60 → 0.20). Above 60 the
             // slider keeps climbing to a bright daylight blue at 100 (lightness 0.47,
             // saturation 0.68), the look used in the Microsoft Store screenshots, so
@@ -12284,6 +12293,24 @@ body.android-optimized .zoom-btn {
             const color = new THREE.Color().setHSL(h / 360, saturation, lightness);
             scene.background = color;
             if (scene.fog && scene.fog.color) scene.fog.color.copy(color);
+        }
+
+        // Background colour drift (a Settings toggle, off by default): the hue
+        // swings slowly about the chosen one, through deep blues and violets, and
+        // the lightness breathes a little, so the board never sits on one flat
+        // colour. A full swing takes 48 s; it changes the colour ten times a second
+        // and never the brightness of the parts.
+        function setSceneBackgroundDrift(on) {
+            if (_sceneBgDrift) { clearInterval(_sceneBgDrift); _sceneBgDrift = null; }
+            if (!on) { applySceneBackground(_sceneBg.b, _sceneBg.h); return; }
+            const t0 = performance.now();
+            _sceneBgDrift = setInterval(() => {
+                if (document.hidden) return;
+                const t = (performance.now() - t0) / 1000;
+                const swing = 42 * Math.sin((2 * Math.PI * t) / 48);
+                const breathe = 3 * Math.sin((2 * Math.PI * t) / 21);
+                applySceneBackground(_sceneBg.b + breathe, _sceneBg.h, swing);
+            }, 100);
         }
 
         function applyGridStyle(brightness, lineWidth, hue) {
