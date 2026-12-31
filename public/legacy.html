@@ -12219,8 +12219,21 @@ body.android-optimized .zoom-btn {
             if (!scene) return;
             const b = _clamp(brightness, 0, 100, 60);
             const h = _clamp(hue, 0, 360, 222);
-            const lightness = 0.04 + (b / 100) * 0.26; // 0.04 .. 0.30; default 60 → 0.20
-            const color = new THREE.Color().setHSL(h / 360, 0.5, lightness);
+            // 0–60 is unchanged (0.04 .. 0.20, default 60 → 0.20). Above 60 the
+            // slider keeps climbing to a bright daylight blue at 100 (lightness 0.47,
+            // saturation 0.68), the look used in the Microsoft Store screenshots, so
+            // anyone can slide their workspace up to match them.
+            let lightness, saturation;
+            if (b <= 60) {
+                lightness = 0.04 + (b / 100) * 0.26;
+                saturation = 0.5;
+            } else {
+                const t = (b - 60) / 40;
+                const atSixty = 0.04 + 0.6 * 0.26; // 0.196, where the low range ends
+                lightness = atSixty + t * (0.47 - atSixty);
+                saturation = 0.5 + t * 0.18;
+            }
+            const color = new THREE.Color().setHSL(h / 360, saturation, lightness);
             scene.background = color;
             if (scene.fog && scene.fog.color) scene.fog.color.copy(color);
         }
