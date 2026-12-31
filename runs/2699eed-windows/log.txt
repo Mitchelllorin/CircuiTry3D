@@ -1,0 +1,83 @@
+renderer: ANGLE (Microsoft, Microsoft Basic Render Driver (0x0000008C) Direct3D11 vs_5_0 ps_5_0, D3D11)
+454ms error: Failed to load resource: the server responded with a status of 404 (Not Found)
+7843ms log: [probe] program MeshStandardMaterial waited 8 ms, 53666 chars, link true in /landing.html
+13723ms error: Failed to load resource: the server responded with a status of 404 (Not Found)
+16062ms log: [probe] program MeshStandardMaterial waited 35 ms, 53666 chars, link true in /landing.html
+68450ms log: [probe] program  waited 1 ms, 8947 chars, link true in /legacy.html
+68558ms log: [probe] program  waited 3 ms, 7629 chars, link true in /legacy.html
+69382ms log: [probe] program LineBasicMaterial waited 28 ms, 15487 chars, link true in /legacy.html
+69388ms log: [probe] program ShadowMaterial waited 3 ms, 30098 chars, link true in /legacy.html
+69971ms log: [probe] program  waited 1 ms, 75700 chars, link true in /
+70177ms log: [probe] program  waited 2 ms, 75685 chars, link true in /
+70432ms log: [probe] program  waited 0 ms, 75700 chars, link true in /
+70540ms warning: [CT3D Boot] three loaded OK - r128
+71896ms log: [probe] program MeshDepthMaterial waited 17 ms, 10622 chars, link true in /legacy.html
+72118ms log: [probe] program MeshStandardMaterial waited 2 ms, 55066 chars, link true in /legacy.html
+72240ms log: [probe] program MeshBasicMaterial waited 24 ms, 16807 chars, link true in /legacy.html
+72362ms log: [probe] program MeshBasicMaterial waited 22 ms, 16910 chars, link true in /legacy.html
+73708ms log: [probe] program MeshStandardMaterial waited 2 ms, 55087 chars, link true in /legacy.html
+73766ms log: [probe] program MeshBasicMaterial waited 0 ms, 16828 chars, link true in /legacy.html
+75220ms log: [probe] program MeshBasicMaterial waited 41 ms, 16828 chars, link true in /legacy.html
+75965ms log: [probe] program MeshBasicMaterial waited 0 ms, 16828 chars, link true in /legacy.html
+75971ms log: [probe] program MeshBasicMaterial waited 4 ms, 16828 chars, link true in /legacy.html
+75972ms log: [probe] program MeshBasicMaterial waited 6 ms, 16828 chars, link true in /legacy.html
+78232ms log: [probe] program  waited 10 ms, 75152 chars, link true in /
+78756ms log: [probe] program MeshBasicMaterial waited 2 ms, 16828 chars, link true in /legacy.html
+82710ms log: [probe] program MeshBasicMaterial waited 0 ms, 16828 chars, link true in /legacy.html
+87014ms log: [probe] program MeshBasicMaterial waited 6 ms, 16828 chars, link true in /legacy.html
+91100ms log: [probe] program MeshBasicMaterial waited 6 ms, 16828 chars, link true in /legacy.html
+91199ms log: [probe] program MeshBasicMaterial waited 0 ms, 16828 chars, link true in /legacy.html
+91220ms workspace shot taken
+94071ms log: [probe] program MeshBasicMaterial waited 6 ms, 16828 chars, link true in /legacy.html
+95973ms log: [probe] program MeshBasicMaterial waited 0 ms, 16828 chars, link true in /legacy.html
+99562ms log: [probe] program MeshBasicMaterial waited 6 ms, 16828 chars, link true in /legacy.html
+100415ms log: [probe] program MeshBasicMaterial waited 0 ms, 16828 chars, link true in /legacy.html
+104255ms log: [probe] program PMREM.Background waited 36 ms, 13363 chars, link true in /
+104426ms log: [probe] program  waited 0 ms, 71532 chars, link true in /
+104574ms log: [probe] program  waited 38 ms, 71513 chars, link true in /
+104770ms log: [probe] program  waited 44 ms, 38216 chars, link true in /
+104998ms log: [probe] program SphericalGaussianBlur waited 7 ms, 6749 chars, link true in /
+105768ms log: [probe] program PMREMGGXConvolution waited 2 ms, 9048 chars, link true in /
+105769ms warning: THREE.WebGLProgram: Program Info Log: (221,66-102): warning X4122: sum of 0.996094 and -2.98545e-017 cannot be represented accurately in double precision
+(220,32-50): warning X4122: sum of 1 and -1.49272e-017 cannot be represented accurately in double precision
+(221,67-85): warning X4122: sum of 1 and -1.49272e-017 cannot be represented accurately in double precision
+(220,32-50): warning X4122: sum of 1 and -1.66644e-018 cannot be represented accurately in double precision
+(221,67-85): warning X4122: sum of 1 and -1.66644e-018 cannot be represented accurately in double precision
+(207,10-55): w
+107650ms log: [probe] program  waited 2 ms, 12144 chars, link true in /
+107989ms log: [probe] program  waited 2 ms, 80559 chars, link true in /
+108427ms log: [probe] program  waited 37 ms, 80538 chars, link true in /
+109006ms log: [probe] program  [damage shader] waited 6 ms, 84976 chars, link true in /
+109147ms log: [probe] program  waited 41 ms, 16984 chars, link true in /
+109417ms log: [probe] program  waited 36 ms, 16965 chars, link true in /
+109446ms log: [probe] program  waited 34 ms, 13221 chars, link true in /
+109594ms log: [probe] program  waited 39 ms, 13416 chars, link true in /
+109846ms log: [probe] program MeshBasicMaterial waited 1 ms, 16828 chars, link true in /legacy.html
+110400ms log: [probe] program MeshBasicMaterial waited 2 ms, 16828 chars, link true in /legacy.html
+113354ms log: [probe] program MeshBasicMaterial waited 3 ms, 16828 chars, link true in /legacy.html
+117687ms log: [probe] program MeshBasicMaterial waited 3 ms, 16828 chars, link true in /legacy.html
+119729ms log: [probe] program MeshBasicMaterial waited 0 ms, 16828 chars, link true in /legacy.html
+121836ms log: [probe] program MeshBasicMaterial waited 1 ms, 16828 chars, link true in /legacy.html
+127269ms log: [probe] program MeshBasicMaterial waited 0 ms, 16828 chars, link true in /legacy.html
+127291ms log: [probe] program MeshBasicMaterial waited 0 ms, 16828 chars, link true in /legacy.html
+127405ms arena shot taken
+canvases: arena-scene__canvas 1366x768
+130193ms log: [probe] program MeshBasicMaterial waited 2 ms, 16828 chars, link true in /legacy.html
+132963ms log: [probe] program MeshBasicMaterial waited 0 ms, 16828 chars, link true in /legacy.html
+135222ms log: [probe] program MeshBasicMaterial waited 1 ms, 16828 chars, link true in /legacy.html
+137936ms log: [probe] program MeshBasicMaterial waited 1 ms, 16828 chars, link true in /legacy.html
+140904ms log: [probe] program MeshBasicMaterial waited 5 ms, 16828 chars, link true in /legacy.html
+143525ms log: [probe] program MeshBasicMaterial waited 0 ms, 16828 chars, link true in /legacy.html
+146110ms log: [probe] program MeshBasicMaterial waited 2 ms, 16828 chars, link true in /legacy.html
+148838ms log: [probe] program MeshBasicMaterial waited 1 ms, 16828 chars, link true in /legacy.html
+151584ms log: [probe] program MeshBasicMaterial waited 0 ms, 16828 chars, link true in /legacy.html
+154349ms log: [probe] program MeshBasicMaterial waited 1 ms, 16828 chars, link true in /legacy.html
+156694ms log: [probe] program MeshBasicMaterial waited 1 ms, 16828 chars, link true in /legacy.html
+159451ms log: [probe] program MeshBasicMaterial waited 330 ms, 16828 chars, link true in /legacy.html
+162058ms log: [probe] program MeshBasicMaterial waited 1 ms, 16828 chars, link true in /legacy.html
+164869ms log: [probe] program MeshBasicMaterial waited 1 ms, 16828 chars, link true in /legacy.html
+172741ms log: [probe] program MeshBasicMaterial waited 0 ms, 16828 chars, link true in /legacy.html
+175162ms log: [probe] program MeshBasicMaterial waited 0 ms, 16828 chars, link true in /legacy.html
+175209ms log: [probe] program MeshBasicMaterial waited 3 ms, 16828 chars, link true in /legacy.html
+175548ms log: [probe] program MeshBasicMaterial waited 1 ms, 16828 chars, link true in /legacy.html
+175620ms arena later shot taken
