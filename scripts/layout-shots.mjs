@@ -77,6 +77,7 @@ for (const s of SIZES) {
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e).slice(0, 200)));
+  page.on('console', (m) => { if (/Arena|shader/i.test(m.text())) errors.push(m.text().slice(0, 300)); });
   await page.goto(new URL('#/app', BASE).href, { waitUntil: 'domcontentloaded', timeout: 180000 });
   await page.waitForTimeout(15000);
   await page.screenshot({ path: join(OUT, `${s.id}.png`) });
@@ -95,6 +96,18 @@ for (const s of SIZES) {
     return out;
   }, RAIL_SELECTORS);
   report.sizes[s.id] = { boxes, errors };
+  if (s.id === 'laptop-1366x768') {
+    const arena = page.getByRole('button', { name: 'Open the Arena' });
+    if (await arena.count()) {
+      await arena.first().click().catch(() => {});
+      await page.waitForTimeout(12000);
+      await page.screenshot({ path: join(OUT, 'arena-1366x768.png') });
+      const battle = page.getByRole('button', { name: /^Battle$/ });
+      if (await battle.count()) { await battle.first().click().catch(() => {}); await page.waitForTimeout(8000); }
+      await page.screenshot({ path: join(OUT, 'arena-battle-1366x768.png') });
+      report.arenaLog = errors.slice(0, 10);
+    }
+  }
   await ctx.close();
 }
 writeFileSync(join(OUT, 'report.json'), JSON.stringify(report, null, 1));

@@ -249,6 +249,32 @@
         z-index: 9999;
         background: #050b1f;
       }
+
+      /* A first open from the Microsoft Store window on a laptop sat on this
+         empty colour long enough to look like a dead black screen (Mitchell,
+         31 Dec 2026). So after a moment's wait - long enough that a normal open
+         never shows it - a thin turning ring and one line say it is starting.
+         Still no wordmark: the real 3D one is on the next screen. */
+      .initial-loader__ring {
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        border: 3px solid rgba(136, 204, 255, 0.18);
+        border-top-color: rgba(136, 204, 255, 0.85);
+        opacity: 0;
+        animation: ct3d-boot-spin 0.9s linear infinite, ct3d-boot-show 0.3s ease 1.2s forwards;
+      }
+      .initial-loader__line {
+        color: rgba(200, 220, 255, 0.78);
+        font-size: 0.95rem;
+        opacity: 0;
+        animation: ct3d-boot-show 0.3s ease 1.2s forwards;
+      }
+      @keyframes ct3d-boot-spin { to { transform: rotate(360deg); } }
+      @keyframes ct3d-boot-show { to { opacity: 1; } }
+      @media (prefers-reduced-motion: reduce) {
+        .initial-loader__ring { animation: ct3d-boot-show 0.3s ease 1.2s forwards; }
+      }
     </style>
   </head>
   <body>
@@ -258,15 +284,17 @@
          (normal case: removed unseen) or the plain script below decides the
          bundle is not coming and writes a message into #loader-status. -->
     <div id="initial-loader" class="initial-loader">
+      <div class="initial-loader__ring" aria-hidden="true"></div>
+      <div class="initial-loader__line" role="status">Starting CircuiTry3D</div>
       <div id="loader-status" style="font-size: 0.95rem; text-align: center; padding: 0 24px;"></div>
     </div>
     <div id="root"></div>
 
     <!-- Plain (non-module) fallback script — runs synchronously before the
          module bundle loads, so it is always registered regardless of network
-         conditions. It says NOTHING for the first 10 s: a normal boot is over
+         conditions. It shows the ring and "Starting CircuiTry3D" after 1.2 s; a normal boot is over
          long before that, and a progress message the user never needed is
-         exactly the splash screen this element stopped being. After 10 s it
+         long before either. After 6 s it
          explains the delay, and after 20 s it offers a Refresh button, so a
          bundle that never arrives is never a silent blank screen. -->
     <script>
@@ -285,14 +313,14 @@
           }
         }, { once: true });
 
-        // After 10 s without a ready signal, update the status text so the
+        // After 6 s without a ready signal, update the status text so the
         // user knows the load is taking longer than expected.
         var slowTimer = setTimeout(function () {
           if (statusEl) {
             statusEl.textContent = 'Still loading\u2026 please check your connection.';
             statusEl.style.color = 'rgba(255, 180, 80, 0.85)';
           }
-        }, 10000);
+        }, 6000);
 
         // After 20 s, force-remove the loader and show a refresh prompt so
         // the user is never stuck on the loading screen indefinitely.
