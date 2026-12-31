@@ -103,7 +103,9 @@ describe("record from a part", () => {
     const record = recordFromPart(part(), source, 2);
 
     expect(record.runId).toBe(source.id);
-    expect(record.id).toBe(`${source.id}:p2`);
+    expect(record.id).toBe(`circuitry3d:${source.id}:p2`);
+    // The collector refuses an id that does not start with the app that wrote it.
+    expect(record.id.startsWith(`${record.app}:`)).toBe(true);
     expect(record.at).toBe(source.at);
   });
 
