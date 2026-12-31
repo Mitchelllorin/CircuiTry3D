@@ -11,6 +11,7 @@ const BASE = flag('--url', 'http://127.0.0.1:4173/');
 const SIZE = flag('--size', '1366x768');
 const PHONE = args.includes('--phone');
 const OUT = flag('--out', 'shots');
+const ONLY = args.includes('--before');
 const [W, H] = SIZE.split('x').map(Number);
 mkdirSync(OUT, { recursive: true });
 const browser = await chromium.launch({ headless: true, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
@@ -79,6 +80,12 @@ const click = async (loc, what) => { try { await loc.first().click({ timeout: 80
 const fresh = async (hash, wait) => { await page.goto('about:blank'); await page.goto(new URL(hash, BASE).href, { waitUntil: 'domcontentloaded', timeout: 180000 }); await page.waitForTimeout(wait); };
 const legacy = () => page.frames().find((f) => /legacy\.html/.test(f.url()));
 
+if (ONLY) {
+  await page.goto(new URL('#/app', BASE).href, { waitUntil: 'domcontentloaded', timeout: 180000 });
+  await shot('build', { mid: true, wait: 15000 });
+  if (await click(page.getByRole('button', { name: 'Arcade mode' }), 'Arcade')) await shot('mode-arcade', { wait: 4500 });
+  report.errors = errors; writeFileSync(join(OUT, 'report.json'), JSON.stringify(report, null, 1)); await browser.close(); process.exit(0);
+}
 // 1. Start screen
 await page.goto(new URL('#/', BASE).href, { waitUntil: 'domcontentloaded', timeout: 180000 });
 await shot('start', { wait: 9000 });
@@ -100,6 +107,11 @@ for (const r of ['upgrade', 'pricing', 'settings']) { await fresh('#/' + r, 2000
 // The numbers behind the readout
 await fresh('#/app', 12000);
 if (await click(page.locator('.ticker-wire-metric--watts'), 'readout')) await shot('build-numbers', { mid: true, wait: 3000 });
+// The background drift, three moments apart
+await page.evaluate(() => { const k = 'circuitry:app-settings'; const v = JSON.parse(localStorage.getItem(k) || '{}'); v.workspace = { ...(v.workspace || {}), bgDrift: true }; localStorage.setItem(k, JSON.stringify(v)); });
+await fresh('#/app', 12000);
+await shot('build-drift-a', { wait: 1000 }); await shot('build-drift-b', { wait: 12000 }); await shot('build-drift-c', { wait: 12000 });
+await page.evaluate(() => { const k = 'circuitry:app-settings'; const v = JSON.parse(localStorage.getItem(k) || '{}'); v.workspace = { ...(v.workspace || {}), bgDrift: false }; localStorage.setItem(k, JSON.stringify(v)); });
 // 4. The Arena and each of its modes and sheets
 await fresh('#/app', 12000);
 if (await click(page.getByRole('button', { name: 'Open the Arena' }), 'arena')) {

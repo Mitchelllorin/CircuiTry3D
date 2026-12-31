@@ -26,10 +26,18 @@ jobs:
           - { size: 1920x1080, phone: '' }
           - { size: 1280x600, phone: '' }
           - { size: 740x360, phone: '--phone' }
+          - { size: 1366x768, phone: '--before', ref: main, tag: before-1366x768 }
+          - { size: 740x360, phone: '--phone --before', ref: main, tag: before-740x360 }
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
+      - name: Use the main build for the before pictures
+        if: matrix.ref == 'main'
+        run: |
+          cp scripts/layout-shots.mjs /tmp/layout-shots.mjs
+          git fetch -q origin main && git checkout -q FETCH_HEAD
+          mkdir -p scripts && cp /tmp/layout-shots.mjs scripts/layout-shots.mjs
       - uses: actions/setup-node@v4
         with:
           node-version: '20.19.0'
@@ -50,14 +58,14 @@ jobs:
       - name: Post to the layout-shots branch
         if: always()
         run: |
-          sha=$(git rev-parse --short HEAD)
+          sha=$(git rev-parse --short ${{ github.sha }})
           mkdir -p /tmp/post && cp -r shots/. /tmp/post/ 2>/dev/null || true
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git fetch origin layout-shots:layout-shots 2>/dev/null && git checkout layout-shots || git checkout --orphan layout-shots
           git rm -rq --cached . 2>/dev/null || true
           find . -mindepth 1 -maxdepth 1 ! -name .git ! -name runs -exec rm -rf {} +
-          mkdir -p "runs/$sha/${{ matrix.size }}" && cp -r /tmp/post/. "runs/$sha/${{ matrix.size }}/"
-          git add runs && git commit -qm "Layout shots $sha ${{ matrix.size }}"
+          mkdir -p "runs/$sha/${{ matrix.tag || matrix.size }}" && cp -r /tmp/post/. "runs/$sha/${{ matrix.tag || matrix.size }}/"
+          git add runs && git commit -qm "Layout shots $sha ${{ matrix.tag || matrix.size }}"
           for i in 1 2 3 4 5 6; do git push origin layout-shots && exit 0; git pull --rebase -q origin layout-shots; sleep $((i*3)); done; exit 1
 
