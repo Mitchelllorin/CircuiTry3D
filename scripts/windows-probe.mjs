@@ -27,10 +27,37 @@ const browser = await chromium.launch({
 const ctx = await browser.newContext({ viewport: { width: 1366, height: 768 } });
 await ctx.addInitScript(() => {
   try { localStorage.setItem('circuitry3d:circuit-sweep:dismissed:v1', '1'); } catch {}
+  // Time every shader program as it links: on Direct3D the browser turns each
+  // one into HLSL and compiles it, and that wait blocks the page.
+  const wrap = (proto) => {
+    if (!proto || proto.__timed) return;
+    proto.__timed = true;
+    const link = proto.linkProgram, get = proto.getProgramParameter, src = proto.shaderSource, attach = proto.attachShader;
+    const srcs = new WeakMap(), progs = new WeakMap();
+    proto.shaderSource = function (sh, text) { srcs.set(sh, text); return src.call(this, sh, text); };
+    proto.attachShader = function (p, sh) { const l = progs.get(p) || []; l.push(srcs.get(sh) || ''); progs.set(p, l); return attach.call(this, p, sh); };
+    proto.linkProgram = function (p) { p.__linkAt = performance.now(); return link.call(this, p); };
+    proto.getProgramParameter = function (p, name) {
+      const t = performance.now();
+      const r = get.call(this, p, name);
+      const ms = performance.now() - t;
+      if (p && !p.__reported && name === this.LINK_STATUS) {
+        p.__reported = true;
+        const fs = (progs.get(p) || [])[1] || '';
+        const tag = (fs.match(/#define SHADER_NAME ([^\n]+)/) || [])[1] || '';
+        const mark = /uDmgSpread/.test(fs) ? ' [damage shader]' : '';
+        const info = r ? '' : ' LINK FAILED: ' + String(this.getProgramInfoLog(p)).slice(0, 300);
+        console.log(`[probe] program ${tag}${mark} waited ${ms.toFixed(0)} ms, ${fs.length} chars, link ${r}${info} in ${location.pathname}`);
+      }
+      return r;
+    };
+  };
+  try { wrap(WebGLRenderingContext.prototype); wrap(WebGL2RenderingContext.prototype); } catch (e) {}
 });
 const page = await ctx.newPage();
+page.setDefaultTimeout(240000);
 const t0 = Date.now();
-page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning' || /shader|webgl|program|THREE/i.test(m.text())) note(`${Date.now() - t0}ms ${m.type()}: ${m.text().slice(0, 600)}`); });
+page.on('console', (m) => { if (m.type() === 'error' || /\[probe\]|shader|webgl|THREE|WebGL/i.test(m.text())) note(`${Date.now() - t0}ms ${m.type()}: ${m.text().slice(0, 600)}`); });
 page.on('pageerror', (e) => note(`${Date.now() - t0}ms pageerror: ${String(e).slice(0, 400)}`));
 
 const gpu = await page.evaluate(() => {
@@ -51,13 +78,15 @@ for (const at of [500, 1500, 3000, 6000, 10000]) {
 
 await page.goto(new URL('#/app', BASE).href, { waitUntil: 'domcontentloaded', timeout: 180000 });
 await page.waitForTimeout(15000);
-await page.screenshot({ path: join(OUT, 'edge-workspace-1366x768.png') });
+await page.screenshot({ path: join(OUT, 'edge-workspace-1366x768.png'), timeout: 240000 }).catch((e) => note('workspace shot: ' + e));
+note(`${Date.now() - t0}ms workspace shot taken`);
 
 const arenaBtn = page.getByRole('button', { name: 'Open the Arena' });
 if (await arenaBtn.count()) {
-  await arenaBtn.first().click({ timeout: 10000 }).catch((e) => note(`arena click: ${e}`));
+  await arenaBtn.first().click({ timeout: 240000 }).catch((e) => note(`arena click: ${e}`));
   await page.waitForTimeout(12000);
-  await page.screenshot({ path: join(OUT, 'edge-arena-bench.png') });
+  await page.screenshot({ path: join(OUT, 'edge-arena-bench.png'), timeout: 240000 }).catch((e) => note('arena shot: ' + e));
+  note(`${Date.now() - t0}ms arena shot taken`);
   const stats = await page.evaluate(() => {
     const out = [];
     document.querySelectorAll('canvas').forEach((c) => out.push(`${c.className || c.id || 'canvas'} ${c.width}x${c.height}`));
@@ -65,7 +94,9 @@ if (await arenaBtn.count()) {
   });
   note(`canvases: ${stats.join(', ')}`);
   await page.waitForTimeout(8000);
-  await page.screenshot({ path: join(OUT, 'edge-arena-bench-later.png') });
+  await page.waitForTimeout(30000);
+  await page.screenshot({ path: join(OUT, 'edge-arena-bench-later.png'), timeout: 240000 }).catch((e) => note('arena later: ' + e));
+  note(`${Date.now() - t0}ms arena later shot taken`);
 } else {
   note('no Arena button found');
 }

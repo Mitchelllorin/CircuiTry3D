@@ -54,7 +54,9 @@ jobs:
 
   windows:
     runs-on: windows-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -70,12 +72,18 @@ jobs:
         run: |
           npx vite preview --port 4173 --strictPort --host 127.0.0.1 > preview.log 2>&1 &
           for i in $(seq 90); do curl -sf http://127.0.0.1:4173/legacy.html > /dev/null && break; sleep 1; done
-          node scripts/windows-probe.mjs --url http://127.0.0.1:4173/ --out probe --angle d3d11-warp || true
-          node scripts/windows-probe.mjs --url http://127.0.0.1:4173/ --out probe-d3d11 --angle d3d11 || true
-      - uses: actions/upload-artifact@v4
+          node scripts/windows-probe.mjs --url http://127.0.0.1:4173/ --out probe --angle d3d11 || true
+      - name: Post to the layout-shots branch
         if: always()
-        with:
-          name: windows-probe
-          path: |
-            probe
-            probe-d3d11
+        shell: bash
+        run: |
+          sha=$(git rev-parse --short HEAD)
+          mkdir -p /tmp/post && cp -r probe/. /tmp/post/ 2>/dev/null || true
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          for try in 1 2 3; do
+            git fetch origin layout-shots && git checkout -f -B layout-shots origin/layout-shots || git checkout --orphan layout-shots
+            mkdir -p "runs/$sha-windows" && cp -r /tmp/post/. "runs/$sha-windows/"
+            git add "runs/$sha-windows" && git commit -qm "Windows probe $sha" && git push origin layout-shots && break
+            sleep 5
+          done
