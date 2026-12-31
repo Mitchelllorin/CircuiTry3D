@@ -76,7 +76,18 @@ async function shot(id, { mid = false, wait = 2500 } = {}) {
   let a = null; try { a = await audit(mid); } catch (e) { a = { error: String(e).slice(0, 200) }; }
   report.screens.push({ id, file, url: page.url(), ...a });
 }
-const click = async (loc, what) => { try { await loc.first().click({ timeout: 8000 }); return true; } catch (e) { errors.push(what + ': ' + String(e).split('\n')[0]); return false; } };
+const click = async (loc, what) => {
+  try { await loc.first().click({ timeout: 8000 }); return true; } catch (e) {
+    let why = String(e).split('\n')[0];
+    try {
+      why += ' | ' + await loc.first().evaluate((el) => {
+        const r = el.getBoundingClientRect(); const h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        return JSON.stringify({ r: [r.left, r.top, r.width, r.height].map(Math.round), hit: h ? h.tagName + '.' + String(h.className).slice(0, 60) + ' "' + (h.textContent || '').trim().slice(0, 40) + '"' : null, anim: getComputedStyle(el).animationName });
+      }, null, { timeout: 3000 });
+    } catch (e2) { why += ' | not found'; }
+    errors.push(what + ': ' + why); return false;
+  }
+};
 const fresh = async (hash, wait) => { await page.goto('about:blank'); await page.goto(new URL(hash, BASE).href, { waitUntil: 'domcontentloaded', timeout: 180000 }); await page.waitForTimeout(wait); };
 const legacy = () => page.frames().find((f) => /legacy\.html/.test(f.url()));
 
