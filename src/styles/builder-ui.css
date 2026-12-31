@@ -6604,3 +6604,9 @@ body .fd-drawer {
     column-gap: 4px;
   }
 }
+
+@media (min-width: 600px) and (max-height: 480px) and (orientation: landscape) {
+  .builder-shell[data-left-menu-open="true"] .unified-action-bar {
+    max-width: calc(100vw - 158px - var(--builder-menu-left-width, 180px) - var(--builder-safe-area-left, 0px) - var(--builder-safe-area-right, 0px));
+  }
+}
