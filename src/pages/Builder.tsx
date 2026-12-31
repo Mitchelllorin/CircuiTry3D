@@ -1326,13 +1326,14 @@ export default function Builder() {
       const vh = window.innerHeight || 1;
       let top = 0;
       let bottom = 0;
-      const ticker = document.querySelector(".ticker-wire-fixed");
-      if (ticker) {
-        const r = ticker.getBoundingClientRect();
+      // The readout under the nav, or the nav itself where the readout is hidden
+      // (a phone on its side): whichever reaches lower is the top of the free view.
+      document.querySelectorAll(".ticker-wire-fixed, .workspace-mode-bar").forEach((el) => {
+        const r = (el as HTMLElement).getBoundingClientRect();
         if (r.height > 0 && r.top < vh * 0.4) {
-          top = Math.min(vh * 0.4, Math.max(0, r.bottom));
+          top = Math.max(top, Math.min(vh * 0.4, Math.max(0, r.bottom)));
         }
-      }
+      });
       // Only the non-modal bottom sheet occludes while you keep building; the
       // full-screen `.builder-panel-overlay` modals cover everything, so there's
       // nothing to re-center behind them.

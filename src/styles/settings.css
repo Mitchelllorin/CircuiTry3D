@@ -252,3 +252,15 @@
   letter-spacing: 0.04em;
   color: rgba(203, 213, 225, 0.7);
 }
+
+/* On the light page the line under the title and the Reset everything button
+   were pale ink on a pale page and could hardly be read. */
+html[data-theme="light"] .settings-page:not(.settings-page--embedded) .settings-page__header p {
+  color: #3b4a66;
+}
+
+html[data-theme="light"] .settings-page:not(.settings-page--embedded) .settings-reset--all {
+  color: #a11d1d;
+  border-color: rgba(185, 28, 28, 0.45);
+  background: rgba(185, 28, 28, 0.08);
+}

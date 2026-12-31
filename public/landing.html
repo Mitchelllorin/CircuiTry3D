@@ -414,6 +414,24 @@
       #fuse-watermark { bottom: calc(var(--landing-footer-h, 86px) + 6px); }
     }
 
+    /* A phone on its side. At 360px tall the footer's four rows and the hero's
+       mark, name and button needed more height than the screen had, so the mark
+       was cut off at the top and the version line ran into the footer. The
+       footer packs its rows closer and the hero shrinks to fit. */
+    @media (orientation: landscape) and (max-height: 430px) {
+      .hero { padding-top: 6px; padding-bottom: 6px; }
+      .hero-content { gap: 6px; }
+      .logo-mark { width: clamp(56px, 19vh, 84px); }
+      .wordmark3d { height: clamp(40px, 13vh, 60px); }
+      .wordmark { font-size: clamp(24px, 6vw, 40px); }
+      .btn-primary { padding: 10px 28px; }
+      .landing-footer {
+        gap: 0.3rem;
+        padding-top: 6px;
+        padding-bottom: max(8px, env(safe-area-inset-bottom, 0px));
+      }
+    }
+
   </style>
 </head>
 <body>
