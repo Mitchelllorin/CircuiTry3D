@@ -67,6 +67,8 @@ export type AppSettings = {
     uiScale: number; // 80-140 (%)
     highContrast: boolean;
     soundVolume: number; // 0-100
+    /** The beat that plays while the parts dance (public/js/show-beat.js). */
+    showMusic: boolean;
   };
 };
 
@@ -109,6 +111,7 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
     uiScale: 100,
     highContrast: false,
     soundVolume: 70,
+    showMusic: true,
   },
 };
 

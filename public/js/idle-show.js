@@ -1080,8 +1080,13 @@
 
     // ── The show ────────────────────────────────────────────────────────────
     const T_WAKE = 0.9, T_HOP = 0.75, T_HAT = 0.7;
-    const T_IN = T_WAKE + T_HOP + T_HAT, T_DANCE = BEATS * BEAT_S, T_BOW = 0.9, T_HOME = 1.0;
-    const T_TURN = T_IN + T_DANCE + T_BOW + T_HOME;
+    const T_IN = T_WAKE + T_HOP + T_HAT, T_DANCE = BEATS * BEAT_S, T_BOW = 0.9;
+    // A turn lasts exactly 24 beats (six bars), so the music (js/show-beat.js)
+    // keeps one steady beat from dancer to dancer and every dance starts on the
+    // first beat of a bar. That leaves the walk home 0.91 s, against 1.0 before.
+    const TURN_BEATS = 24;
+    const T_HOME = TURN_BEATS * BEAT_S - (T_IN + T_DANCE + T_BOW);
+    const T_TURN = TURN_BEATS * BEAT_S;
     const SHOE = 0.56;                      // world length of a shoe at scale 1
 
     function create(opts) {
@@ -1893,6 +1898,11 @@
         return {
             start, update, stop,
             get running() { return running; },
+            /**
+             * The show's beat as one running count for the music: a whole multiple
+             * of 4 wherever a dance starts. null while the show is off.
+             */
+            get beat() { return running ? turn * TURN_BEATS + (t - T_IN) / BEAT_S : null; },
             /** For tests and captures: who is on, what they are doing, how far in. */
             get now() {
                 if (!act) return null;
@@ -1909,5 +1919,5 @@
         };
     }
 
-    return { create, poseAt, handAt, ARMS, HANG, FINALE, LINES, nextLine, danceFor, warpBeat, rest, DANCES, OUTFITS, ROSTER, OWN_DANCE, POWER_BEATS, BEATS, BEAT_S, T_IN, T_TURN, createWardrobe };
+    return { create, poseAt, handAt, ARMS, HANG, FINALE, LINES, nextLine, danceFor, warpBeat, rest, DANCES, OUTFITS, ROSTER, OWN_DANCE, POWER_BEATS, BEATS, BEAT_S, T_IN, T_TURN, TURN_BEATS, createWardrobe };
 });

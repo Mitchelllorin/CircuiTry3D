@@ -3656,7 +3656,8 @@
     </script>
     <script src="js/component-failure-engine.js?v=6"></script>
     <script src="js/novelty-parts.js?v=1"></script>
-    <script src="js/idle-show.js?v=2"></script>
+    <script src="js/idle-show.js?v=3"></script>
+    <script src="js/show-beat.js?v=1"></script>
     <!-- FUSE™ runtime guard: if component-failure-engine.js failed to execute
          (network error, stale SW cache, MIME mismatch) the following inline block
          detects the missing export and attempts a forced cache-bypass reload of the
@@ -5724,6 +5725,9 @@ body.android-optimized .zoom-btn {
         // a scroll or pinch frame.
         function noteWorkspaceInput() {
             _lastUserInputAt = performance.now();
+            // A browser lets the page make sound only after a touch, so the show's
+            // music is let in here, on the touch, ready for the next show.
+            if (window.ShowBeat) window.ShowBeat.unlock();
             // Also disarms the payoff safety net — see ensurePayoffCircuitLoaded.
             // Once the user has touched anything, an empty workspace is their doing.
             _userTouchedWorkspace = true;
@@ -10805,7 +10809,31 @@ body.android-optimized .zoom-btn {
             updateCameraPosition();
         }
 
+        // The show's music (js/show-beat.js): a beat the app plays itself, kept in
+        // time with the dancers. Settings > Sound volume sets it, 0 is off, and
+        // "Music for the dancing parts" turns it off on its own.
+        let _showMusic = null;
+        function startShowMusic() {
+            if (!window.ShowBeat || document.hidden) return;
+            if (!_showMusic) {
+                _showMusic = window.ShowBeat.create({
+                    beatNow: () => (_idleShow && _idleShow.running ? _idleShow.beat : null),
+                    volume: () => window.ShowBeat.savedVolume(),
+                    beatSeconds: window.IdleShow ? window.IdleShow.BEAT_S : 0.52,
+                });
+            }
+            _showMusic.start();
+        }
+        function stopShowMusic() {
+            if (_showMusic) _showMusic.stop();
+        }
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) stopShowMusic();
+            else if (_idleShow && _idleShow.running) startShowMusic();
+        });
+
         function stopIdleShow() {
+            stopShowMusic();
             if (!_idleShow || !_idleShow.running) return;
             _idleShow.stop();
             for (const component of components) component._onStage = false;
@@ -10842,6 +10870,7 @@ body.android-optimized .zoom-btn {
                 const cast = components.filter((c) => c.mesh && !workspaceFailureState.get(c.id)?.failed);
                 if (!_idleShow.start(cast, now, { target: cameraTarget })) return;
                 for (const component of components) component._onStage = true;
+                startShowMusic();
             }
             _idleShow.update(now);
             __ct3dIdle.dancing = true;

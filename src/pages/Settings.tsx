@@ -98,6 +98,7 @@ const CONFIG: CategoryConfig[] = [
     controls: [
       { kind: "slider", key: "uiScale", label: "UI scale", min: 80, max: 140, step: 5, format: pct },
       { kind: "slider", key: "soundVolume", label: "Sound volume", min: 0, max: 100, step: 1, format: pct },
+      { kind: "toggle", key: "showMusic", label: "Music for the dancing parts", hint: "The beat that plays when the parts dance on an idle board. Sound volume sets how loud" },
       { kind: "toggle", key: "reducedMotion", label: "Reduce motion" },
       { kind: "toggle", key: "highContrast", label: "High contrast" },
     ],
