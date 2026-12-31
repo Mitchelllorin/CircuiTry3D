@@ -1047,6 +1047,7 @@ export default function Builder() {
     triggerBuilderAction("apply-scene-settings", {
       bgBrightness: appWorkspaceSettings.bgBrightness,
       bgHue: appWorkspaceSettings.bgHue,
+      bgDrift: appWorkspaceSettings.bgDrift,
       gridBrightness: appWorkspaceSettings.gridBrightness,
       gridLineWidth: appWorkspaceSettings.gridLineWidth,
       gridHue: appWorkspaceSettings.gridHue,
@@ -3582,7 +3583,9 @@ export default function Builder() {
               ? "workspace-mode-panel--arena"
               : activeWorkspacePanelMode === "settings"
                 ? "workspace-mode-panel--settings"
-                : undefined
+                : activeWorkspacePanelMode === "arcade"
+                  ? "workspace-mode-panel--arcade"
+                  : undefined
           }
         >
           {workspacePanelContent}
