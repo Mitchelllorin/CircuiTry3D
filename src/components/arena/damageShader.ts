@@ -229,17 +229,43 @@ export function createDamageUniforms(three: Three): DamageUniforms {
 /**
  * Patch a material so it can show heat damage. Idempotent. Returns the uniform
  * set, which lives on `material.userData.damage` for the frame loop to drive.
+ *
+ * `deferred` keeps the part on its stock material until it actually takes
+ * damage (see syncDamageShader). A healthy part then draws with the same
+ * shader as the battery and the switch, which every GPU handles. On a Windows
+ * laptop in the Microsoft Store app (Edge, Direct3D) the patched shader drew
+ * parts dark until they glowed at their failure, so the patch only goes on
+ * once there is damage to draw, and comes off for good if the GPU refuses it.
  */
 export function applyDamageShader(
   three: Three,
   material: StandardMaterial,
+  options: { deferred?: boolean } = {},
 ): DamageUniforms {
   const existing = material.userData.damage as DamageUniforms | undefined;
   if (existing) {
+    if (!options.deferred) activateDamageShader(material);
     return existing;
   }
   const uniforms = createDamageUniforms(three);
   material.userData.damage = uniforms;
+  if (!options.deferred) activateDamageShader(material);
+  return uniforms;
+}
+
+/** True once a GPU has refused the patched shader: every part stays stock. */
+let damageShaderRefused = false;
+const patchedMaterials = new Set<StandardMaterial>();
+const stockOnBeforeCompile = new WeakMap<StandardMaterial, StandardMaterial["onBeforeCompile"]>();
+const stockCacheKey = new WeakMap<StandardMaterial, StandardMaterial["customProgramCacheKey"]>();
+
+/** Puts the damage patch on a material that has its uniforms. */
+export function activateDamageShader(material: StandardMaterial): boolean {
+  const uniforms = material.userData.damage as DamageUniforms | undefined;
+  if (!uniforms || damageShaderRefused) return false;
+  if (material.userData.damageActive) return true;
+  stockOnBeforeCompile.set(material, material.onBeforeCompile);
+  stockCacheKey.set(material, material.customProgramCacheKey);
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
@@ -261,9 +287,67 @@ export function applyDamageShader(
         `#include <emissivemap_fragment>\n${FRAGMENT_EMISSIVE}`,
       );
   };
-  material.customProgramCacheKey = () => "ct3d-heat-damage-v1";
+  material.customProgramCacheKey = () => DAMAGE_PROGRAM_KEY;
+  material.userData.damageActive = true;
   material.needsUpdate = true;
-  return uniforms;
+  patchedMaterials.add(material);
+  return true;
+}
+
+/** The program cache key every patched material shares. */
+export const DAMAGE_PROGRAM_KEY = "ct3d-heat-damage-v1";
+
+/** Is there any damage on this uniform set worth drawing? */
+export function damageShowing(uniforms: DamageUniforms): boolean {
+  return (
+    uniforms.uDmgSpread.value > 0.001 ||
+    uniforms.uDmgBurn.value > 0.001 ||
+    uniforms.uDmgCrack.value > 0.001 ||
+    uniforms.uDmgGlow.value > 0.001 ||
+    uniforms.uDmgCloud.value > 0.001 ||
+    uniforms.uDmgLocalGlow.value > 0.001
+  );
+}
+
+/**
+ * Called each frame after the frame loop has written a part's damage: puts the
+ * patch on the first time the part shows any. It never comes off again on its
+ * own, so a part is compiled at most once more in its life.
+ */
+export function syncDamageShader(materials: readonly StandardMaterial[]): void {
+  if (damageShaderRefused) return;
+  for (const material of materials) {
+    if (material.userData.damageActive) continue;
+    const uniforms = material.userData.damage as DamageUniforms | undefined;
+    if (uniforms && damageShowing(uniforms)) activateDamageShader(material);
+  }
+}
+
+/**
+ * The GPU would not build the patched shader: take the patch off every part and
+ * keep it off, so they draw with the stock shader. Their heat glow and failure
+ * still show; only the painted-on burn is lost.
+ */
+export function refuseDamageShader(): void {
+  damageShaderRefused = true;
+  for (const material of patchedMaterials) {
+    material.onBeforeCompile = stockOnBeforeCompile.get(material) ?? (() => undefined);
+    const key = stockCacheKey.get(material);
+    if (key) material.customProgramCacheKey = key;
+    material.userData.damageActive = false;
+    material.needsUpdate = true;
+  }
+  patchedMaterials.clear();
+}
+
+/** For tests. */
+export function damageShaderIsRefused(): boolean {
+  return damageShaderRefused;
+}
+
+/** For tests: forget a refusal. */
+export function resetDamageShaderRefusal(): void {
+  damageShaderRefused = false;
 }
 
 /**

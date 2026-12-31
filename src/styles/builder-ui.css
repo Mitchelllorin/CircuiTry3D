@@ -6426,3 +6426,43 @@ body .fd-drawer {
 .circuit-zoom-controls {
   bottom: 120px;
 }
+
+/* ── The two side rails, lined up (laptop and desktop windows) ──────────────
+   Seen in the Microsoft Store app on a laptop (Mitchell, 31 Dec 2026): the
+   right rail sat well above the left one, and the left one was scattered - the
+   LIBRARY tab at the top, then a gap, then a column that stacked up from the
+   bottom and, on a short window, broke into a second column.
+
+   On a window with room for it both rails now start on the same line and run
+   down from it: the right rail is a fixed column of controls, so that line is
+   set by where the right rail has to start to clear the bottom edge, and never
+   above the foot of the LIBRARY tab. The left rail fills its column from that
+   line down. Short windows and phones keep the rules above. */
+@media (min-width: 721px) and (min-height: 640px) {
+  .builder-shell {
+    /* Height of the right rail: the Arena (with its name) and eight controls. */
+    --builder-zoom-rail-h: 344px;
+    --builder-rails-top: max(
+      calc(
+        var(--builder-ticker-top, 72px) + var(--builder-ticker-height, 48px) + 8px +
+          var(--builder-safe-area-top, 0px) + var(--builder-menu-toggle-side-height, 148px) + 16px
+      ),
+      calc(100dvh - 24px - var(--builder-safe-area-bottom, 0px) - var(--builder-zoom-rail-h))
+    );
+  }
+
+  /* Runs down from the shared line and stops above the F.U.S.E. badge. The
+     usual five fit in one column; the extra part buttons that the tools switch
+     brings out go into a second column beside them, from the same top. */
+  .builder-shell .unified-action-bar {
+    top: var(--builder-rails-top);
+    bottom: calc(88px + var(--builder-safe-area-bottom, 0px));
+    justify-content: flex-start;
+    gap: 4px;
+  }
+
+  .builder-shell .circuit-zoom-controls:not(.circuit-zoom-controls--lifted) {
+    top: var(--builder-rails-top);
+    bottom: auto;
+  }
+}
