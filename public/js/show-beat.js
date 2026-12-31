@@ -81,7 +81,7 @@
     function create(opts) {
         const beatNow = opts.beatNow;
         const volume = opts.volume || (() => 0.7);
-        const beatSeconds = opts.beatSeconds || 0.52;
+        let beatSeconds = opts.beatSeconds || 0.52;
         let ctx = null, bus = null, timer = null, lastStep = null, playing = false;
 
         function env(g, t, peak, attack, decay) {
@@ -234,7 +234,7 @@
             }
         }
 
-        return { start, stop, get playing() { return playing; }, playStep };
+        return { start, stop, setBeatSeconds(seconds) { if (seconds > 0) { beatSeconds = seconds; lastStep = null; } }, get playing() { return playing; }, playStep };
     }
 
     /** Where the family keeps the sound settings (Settings > Accessibility). */
