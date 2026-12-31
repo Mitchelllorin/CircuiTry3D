@@ -1,0 +1,53 @@
+src/access/gatePage.ts(40,25): error TS2322: Type 'string | true' is not assignable to type 'string | null'.
+  Type 'boolean' is not assignable to type 'string'.
+src/components/CurrentFlowAnimation.tsx(1,1): error TS6133: 'React' is declared but its value is never read.
+src/components/PricingSection.tsx(17,3): error TS6133: 'PREMIUM_UNLOCK_SKU' is declared but its value is never read.
+src/components/StudioCredit.tsx(16,3): error TS6133: 'APP_SITE_URL' is declared but its value is never read.
+src/components/arcade/OhmsRacer.tsx(294,9): error TS6133: 'primaryLabel' is declared but its value is never read.
+src/components/arcade/RetroCircuitMaze.tsx(391,9): error TS6133: 'primaryActionLabel' is declared but its value is never read.
+src/components/arcade/VoltFighter.tsx(278,9): error TS6133: 'primaryLabel' is declared but its value is never read.
+src/components/arena/ArenaWorkspaceMount.tsx(49,13): error TS2322: Type '{ agents: ArenaBattleAgent[]; battleLog: any; currentTurnAgentId: any; environment: ArenaEnvironment; fuseResults: any; onEnvironmentChange: Dispatch<SetStateAction<ArenaEnvironment>>; ... 7 more ...; winnerName: string | null; }' is not assignable to type 'IntrinsicAttributes & ArenaOverlayProps'.
+  Property 'battleLog' does not exist on type 'IntrinsicAttributes & ArenaOverlayProps'.
+src/components/arena/useArenaSession.ts(68,5): error TS2339: Property 'battleLog' does not exist on type '{ agents: ArenaBattleAgent[]; log: ArenaBattleLogEntry[]; status: ArenaBattleStatus; winnerId: string | null; stressFactor: number; ... 16 more ...; setLoad: (factor: number) => void; }'.
+src/components/arena/useArenaSession.ts(69,5): error TS2339: Property 'currentTurnAgentId' does not exist on type '{ agents: ArenaBattleAgent[]; log: ArenaBattleLogEntry[]; status: ArenaBattleStatus; winnerId: string | null; stressFactor: number; ... 16 more ...; setLoad: (factor: number) => void; }'.
+src/components/arena/useArenaSession.ts(71,5): error TS2339: Property 'round' does not exist on type '{ agents: ArenaBattleAgent[]; log: ArenaBattleLogEntry[]; status: ArenaBattleStatus; winnerId: string | null; stressFactor: number; ... 16 more ...; setLoad: (factor: number) => void; }'.
+src/components/arena/useArenaSession.ts(74,5): error TS2339: Property 'fuseResults' does not exist on type '{ agents: ArenaBattleAgent[]; log: ArenaBattleLogEntry[]; status: ArenaBattleStatus; winnerId: string | null; stressFactor: number; ... 16 more ...; setLoad: (factor: number) => void; }'.
+src/components/arena/useArenaSession.ts(75,5): error TS2339: Property 'resetBattle' does not exist on type '{ agents: ArenaBattleAgent[]; log: ArenaBattleLogEntry[]; status: ArenaBattleStatus; winnerId: string | null; stressFactor: number; ... 16 more ...; setLoad: (factor: number) => void; }'.
+src/components/arena/useArenaSession.ts(78,5): error TS2353: Object literal may only specify known properties, and 'autoStart' does not exist in type 'UseArenaBattleOptions'.
+src/components/builder/panels/ACFrequencyPanel.tsx(52,5): error TS6133: 'updateFrequency' is declared but its value is never read.
+src/components/circuit/CircuitLogo.tsx(2,23): error TS6133: 'RESISTOR_SPECS' is declared but its value is never read.
+src/components/circuit/CircuitLogo.tsx(2,39): error TS6133: 'LABEL_SPECS' is declared but its value is never read.
+src/components/practice/CircuitDiagram.tsx(8,3): error TS6133: 'LAYOUT_SPECS' is declared but its value is never read.
+src/components/practice/CircuitDiagram.tsx(64,7): error TS6133: 'getComponentLabel' is declared but its value is never read.
+src/components/practice/OhmsLawWheel.tsx(59,40): error TS6133: 'index' is declared but its value is never read.
+src/components/troubleshoot/TroubleshootCircuitDiagram.tsx(361,7): error TS6133: 'PARALLEL_OPEN_RES_TOP_EDGE' is declared but its value is never read.
+src/components/validation/ValidationPanel.tsx(2,50): error TS6196: 'ValidationSeverity' is declared but never used.
+src/context/CircuitStorageContext.tsx(30,3): error TS6133: 'saveRecoveryData' is declared but its value is never read.
+src/data/practiceProblems.ts(8,7): error TS6133: 'SERIES_IDS_5' is declared but its value is never read.
+src/data/practiceProblems.ts(2128,22): error TS6133: 'totals' is declared but its value is never read.
+src/data/practiceProblems.ts(2356,22): error TS6133: 'totals' is declared but its value is never read.
+src/pages/Builder.tsx(53,3): error TS6196: 'BuilderInvokeAction' is declared but never used.
+src/pages/Builder.tsx(60,3): error TS6196: 'SettingsItem' is declared but never used.
+src/pages/Builder.tsx(67,3): error TS6133: 'WIRE_TOOL_ACTIONS' is declared but its value is never read.
+src/pages/Builder.tsx(493,7): error TS6133: 'IconCursor' is declared but its value is never read.
+src/pages/Builder.tsx(759,10): error TS6133: 'activeBuilderTool' is declared but its value is never read.
+src/pages/Builder.tsx(801,10): error TS6133: 'practiceWorksheetState' is declared but its value is never read.
+src/pages/Builder.tsx(1002,5): error TS6133: 'arenaExportError' is declared but its value is never read.
+src/pages/Builder.tsx(1005,5): error TS6133: 'lastSimulationAt' is declared but its value is never read.
+src/pages/Builder.tsx(1837,9): error TS6133: 'handlePracticeAction' is declared but its value is never read.
+src/pages/Builder.tsx(1868,9): error TS6133: 'openLastArenaSession' is declared but its value is never read.
+src/pages/Builder.tsx(2587,9): error TS6133: 'wireRoutingTitle' is declared but its value is never read.
+src/pages/Practice.tsx(40,1): error TS6133: 'PracticeViewport' is declared but its value is never read.
+src/pages/SchematicMode.tsx(1379,9): error TS6133: 'resetCameraControl' is declared but its value is never read.
+src/schematic/CurrentFlowEngine.ts(45,14): error TS2341: Property 'particles' is private and only accessible within class 'CurrentFlowAnimationSystem'.
+src/schematic/CurrentFlowEngine.ts(58,31): error TS2339: Property 'wires' does not exist on type 'CurrentFlowAnimationSystem'.
+src/schematic/CurrentFlowEngine.ts(61,5): error TS2304: Cannot find name 'updateCurrentFlowMaterial'.
+src/schematic/CurrentFlowEngine.ts(65,20): error TS2339: Property 'time' does not exist on type 'CurrentFlowAnimationSystem'.
+src/schematic/currentFlowAnimation.ts(587,11): error TS6133: 'prevGlobal' is declared but its value is never read.
+src/schematic/flowPaths.ts(6,7): error TS6133: 'pointKey' is declared but its value is never read.
+src/schematic/threeFactory.ts(9,7): error TS6133: 'DEFAULT_PROFILE' is declared but its value is never read.
+src/schematic/threeFactory.ts(998,9): error TS6133: 'bodyRadius' is declared but its value is never read.
+src/schematic/threeFactory.ts(1005,9): error TS6133: 'cathodeBarWidth' is declared but its value is never read.
+src/schematic/threeFactory.ts(1813,32): error TS6133: 'index' is declared but its value is never read.
+src/ui/wire-drawer.tsx(971,11): error TS6133: 'tracePolyline' is declared but its value is never read.
+src/utils/practiceSolver.ts(1,47): error TS6133: 'PartialWireMetrics' is declared but its value is never read.

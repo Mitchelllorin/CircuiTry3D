@@ -1,0 +1,11 @@
+graphics tests exit 0
+[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[32m6 passed[39m[22m[90m (6)[39m
+tsc exit 2
+51
+build exit 0
+[2mdist/[22m[2massets/[22m[36mTextbook-D9YX4h3D.js              [39m[1m[2m100.84 kB[22m[1m[22m[2m │ gzip:  31.64 kB[22m
+[2mdist/[22m[2massets/[22m[36mmain-uDTW9wtf.js                  [39m[1m[2m425.14 kB[22m[1m[22m[2m │ gzip: 127.82 kB[22m
+[2mdist/[22m[2massets/[22m[36mthree-vendor--US8pj6X.js          [39m[1m[2m718.65 kB[22m[1m[22m[2m │ gzip: 188.68 kB[22m
+[2mdist/[22m[2massets/[22m[36mBuilder-JQhxyTmq.js               [39m[1m[2m795.14 kB[22m[1m[22m[2m │ gzip: 246.12 kB[22m
+[32m✓ built in 7.46s[39m
