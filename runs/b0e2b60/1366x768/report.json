@@ -1,0 +1,6825 @@
+{
+ "size": "1366x768",
+ "phone": false,
+ "screens": [
+  {
+   "id": "start",
+   "file": "01-start.png",
+   "url": "http://127.0.0.1:4173/#/",
+   "offscreen": [],
+   "covered": [],
+   "small": [],
+   "middle": [],
+   "scroll": {
+    "w": false,
+    "h": false
+   }
+  },
+  {
+   "id": "build",
+   "file": "02-build.png",
+   "url": "http://127.0.0.1:4173/#/app",
+   "offscreen": [
+    {
+     "n": "Close cinematic panel",
+     "r": [
+      981,
+      787,
+      1006,
+      810
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Orbit Sweep preset",
+     "r": [
+      360,
+      850,
+      516,
+      907
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Atom Dive preset",
+     "r": [
+      524,
+      850,
+      679,
+      907
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Lattice Drift preset",
+     "r": [
+      687,
+      850,
+      843,
+      907
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Component Focus preset",
+     "r": [
+      851,
+      850,
+      1006,
+      907
+     ],
+     "whole": true
+    },
+    {
+     "n": "+ Add Waypoint",
+     "r": [
+      360,
+      990,
+      470,
+      1018
+     ],
+     "whole": true
+    },
+    {
+     "n": "📷 Capture Frame",
+     "r": [
+      360,
+      1032,
+      485,
+      1060
+     ],
+     "whole": true
+    },
+    {
+     "n": "⏺ Start Recording",
+     "r": [
+      493,
+      1032,
+      612,
+      1060
+     ],
+     "whole": true
+    }
+   ],
+   "covered": [],
+   "small": [
+    {
+     "n": "Build mode",
+     "wh": [
+      62,
+      26
+     ]
+    },
+    {
+     "n": "Practice mode",
+     "wh": [
+      79,
+      26
+     ]
+    },
+    {
+     "n": "Troubleshoot mode",
+     "wh": [
+      108,
+      26
+     ]
+    },
+    {
+     "n": "Learn mode",
+     "wh": [
+      65,
+      26
+     ]
+    },
+    {
+     "n": "Help mode",
+     "wh": [
+      58,
+      26
+     ]
+    },
+    {
+     "n": "Wire Guide mode",
+     "wh": [
+      95,
+      26
+     ]
+    },
+    {
+     "n": "Textbook mode",
+     "wh": [
+      84,
+      26
+     ]
+    },
+    {
+     "n": "Pricing mode",
+     "wh": [
+      73,
+      26
+     ]
+    },
+    {
+     "n": "Arcade mode",
+     "wh": [
+      73,
+      26
+     ]
+    },
+    {
+     "n": "Classroom mode",
+     "wh": [
+      94,
+      26
+     ]
+    },
+    {
+     "n": "Community mode",
+     "wh": [
+      98,
+      26
+     ]
+    },
+    {
+     "n": "Gallery mode",
+     "wh": [
+      73,
+      26
+     ]
+    },
+    {
+     "n": "Account mode",
+     "wh": [
+      80,
+      26
+     ]
+    },
+    {
+     "n": "Settings",
+     "wh": [
+      28,
+      26
+     ]
+    },
+    {
+     "n": "Switch to dark mode",
+     "wh": [
+      39,
+      26
+     ]
+    }
+   ],
+   "middle": [],
+   "scroll": {
+    "w": false,
+    "h": false
+   }
+  },
+  {
+   "id": "build-library-open",
+   "file": "03-build-library-open.png",
+   "url": "http://127.0.0.1:4173/#/app",
+   "offscreen": [
+    {
+     "n": "Close cinematic panel",
+     "r": [
+      981,
+      787,
+      1006,
+      810
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Orbit Sweep preset",
+     "r": [
+      360,
+      850,
+      516,
+      907
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Atom Dive preset",
+     "r": [
+      524,
+      850,
+      679,
+      907
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Lattice Drift preset",
+     "r": [
+      687,
+      850,
+      843,
+      907
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Component Focus preset",
+     "r": [
+      851,
+      850,
+      1006,
+      907
+     ],
+     "whole": true
+    },
+    {
+     "n": "+ Add Waypoint",
+     "r": [
+      360,
+      990,
+      470,
+      1018
+     ],
+     "whole": true
+    },
+    {
+     "n": "📷 Capture Frame",
+     "r": [
+      360,
+      1032,
+      485,
+      1060
+     ],
+     "whole": true
+    },
+    {
+     "n": "⏺ Start Recording",
+     "r": [
+      493,
+      1032,
+      612,
+      1060
+     ],
+     "whole": true
+    }
+   ],
+   "covered": [
+    {
+     "n": "scroller-tab",
+     "by": "Collapse component library <button.builder-menu-toggle>",
+     "at": [
+      180,
+      139
+     ]
+    },
+    {
+     "n": "▣",
+     "by": "Collapse component library <button.builder-menu-toggle>",
+     "at": [
+      215,
+      139
+     ]
+    },
+    {
+     "n": "scroller-tab",
+     "by": "builder-iframe <iframe.builder-iframe>",
+     "at": [
+      250,
+      139
+     ]
+    },
+    {
+     "n": "●",
+     "by": "builder-iframe <iframe.builder-iframe>",
+     "at": [
+      284,
+      139
+     ]
+    },
+    {
+     "n": "Search components",
+     "by": "builder-iframe <iframe.builder-iframe>",
+     "at": [
+      318,
+      139
+     ]
+    },
+    {
+     "n": "Add Resistor",
+     "by": "About the branded parts <summary.>",
+     "at": [
+      89,
+      566
+     ]
+    },
+    {
+     "n": "Add Capacitor",
+     "by": "builder-iframe <iframe.builder-iframe>",
+     "at": [
+      89,
+      682
+     ]
+    },
+    {
+     "n": "Add Ceramic Capacitor",
+     "by": "builder-iframe <iframe.builder-iframe>",
+     "at": [
+      89,
+      767
+     ]
+    }
+   ],
+   "small": [
+    {
+     "n": "Build mode",
+     "wh": [
+      62,
+      26
+     ]
+    },
+    {
+     "n": "Practice mode",
+     "wh": [
+      79,
+      26
+     ]
+    },
+    {
+     "n": "Troubleshoot mode",
+     "wh": [
+      108,
+      26
+     ]
+    },
+    {
+     "n": "Learn mode",
+     "wh": [
+      65,
+      26
+     ]
+    },
+    {
+     "n": "Help mode",
+     "wh": [
+      58,
+      26
+     ]
+    },
+    {
+     "n": "Wire Guide mode",
+     "wh": [
+      95,
+      26
+     ]
+    },
+    {
+     "n": "Textbook mode",
+     "wh": [
+      84,
+      26
+     ]
+    },
+    {
+     "n": "Pricing mode",
+     "wh": [
+      73,
+      26
+     ]
+    },
+    {
+     "n": "Arcade mode",
+     "wh": [
+      73,
+      26
+     ]
+    },
+    {
+     "n": "Classroom mode",
+     "wh": [
+      94,
+      26
+     ]
+    },
+    {
+     "n": "Community mode",
+     "wh": [
+      98,
+      26
+     ]
+    },
+    {
+     "n": "Gallery mode",
+     "wh": [
+      73,
+      26
+     ]
+    },
+    {
+     "n": "Account mode",
+     "wh": [
+      80,
+      26
+     ]
+    },
+    {
+     "n": "Settings",
+     "wh": [
+      28,
+      26
+     ]
+    },
+    {
+     "n": "Switch to dark mode",
+     "wh": [
+      39,
+      26
+     ]
+    },
+    {
+     "n": "All",
+     "wh": [
+      31,
+      26
+     ]
+    },
+    {
+     "n": "scroller-tab",
+     "wh": [
+      34,
+      26
+     ]
+    },
+    {
+     "n": "─||─",
+     "wh": [
+      36,
+      26
+     ]
+    },
+    {
+     "n": "scroller-tab",
+     "wh": [
+      34,
+      26
+     ]
+    },
+    {
+     "n": "scroller-tab",
+     "wh": [
+      34,
+      26
+     ]
+    },
+    {
+     "n": "▣",
+     "wh": [
+      27,
+      26
+     ]
+    },
+    {
+     "n": "scroller-tab",
+     "wh": [
+      34,
+      26
+     ]
+    },
+    {
+     "n": "●",
+     "wh": [
+      27,
+      26
+     ]
+    },
+    {
+     "n": "Search components",
+     "wh": [
+      34,
+      26
+     ]
+    },
+    {
+     "n": "Pin Battery",
+     "wh": [
+      24,
+      24
+     ]
+    }
+   ],
+   "middle": [],
+   "scroll": {
+    "w": false,
+    "h": false
+   }
+  },
+  {
+   "id": "build-quick-tools",
+   "file": "04-build-quick-tools.png",
+   "url": "http://127.0.0.1:4173/#/app",
+   "offscreen": [
+    {
+     "n": "Close cinematic panel",
+     "r": [
+      981,
+      787,
+      1006,
+      810
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Orbit Sweep preset",
+     "r": [
+      360,
+      850,
+      516,
+      907
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Atom Dive preset",
+     "r": [
+      524,
+      850,
+      679,
+      907
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Lattice Drift preset",
+     "r": [
+      687,
+      850,
+      843,
+      907
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Component Focus preset",
+     "r": [
+      851,
+      850,
+      1006,
+      907
+     ],
+     "whole": true
+    },
+    {
+     "n": "+ Add Waypoint",
+     "r": [
+      360,
+      990,
+      470,
+      1018
+     ],
+     "whole": true
+    },
+    {
+     "n": "📷 Capture Frame",
+     "r": [
+      360,
+      1032,
+      485,
+      1060
+     ],
+     "whole": true
+    },
+    {
+     "n": "⏺ Start Recording",
+     "r": [
+      493,
+      1032,
+      612,
+      1060
+     ],
+     "whole": true
+    }
+   ],
+   "covered": [],
+   "small": [
+    {
+     "n": "Build mode",
+     "wh": [
+      62,
+      26
+     ]
+    },
+    {
+     "n": "Practice mode",
+     "wh": [
+      79,
+      26
+     ]
+    },
+    {
+     "n": "Troubleshoot mode",
+     "wh": [
+      108,
+      26
+     ]
+    },
+    {
+     "n": "Learn mode",
+     "wh": [
+      65,
+      26
+     ]
+    },
+    {
+     "n": "Help mode",
+     "wh": [
+      58,
+      26
+     ]
+    },
+    {
+     "n": "Wire Guide mode",
+     "wh": [
+      95,
+      26
+     ]
+    },
+    {
+     "n": "Textbook mode",
+     "wh": [
+      84,
+      26
+     ]
+    },
+    {
+     "n": "Pricing mode",
+     "wh": [
+      73,
+      26
+     ]
+    },
+    {
+     "n": "Arcade mode",
+     "wh": [
+      73,
+      26
+     ]
+    },
+    {
+     "n": "Classroom mode",
+     "wh": [
+      94,
+      26
+     ]
+    },
+    {
+     "n": "Community mode",
+     "wh": [
+      98,
+      26
+     ]
+    },
+    {
+     "n": "Gallery mode",
+     "wh": [
+      73,
+      26
+     ]
+    },
+    {
+     "n": "Account mode",
+     "wh": [
+      80,
+      26
+     ]
+    },
+    {
+     "n": "Settings",
+     "wh": [
+      28,
+      26
+     ]
+    },
+    {
+     "n": "Switch to dark mode",
+     "wh": [
+      39,
+      26
+     ]
+    }
+   ],
+   "middle": [],
+   "scroll": {
+    "w": false,
+    "h": false
+   }
+  },
+  {
+   "id": "build-dancers",
+   "file": "05-build-dancers.png",
+   "url": "http://127.0.0.1:4173/#/app",
+   "offscreen": [
+    {
+     "n": "Close cinematic panel",
+     "r": [
+      981,
+      787,
+      1006,
+      810
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Orbit Sweep preset",
+     "r": [
+      360,
+      850,
+      516,
+      907
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Atom Dive preset",
+     "r": [
+      524,
+      850,
+      679,
+      907
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Lattice Drift preset",
+     "r": [
+      687,
+      850,
+      843,
+      907
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Component Focus preset",
+     "r": [
+      851,
+      850,
+      1006,
+      907
+     ],
+     "whole": true
+    },
+    {
+     "n": "+ Add Waypoint",
+     "r": [
+      360,
+      990,
+      470,
+      1018
+     ],
+     "whole": true
+    },
+    {
+     "n": "📷 Capture Frame",
+     "r": [
+      360,
+      1032,
+      485,
+      1060
+     ],
+     "whole": true
+    },
+    {
+     "n": "⏺ Start Recording",
+     "r": [
+      493,
+      1032,
+      612,
+      1060
+     ],
+     "whole": true
+    }
+   ],
+   "covered": [],
+   "small": [
+    {
+     "n": "Build mode",
+     "wh": [
+      62,
+      26
+     ]
+    },
+    {
+     "n": "Practice mode",
+     "wh": [
+      79,
+      26
+     ]
+    },
+    {
+     "n": "Troubleshoot mode",
+     "wh": [
+      108,
+      26
+     ]
+    },
+    {
+     "n": "Learn mode",
+     "wh": [
+      65,
+      26
+     ]
+    },
+    {
+     "n": "Help mode",
+     "wh": [
+      58,
+      26
+     ]
+    },
+    {
+     "n": "Wire Guide mode",
+     "wh": [
+      95,
+      26
+     ]
+    },
+    {
+     "n": "Textbook mode",
+     "wh": [
+      84,
+      26
+     ]
+    },
+    {
+     "n": "Pricing mode",
+     "wh": [
+      73,
+      26
+     ]
+    },
+    {
+     "n": "Arcade mode",
+     "wh": [
+      73,
+      26
+     ]
+    },
+    {
+     "n": "Classroom mode",
+     "wh": [
+      94,
+      26
+     ]
+    },
+    {
+     "n": "Community mode",
+     "wh": [
+      98,
+      26
+     ]
+    },
+    {
+     "n": "Gallery mode",
+     "wh": [
+      73,
+      26
+     ]
+    },
+    {
+     "n": "Account mode",
+     "wh": [
+      80,
+      26
+     ]
+    },
+    {
+     "n": "Settings",
+     "wh": [
+      28,
+      26
+     ]
+    },
+    {
+     "n": "Switch to dark mode",
+     "wh": [
+      39,
+      26
+     ]
+    }
+   ],
+   "middle": [],
+   "scroll": {
+    "w": false,
+    "h": false
+   }
+  },
+  {
+   "id": "mode-practice",
+   "file": "06-mode-practice.png",
+   "url": "http://127.0.0.1:4173/#/app",
+   "offscreen": [
+    {
+     "n": "Close cinematic panel",
+     "r": [
+      981,
+      787,
+      1006,
+      810
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Orbit Sweep preset",
+     "r": [
+      360,
+      850,
+      516,
+      907
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Atom Dive preset",
+     "r": [
+      524,
+      850,
+      679,
+      907
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Lattice Drift preset",
+     "r": [
+      687,
+      850,
+      843,
+      907
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Component Focus preset",
+     "r": [
+      851,
+      850,
+      1006,
+      907
+     ],
+     "whole": true
+    },
+    {
+     "n": "+ Add Waypoint",
+     "r": [
+      360,
+      990,
+      470,
+      1018
+     ],
+     "whole": true
+    },
+    {
+     "n": "📷 Capture Frame",
+     "r": [
+      360,
+      1032,
+      485,
+      1060
+     ],
+     "whole": true
+    },
+    {
+     "n": "⏺ Start Recording",
+     "r": [
+      493,
+      1032,
+      612,
+      1060
+     ],
+     "whole": true
+    }
+   ],
+   "covered": [
+    {
+     "n": "Open the Arena",
+     "by": "Skip to Next Problem <button.compact-worksheet-next-btn>",
+     "at": [
+      1341,
+      420
+     ]
+    },
+    {
+     "n": "Zoom in",
+     "by": "Worksheet CircuitSeries Circuit · Circuit Current+ <div.problem-schematic-column>",
+     "at": [
+      1341,
+      465
+     ]
+    },
+    {
+     "n": "Fit circuit to screen",
+     "by": "Worksheet CircuitSeries Circuit · Circuit Current+ <div.problem-schematic-column>",
+     "at": [
+      1341,
+      502
+     ]
+    },
+    {
+     "n": "Reset the view",
+     "by": "Worksheet CircuitSeries Circuit · Circuit Current+ <div.problem-schematic-column>",
+     "at": [
+      1341,
+      539
+     ]
+    },
+    {
+     "n": "Zoom out",
+     "by": "Worksheet CircuitSeries Circuit · Circuit Current+ <div.problem-schematic-column>",
+     "at": [
+      1341,
+      576
+     ]
+    },
+    {
+     "n": "Cycle component label detail (Names and values)",
+     "by": "Worksheet CircuitSeries Circuit · Circuit Current+ <div.problem-schematic-column>",
+     "at": [
+      1341,
+      613
+     ]
+    },
+    {
+     "n": "Open settings",
+     "by": "Worksheet CircuitSeries Circuit · Circuit Current+ <div.problem-schematic-column>",
+     "at": [
+      1341,
+      650
+     ]
+    },
+    {
+     "n": "3D Family",
+     "by": "Series Circuit · Circuit CurrentintroApply Ohm's L <div.problem-overview-row>",
+     "at": [
+      1341,
+      687
+     ]
+    },
+    {
+     "n": "Explode",
+     "by": "Series Circuit · Circuit CurrentintroApply Ohm's L <div.problem-overview-row>",
+     "at": [
+      1341,
+      724
+     ]
+    }
+   ],
+   "small": [
+    {
+     "n": "Build mode",
+     "wh": [
+      62,
+      26
+     ]
+    },
+    {
+     "n": "Practice mode",
+     "wh": [
+      87,
+      29
+     ]
+    },
+    {
+     "n": "Troubleshoot mode",
+     "wh": [
+      108,
+      26
+     ]
+    },
+    {
+     "n": "Learn mode",
+     "wh": [
+      65,
+      26
+     ]
+    },
+    {
+     "n": "Help mode",
+     "wh": [
+      58,
+      26
+     ]
+    },
+    {
+     "n": "Wire Guide mode",
+     "wh": [
+      95,
+      26
+     ]
+    },
+    {
+     "n": "Textbook mode",
+     "wh": [
+      84,
+      26
+     ]
+    },
+    {
+     "n": "Pricing mode",
+     "wh": [
+      73,
+      26
+     ]
+    },
+    {
+     "n": "Arcade mode",
+     "wh": [
+      73,
+      26
+     ]
+    },
+    {
+     "n": "Classroom mode",
+     "wh": [
+      94,
+      26
+     ]
+    },
+    {
+     "n": "Community mode",
+     "wh": [
+      98,
+      26
+     ]
+    },
+    {
+     "n": "Gallery mode",
+     "wh": [
+      73,
+      26
+     ]
+    },
+    {
+     "n": "Account mode",
+     "wh": [
+      80,
+      26
+     ]
+    },
+    {
+     "n": "Settings",
+     "wh": [
+      28,
+      26
+     ]
+    },
+    {
+     "n": "Switch to dark mode",
+     "wh": [
+      39,
+      26
+     ]
+    },
+    {
+     "n": "Skip to Next Problem",
+     "wh": [
+      145,
+      26
+     ]
+    }
+   ],
+   "middle": [
+    "div.compact-worksheet-panel \"CircuiTry3D▼Practice WorksheetView circuit above -\"",
+    "div.compact-worksheet-body \"Series Circuit · Circuit CurrentintroApply Ohm's L\"",
+    "p.learning-objective \"Apply Ohm's Law to calculate current in a series c\"",
+    "div.problem-overview-row \"Series Circuit · Circuit CurrentintroApply Ohm's L\"",
+    "svg.[object \"Series circuit diagram\""
+   ],
+   "scroll": {
+    "w": false,
+    "h": false
+   }
+  },
+  {
+   "id": "mode-troubleshoot",
+   "file": "07-mode-troubleshoot.png",
+   "url": "http://127.0.0.1:4173/#/app",
+   "offscreen": [
+    {
+     "n": "Close cinematic panel",
+     "r": [
+      981,
+      787,
+      1006,
+      810
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Orbit Sweep preset",
+     "r": [
+      360,
+      850,
+      516,
+      907
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Atom Dive preset",
+     "r": [
+      524,
+      850,
+      679,
+      907
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Lattice Drift preset",
+     "r": [
+      687,
+      850,
+      843,
+      907
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Component Focus preset",
+     "r": [
+      851,
+      850,
+      1006,
+      907
+     ],
+     "whole": true
+    },
+    {
+     "n": "+ Add Waypoint",
+     "r": [
+      360,
+      990,
+      470,
+      1018
+     ],
+     "whole": true
+    },
+    {
+     "n": "📷 Capture Frame",
+     "r": [
+      360,
+      1032,
+      485,
+      1060
+     ],
+     "whole": true
+    },
+    {
+     "n": "⏺ Start Recording",
+     "r": [
+      493,
+      1032,
+      612,
+      1060
+     ],
+     "whole": true
+    }
+   ],
+   "covered": [
+    {
+     "n": "Open the Arena",
+     "by": "Interactive editing <span.troubleshoot-lock-chip>",
+     "at": [
+      1341,
+      420
+     ]
+    },
+    {
+     "n": "Zoom in",
+     "by": "Troubleshoot: Open SwitchThis circuit has power, w <section.troubleshoot-problem-card>",
+     "at": [
+      1341,
+      465
+     ]
+    },
+    {
+     "n": "Fit circuit to screen",
+     "by": "Troubleshoot: Open SwitchThis circuit has power, w <section.troubleshoot-problem-card>",
+     "at": [
+      1341,
+      502
+     ]
+    },
+    {
+     "n": "Reset the view",
+     "by": "Troubleshoot: Open SwitchThis circuit has power, w <section.troubleshoot-problem-card>",
+     "at": [
+      1341,
+      539
+     ]
+    },
+    {
+     "n": "Zoom out",
+     "by": "Troubleshoot: Open SwitchThis circuit has power, w <section.troubleshoot-problem-card>",
+     "at": [
+      1341,
+      576
+     ]
+    },
+    {
+     "n": "Cycle component label detail (Names and values)",
+     "by": "Troubleshoot: Open SwitchThis circuit has power, w <section.troubleshoot-problem-card>",
+     "at": [
+      1341,
+      613
+     ]
+    },
+    {
+     "n": "Open settings",
+     "by": "Troubleshoot: Open SwitchThis circuit has power, w <section.troubleshoot-problem-card>",
+     "at": [
+      1341,
+      650
+     ]
+    },
+    {
+     "n": "3D Family",
+     "by": "Troubleshoot: Open SwitchThis circuit has power, w <section.troubleshoot-problem-card>",
+     "at": [
+      1341,
+      687
+     ]
+    },
+    {
+     "n": "Explode",
+     "by": "Troubleshoot: Open SwitchThis circuit has power, w <section.troubleshoot-problem-card>",
+     "at": [
+      1341,
+      724
+     ]
+    }
+   ],
+   "small": [
+    {
+     "n": "Build mode",
+     "wh": [
+      62,
+      26
+     ]
+    },
+    {
+     "n": "Practice mode",
+     "wh": [
+      79,
+      26
+     ]
+    },
+    {
+     "n": "Troubleshoot mode",
+     "wh": [
+      119,
+      29
+     ]
+    },
+    {
+     "n": "Learn mode",
+     "wh": [
+      65,
+      26
+     ]
+    },
+    {
+     "n": "Help mode",
+     "wh": [
+      58,
+      26
+     ]
+    },
+    {
+     "n": "Wire Guide mode",
+     "wh": [
+      95,
+      26
+     ]
+    },
+    {
+     "n": "Textbook mode",
+     "wh": [
+      84,
+      26
+     ]
+    },
+    {
+     "n": "Pricing mode",
+     "wh": [
+      73,
+      26
+     ]
+    },
+    {
+     "n": "Arcade mode",
+     "wh": [
+      73,
+      26
+     ]
+    },
+    {
+     "n": "Classroom mode",
+     "wh": [
+      94,
+      26
+     ]
+    },
+    {
+     "n": "Community mode",
+     "wh": [
+      98,
+      26
+     ]
+    },
+    {
+     "n": "Gallery mode",
+     "wh": [
+      73,
+      26
+     ]
+    },
+    {
+     "n": "Account mode",
+     "wh": [
+      80,
+      26
+     ]
+    },
+    {
+     "n": "Settings",
+     "wh": [
+      28,
+      26
+     ]
+    },
+    {
+     "n": "Switch to dark mode",
+     "wh": [
+      39,
+      26
+     ]
+    },
+    {
+     "n": "Troubleshoot: Open SwitchTroubleshoot: Open Circui",
+     "wh": [
+      352,
+      30
+     ]
+    }
+   ],
+   "middle": [
+    "div.compact-troubleshoot-header \"CircuiTry3D▼Troubleshooting Problem\"",
+    "div.compact-troubleshoot-body \"ProblemTroubleshoot: Open SwitchTroubleshoot: Open\"",
+    "div.troubleshoot-title-row \"Troubleshoot: Open Switch\"",
+    "section.troubleshoot-problem-card \"Troubleshoot: Open SwitchThis circuit has power, w\"",
+    "svg.[object \"Troubleshoot: Open Switch diagram\""
+   ],
+   "scroll": {
+    "w": false,
+    "h": false
+   }
+  },
+  {
+   "id": "mode-learn",
+   "file": "08-mode-learn.png",
+   "url": "http://127.0.0.1:4173/#/app",
+   "offscreen": [
+    {
+     "n": "Close cinematic panel",
+     "r": [
+      981,
+      787,
+      1006,
+      810
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Orbit Sweep preset",
+     "r": [
+      360,
+      850,
+      516,
+      907
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Atom Dive preset",
+     "r": [
+      524,
+      850,
+      679,
+      907
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Lattice Drift preset",
+     "r": [
+      687,
+      850,
+      843,
+      907
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Component Focus preset",
+     "r": [
+      851,
+      850,
+      1006,
+      907
+     ],
+     "whole": true
+    },
+    {
+     "n": "+ Add Waypoint",
+     "r": [
+      360,
+      990,
+      470,
+      1018
+     ],
+     "whole": true
+    },
+    {
+     "n": "📷 Capture Frame",
+     "r": [
+      360,
+      1032,
+      485,
+      1060
+     ],
+     "whole": true
+    },
+    {
+     "n": "⏺ Start Recording",
+     "r": [
+      493,
+      1032,
+      612,
+      1060
+     ],
+     "whole": true
+    }
+   ],
+   "covered": [],
+   "small": [
+    {
+     "n": "Build mode",
+     "wh": [
+      62,
+      26
+     ]
+    },
+    {
+     "n": "Practice mode",
+     "wh": [
+      79,
+      26
+     ]
+    },
+    {
+     "n": "Troubleshoot mode",
+     "wh": [
+      108,
+      26
+     ]
+    },
+    {
+     "n": "Learn mode",
+     "wh": [
+      71,
+      29
+     ]
+    },
+    {
+     "n": "Help mode",
+     "wh": [
+      58,
+      26
+     ]
+    },
+    {
+     "n": "Wire Guide mode",
+     "wh": [
+      95,
+      26
+     ]
+    },
+    {
+     "n": "Textbook mode",
+     "wh": [
+      84,
+      26
+     ]
+    },
+    {
+     "n": "Pricing mode",
+     "wh": [
+      73,
+      26
+     ]
+    },
+    {
+     "n": "Arcade mode",
+     "wh": [
+      73,
+      26
+     ]
+    },
+    {
+     "n": "Classroom mode",
+     "wh": [
+      94,
+      26
+     ]
+    },
+    {
+     "n": "Community mode",
+     "wh": [
+      98,
+      26
+     ]
+    },
+    {
+     "n": "Gallery mode",
+     "wh": [
+      73,
+      26
+     ]
+    },
+    {
+     "n": "Account mode",
+     "wh": [
+      80,
+      26
+     ]
+    },
+    {
+     "n": "Settings",
+     "wh": [
+      28,
+      26
+     ]
+    },
+    {
+     "n": "Switch to dark mode",
+     "wh": [
+      39,
+      26
+     ]
+    }
+   ],
+   "middle": [
+    "div.workspace-mode-panel-header \"▼LearnWatch the circuit explain itself, part by pa\"",
+    "button.learn-launch-btn \"Take the TourThe camera walks the circuit and name\"",
+    "div.workspace-mode-panel-body \"Take the TourThe camera walks the circuit and name\""
+   ],
+   "scroll": {
+    "w": false,
+    "h": false
+   }
+  },
+  {
+   "id": "mode-help",
+   "file": "09-mode-help.png",
+   "url": "http://127.0.0.1:4173/#/app",
+   "offscreen": [
+    {
+     "n": "Close cinematic panel",
+     "r": [
+      981,
+      787,
+      1006,
+      810
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Orbit Sweep preset",
+     "r": [
+      360,
+      850,
+      516,
+      907
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Atom Dive preset",
+     "r": [
+      524,
+      850,
+      679,
+      907
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Lattice Drift preset",
+     "r": [
+      687,
+      850,
+      843,
+      907
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Component Focus preset",
+     "r": [
+      851,
+      850,
+      1006,
+      907
+     ],
+     "whole": true
+    },
+    {
+     "n": "+ Add Waypoint",
+     "r": [
+      360,
+      990,
+      470,
+      1018
+     ],
+     "whole": true
+    },
+    {
+     "n": "📷 Capture Frame",
+     "r": [
+      360,
+      1032,
+      485,
+      1060
+     ],
+     "whole": true
+    },
+    {
+     "n": "⏺ Start Recording",
+     "r": [
+      493,
+      1032,
+      612,
+      1060
+     ],
+     "whole": true
+    }
+   ],
+   "covered": [
+    {
+     "n": "CircuiTry3D – Home",
+     "by": "Help✕Want the walkthrough again? Learn → Take the  <div.ws-sheet>",
+     "at": [
+      129,
+      28
+     ]
+    },
+    {
+     "n": "Build mode",
+     "by": "Help✕Want the walkthrough again? Learn → Take the  <div.ws-sheet>",
+     "at": [
+      218,
+      28
+     ]
+    },
+    {
+     "n": "Practice mode",
+     "by": "Help✕Want the walkthrough again? Learn → Take the  <div.ws-sheet>",
+     "at": [
+      288,
+      28
+     ]
+    },
+    {
+     "n": "Troubleshoot mode",
+     "by": "Help✕ <header.ws-sheet__head>",
+     "at": [
+      381,
+      28
+     ]
+    },
+    {
+     "n": "Learn mode",
+     "by": "Help✕ <header.ws-sheet__head>",
+     "at": [
+      468,
+      28
+     ]
+    },
+    {
+     "n": "Help mode",
+     "by": "Help✕ <header.ws-sheet__head>",
+     "at": [
+      529,
+      28
+     ]
+    },
+    {
+     "n": "Wire Guide mode",
+     "by": "Help✕ <header.ws-sheet__head>",
+     "at": [
+      606,
+      28
+     ]
+    },
+    {
+     "n": "Textbook mode",
+     "by": "Help✕ <header.ws-sheet__head>",
+     "at": [
+      695,
+      28
+     ]
+    },
+    {
+     "n": "Pricing mode",
+     "by": "Help✕ <header.ws-sheet__head>",
+     "at": [
+      774,
+      28
+     ]
+    },
+    {
+     "n": "Arcade mode",
+     "by": "Help✕ <header.ws-sheet__head>",
+     "at": [
+      847,
+      28
+     ]
+    },
+    {
+     "n": "Classroom mode",
+     "by": "Help✕ <header.ws-sheet__head>",
+     "at": [
+      930,
+      28
+     ]
+    },
+    {
+     "n": "Community mode",
+     "by": "Help✕Want the walkthrough again? Learn → Take the  <div.ws-sheet>",
+     "at": [
+      1026,
+      28
+     ]
+    },
+    {
+     "n": "Gallery mode",
+     "by": "Help✕Want the walkthrough again? Learn → Take the  <div.ws-sheet>",
+     "at": [
+      1111,
+      28
+     ]
+    },
+    {
+     "n": "Account mode",
+     "by": "Help✕Want the walkthrough again? Learn → Take the  <div.ws-sheet>",
+     "at": [
+      1188,
+      28
+     ]
+    },
+    {
+     "n": "Settings",
+     "by": "Help✕Want the walkthrough again? Learn → Take the  <div.ws-sheet>",
+     "at": [
+      1242,
+      28
+     ]
+    },
+    {
+     "n": "Switch to dark mode",
+     "by": "Help✕Want the walkthrough again? Learn → Take the  <div.ws-sheet>",
+     "at": [
+      1275,
+      28
+     ]
+    },
+    {
+     "n": "Expand component library",
+     "by": "Help✕Want the walkthrough again? Learn → Take the  <div.ws-sheet>",
+     "at": [
+      20,
+      184
+     ]
+    },
+    {
+     "n": "Watts: 1.31 W. Open the numbers.",
+     "by": "Help✕Want the walkthrough again? Learn → Take the  <div.ws-sheet>",
+     "at": [
+      50,
+      78
+     ]
+    },
+    {
+     "n": "Current: 109 mA. Open the numbers.",
+     "by": "Help✕Want the walkthrough again? Learn → Take the  <div.ws-sheet>",
+     "at": [
+      135,
+      78
+     ]
+    },
+    {
+     "n": "Resistance: 110.2 Ω. Open the numbers.",
+     "by": "Help✕Want the walkthrough again? Learn → Take the  <div.ws-sheet>",
+     "at": [
+      220,
+      78
+     ]
+    },
+    {
+     "n": "Voltage: 12.0 V. Open the numbers.",
+     "by": "Help✕Want the walkthrough again? Learn → Take the  <div.ws-sheet>",
+     "at": [
+      302,
+      78
+     ]
+    },
+    {
+     "n": "Temperature: 96.3°C, R1 +71.3 K · θ 60 °C/W · Σ 1.",
+     "by": "Want the walkthrough again? Learn → Take the Tour. <div.ws-sheet__body>",
+     "at": [
+      384,
+      78
+     ]
+    }
+   ],
+   "small": [
+    {
+     "n": "Build mode",
+     "wh": [
+      62,
+      26
+     ]
+    },
+    {
+     "n": "Practice mode",
+     "wh": [
+      79,
+      26
+     ]
+    },
+    {
+     "n": "Troubleshoot mode",
+     "wh": [
+      108,
+      26
+     ]
+    },
+    {
+     "n": "Learn mode",
+     "wh": [
+      65,
+      26
+     ]
+    },
+    {
+     "n": "Help mode",
+     "wh": [
+      58,
+      26
+     ]
+    },
+    {
+     "n": "Wire Guide mode",
+     "wh": [
+      95,
+      26
+     ]
+    },
+    {
+     "n": "Textbook mode",
+     "wh": [
+      84,
+      26
+     ]
+    },
+    {
+     "n": "Pricing mode",
+     "wh": [
+      73,
+      26
+     ]
+    },
+    {
+     "n": "Arcade mode",
+     "wh": [
+      73,
+      26
+     ]
+    },
+    {
+     "n": "Classroom mode",
+     "wh": [
+      94,
+      26
+     ]
+    },
+    {
+     "n": "Community mode",
+     "wh": [
+      98,
+      26
+     ]
+    },
+    {
+     "n": "Gallery mode",
+     "wh": [
+      73,
+      26
+     ]
+    },
+    {
+     "n": "Account mode",
+     "wh": [
+      80,
+      26
+     ]
+    },
+    {
+     "n": "Settings",
+     "wh": [
+      28,
+      26
+     ]
+    },
+    {
+     "n": "Switch to dark mode",
+     "wh": [
+      39,
+      26
+     ]
+    }
+   ],
+   "middle": [],
+   "scroll": {
+    "w": false,
+    "h": false
+   }
+  },
+  {
+   "id": "mode-wire-guide",
+   "file": "10-mode-wire-guide.png",
+   "url": "http://127.0.0.1:4173/#/app",
+   "offscreen": [
+    {
+     "n": "Close cinematic panel",
+     "r": [
+      981,
+      787,
+      1006,
+      810
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Orbit Sweep preset",
+     "r": [
+      360,
+      850,
+      516,
+      907
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Atom Dive preset",
+     "r": [
+      524,
+      850,
+      679,
+      907
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Lattice Drift preset",
+     "r": [
+      687,
+      850,
+      843,
+      907
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Component Focus preset",
+     "r": [
+      851,
+      850,
+      1006,
+      907
+     ],
+     "whole": true
+    },
+    {
+     "n": "+ Add Waypoint",
+     "r": [
+      360,
+      990,
+      470,
+      1018
+     ],
+     "whole": true
+    },
+    {
+     "n": "📷 Capture Frame",
+     "r": [
+      360,
+      1032,
+      485,
+      1060
+     ],
+     "whole": true
+    },
+    {
+     "n": "⏺ Start Recording",
+     "r": [
+      493,
+      1032,
+      612,
+      1060
+     ],
+     "whole": true
+    }
+   ],
+   "covered": [],
+   "small": [
+    {
+     "n": "Build mode",
+     "wh": [
+      62,
+      26
+     ]
+    },
+    {
+     "n": "Practice mode",
+     "wh": [
+      79,
+      26
+     ]
+    },
+    {
+     "n": "Troubleshoot mode",
+     "wh": [
+      108,
+      26
+     ]
+    },
+    {
+     "n": "Learn mode",
+     "wh": [
+      65,
+      26
+     ]
+    },
+    {
+     "n": "Help mode",
+     "wh": [
+      58,
+      26
+     ]
+    },
+    {
+     "n": "Wire Guide mode",
+     "wh": [
+      105,
+      29
+     ]
+    },
+    {
+     "n": "Textbook mode",
+     "wh": [
+      84,
+      26
+     ]
+    },
+    {
+     "n": "Pricing mode",
+     "wh": [
+      73,
+      26
+     ]
+    },
+    {
+     "n": "Arcade mode",
+     "wh": [
+      73,
+      26
+     ]
+    },
+    {
+     "n": "Classroom mode",
+     "wh": [
+      94,
+      26
+     ]
+    },
+    {
+     "n": "Community mode",
+     "wh": [
+      98,
+      26
+     ]
+    },
+    {
+     "n": "Gallery mode",
+     "wh": [
+      73,
+      26
+     ]
+    },
+    {
+     "n": "Account mode",
+     "wh": [
+      80,
+      26
+     ]
+    },
+    {
+     "n": "Settings",
+     "wh": [
+      28,
+      26
+     ]
+    },
+    {
+     "n": "Switch to dark mode",
+     "wh": [
+      39,
+      26
+     ]
+    }
+   ],
+   "middle": [],
+   "scroll": {
+    "w": false,
+    "h": false
+   }
+  },
+  {
+   "id": "mode-textbook",
+   "file": "11-mode-textbook.png",
+   "url": "http://127.0.0.1:4173/#/app",
+   "offscreen": [
+    {
+     "n": "Close cinematic panel",
+     "r": [
+      981,
+      787,
+      1006,
+      810
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Orbit Sweep preset",
+     "r": [
+      360,
+      850,
+      516,
+      907
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Atom Dive preset",
+     "r": [
+      524,
+      850,
+      679,
+      907
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Lattice Drift preset",
+     "r": [
+      687,
+      850,
+      843,
+      907
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Component Focus preset",
+     "r": [
+      851,
+      850,
+      1006,
+      907
+     ],
+     "whole": true
+    },
+    {
+     "n": "+ Add Waypoint",
+     "r": [
+      360,
+      990,
+      470,
+      1018
+     ],
+     "whole": true
+    },
+    {
+     "n": "📷 Capture Frame",
+     "r": [
+      360,
+      1032,
+      485,
+      1060
+     ],
+     "whole": true
+    },
+    {
+     "n": "⏺ Start Recording",
+     "r": [
+      493,
+      1032,
+      612,
+      1060
+     ],
+     "whole": true
+    }
+   ],
+   "covered": [],
+   "small": [
+    {
+     "n": "Build mode",
+     "wh": [
+      62,
+      26
+     ]
+    },
+    {
+     "n": "Practice mode",
+     "wh": [
+      79,
+      26
+     ]
+    },
+    {
+     "n": "Troubleshoot mode",
+     "wh": [
+      108,
+      26
+     ]
+    },
+    {
+     "n": "Learn mode",
+     "wh": [
+      65,
+      26
+     ]
+    },
+    {
+     "n": "Help mode",
+     "wh": [
+      58,
+      26
+     ]
+    },
+    {
+     "n": "Wire Guide mode",
+     "wh": [
+      95,
+      26
+     ]
+    },
+    {
+     "n": "Textbook mode",
+     "wh": [
+      93,
+      29
+     ]
+    },
+    {
+     "n": "Pricing mode",
+     "wh": [
+      73,
+      26
+     ]
+    },
+    {
+     "n": "Arcade mode",
+     "wh": [
+      73,
+      26
+     ]
+    },
+    {
+     "n": "Classroom mode",
+     "wh": [
+      94,
+      26
+     ]
+    },
+    {
+     "n": "Community mode",
+     "wh": [
+      98,
+      26
+     ]
+    },
+    {
+     "n": "Gallery mode",
+     "wh": [
+      73,
+      26
+     ]
+    },
+    {
+     "n": "Account mode",
+     "wh": [
+      80,
+      26
+     ]
+    },
+    {
+     "n": "Settings",
+     "wh": [
+      28,
+      26
+     ]
+    },
+    {
+     "n": "Switch to dark mode",
+     "wh": [
+      39,
+      26
+     ]
+    },
+    {
+     "n": "All Chapters",
+     "wh": [
+      100,
+      28
+     ]
+    },
+    {
+     "n": "Year 1",
+     "wh": [
+      67,
+      28
+     ]
+    },
+    {
+     "n": "Year 2",
+     "wh": [
+      67,
+      28
+     ]
+    },
+    {
+     "n": "📋 Yr 1 Final",
+     "wh": [
+      105,
+      28
+     ]
+    },
+    {
+     "n": "📋 Yr 2 Final",
+     "wh": [
+      105,
+      28
+     ]
+    },
+    {
+     "n": "Search textbook",
+     "wh": [
+      255,
+      30
+     ]
+    }
+   ],
+   "middle": [],
+   "scroll": {
+    "w": false,
+    "h": false
+   }
+  },
+  {
+   "id": "mode-pricing",
+   "file": "12-mode-pricing.png",
+   "url": "http://127.0.0.1:4173/#/app",
+   "offscreen": [
+    {
+     "n": "Close cinematic panel",
+     "r": [
+      981,
+      787,
+      1006,
+      810
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Orbit Sweep preset",
+     "r": [
+      360,
+      850,
+      516,
+      907
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Atom Dive preset",
+     "r": [
+      524,
+      850,
+      679,
+      907
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Lattice Drift preset",
+     "r": [
+      687,
+      850,
+      843,
+      907
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Component Focus preset",
+     "r": [
+      851,
+      850,
+      1006,
+      907
+     ],
+     "whole": true
+    },
+    {
+     "n": "+ Add Waypoint",
+     "r": [
+      360,
+      990,
+      470,
+      1018
+     ],
+     "whole": true
+    },
+    {
+     "n": "📷 Capture Frame",
+     "r": [
+      360,
+      1032,
+      485,
+      1060
+     ],
+     "whole": true
+    },
+    {
+     "n": "⏺ Start Recording",
+     "r": [
+      493,
+      1032,
+      612,
+      1060
+     ],
+     "whole": true
+    }
+   ],
+   "covered": [],
+   "small": [
+    {
+     "n": "Build mode",
+     "wh": [
+      62,
+      26
+     ]
+    },
+    {
+     "n": "Practice mode",
+     "wh": [
+      79,
+      26
+     ]
+    },
+    {
+     "n": "Troubleshoot mode",
+     "wh": [
+      108,
+      26
+     ]
+    },
+    {
+     "n": "Learn mode",
+     "wh": [
+      65,
+      26
+     ]
+    },
+    {
+     "n": "Help mode",
+     "wh": [
+      58,
+      26
+     ]
+    },
+    {
+     "n": "Wire Guide mode",
+     "wh": [
+      95,
+      26
+     ]
+    },
+    {
+     "n": "Textbook mode",
+     "wh": [
+      84,
+      26
+     ]
+    },
+    {
+     "n": "Pricing mode",
+     "wh": [
+      80,
+      29
+     ]
+    },
+    {
+     "n": "Arcade mode",
+     "wh": [
+      73,
+      26
+     ]
+    },
+    {
+     "n": "Classroom mode",
+     "wh": [
+      94,
+      26
+     ]
+    },
+    {
+     "n": "Community mode",
+     "wh": [
+      98,
+      26
+     ]
+    },
+    {
+     "n": "Gallery mode",
+     "wh": [
+      73,
+      26
+     ]
+    },
+    {
+     "n": "Account mode",
+     "wh": [
+      80,
+      26
+     ]
+    },
+    {
+     "n": "Settings",
+     "wh": [
+      28,
+      26
+     ]
+    },
+    {
+     "n": "Switch to dark mode",
+     "wh": [
+      39,
+      26
+     ]
+    },
+    {
+     "n": "theprints3d.com",
+     "wh": [
+      121,
+      20
+     ]
+    },
+    {
+     "n": "automotive3d.ca",
+     "wh": [
+      121,
+      20
+     ]
+    },
+    {
+     "n": "3dlearningfamily.com",
+     "wh": [
+      151,
+      20
+     ]
+    }
+   ],
+   "middle": [],
+   "scroll": {
+    "w": false,
+    "h": false
+   }
+  },
+  {
+   "id": "mode-arcade",
+   "file": "13-mode-arcade.png",
+   "url": "http://127.0.0.1:4173/#/app",
+   "offscreen": [
+    {
+     "n": "Close cinematic panel",
+     "r": [
+      981,
+      787,
+      1006,
+      810
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Orbit Sweep preset",
+     "r": [
+      360,
+      850,
+      516,
+      907
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Atom Dive preset",
+     "r": [
+      524,
+      850,
+      679,
+      907
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Lattice Drift preset",
+     "r": [
+      687,
+      850,
+      843,
+      907
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Component Focus preset",
+     "r": [
+      851,
+      850,
+      1006,
+      907
+     ],
+     "whole": true
+    },
+    {
+     "n": "+ Add Waypoint",
+     "r": [
+      360,
+      990,
+      470,
+      1018
+     ],
+     "whole": true
+    },
+    {
+     "n": "📷 Capture Frame",
+     "r": [
+      360,
+      1032,
+      485,
+      1060
+     ],
+     "whole": true
+    },
+    {
+     "n": "⏺ Start Recording",
+     "r": [
+      493,
+      1032,
+      612,
+      1060
+     ],
+     "whole": true
+    }
+   ],
+   "covered": [
+    {
+     "n": "Expand component library",
+     "by": "Circuit ArcadeSpeed sprints, clean clears, and ret <div.arcade-page>",
+     "at": [
+      20,
+      184
+     ]
+    },
+    {
+     "n": "Watts: 1.31 W. Open the numbers.",
+     "by": "CANVAS <canvas.>",
+     "at": [
+      50,
+      78
+     ]
+    },
+    {
+     "n": "Current: 109 mA. Open the numbers.",
+     "by": "▼ArcadeXP progression, missions, and leaderboards <div.workspace-mode-panel-header>",
+     "at": [
+      135,
+      78
+     ]
+    },
+    {
+     "n": "Resistance: 110.2 Ω. Open the numbers.",
+     "by": "Arcade <span.toggle-label>",
+     "at": [
+      220,
+      78
+     ]
+    },
+    {
+     "n": "Voltage: 12.0 V. Open the numbers.",
+     "by": "▼ArcadeXP progression, missions, and leaderboards <div.workspace-mode-panel-header>",
+     "at": [
+      302,
+      78
+     ]
+    },
+    {
+     "n": "Temperature: 96.3°C, R1 +71.3 K · θ 60 °C/W · Σ 1.",
+     "by": "▼ArcadeXP progression, missions, and leaderboards <div.workspace-mode-panel-header>",
+     "at": [
+      384,
+      78
+     ]
+    }
+   ],
+   "small": [
+    {
+     "n": "Build mode",
+     "wh": [
+      62,
+      26
+     ]
+    },
+    {
+     "n": "Practice mode",
+     "wh": [
+      79,
+      26
+     ]
+    },
+    {
+     "n": "Troubleshoot mode",
+     "wh": [
+      108,
+      26
+     ]
+    },
+    {
+     "n": "Learn mode",
+     "wh": [
+      65,
+      26
+     ]
+    },
+    {
+     "n": "Help mode",
+     "wh": [
+      58,
+      26
+     ]
+    },
+    {
+     "n": "Wire Guide mode",
+     "wh": [
+      95,
+      26
+     ]
+    },
+    {
+     "n": "Textbook mode",
+     "wh": [
+      84,
+      26
+     ]
+    },
+    {
+     "n": "Pricing mode",
+     "wh": [
+      73,
+      26
+     ]
+    },
+    {
+     "n": "Arcade mode",
+     "wh": [
+      80,
+      29
+     ]
+    },
+    {
+     "n": "Classroom mode",
+     "wh": [
+      94,
+      26
+     ]
+    },
+    {
+     "n": "Community mode",
+     "wh": [
+      98,
+      26
+     ]
+    },
+    {
+     "n": "Gallery mode",
+     "wh": [
+      73,
+      26
+     ]
+    },
+    {
+     "n": "Account mode",
+     "wh": [
+      80,
+      26
+     ]
+    },
+    {
+     "n": "Settings",
+     "wh": [
+      28,
+      26
+     ]
+    },
+    {
+     "n": "Switch to dark mode",
+     "wh": [
+      39,
+      26
+     ]
+    }
+   ],
+   "middle": [],
+   "scroll": {
+    "w": false,
+    "h": false
+   }
+  },
+  {
+   "id": "mode-classroom",
+   "file": "14-mode-classroom.png",
+   "url": "http://127.0.0.1:4173/#/app",
+   "offscreen": [
+    {
+     "n": "Close cinematic panel",
+     "r": [
+      981,
+      787,
+      1006,
+      810
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Orbit Sweep preset",
+     "r": [
+      360,
+      850,
+      516,
+      907
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Atom Dive preset",
+     "r": [
+      524,
+      850,
+      679,
+      907
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Lattice Drift preset",
+     "r": [
+      687,
+      850,
+      843,
+      907
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Component Focus preset",
+     "r": [
+      851,
+      850,
+      1006,
+      907
+     ],
+     "whole": true
+    },
+    {
+     "n": "+ Add Waypoint",
+     "r": [
+      360,
+      990,
+      470,
+      1018
+     ],
+     "whole": true
+    },
+    {
+     "n": "📷 Capture Frame",
+     "r": [
+      360,
+      1032,
+      485,
+      1060
+     ],
+     "whole": true
+    },
+    {
+     "n": "⏺ Start Recording",
+     "r": [
+      493,
+      1032,
+      612,
+      1060
+     ],
+     "whole": true
+    }
+   ],
+   "covered": [],
+   "small": [
+    {
+     "n": "Build mode",
+     "wh": [
+      62,
+      26
+     ]
+    },
+    {
+     "n": "Practice mode",
+     "wh": [
+      79,
+      26
+     ]
+    },
+    {
+     "n": "Troubleshoot mode",
+     "wh": [
+      108,
+      26
+     ]
+    },
+    {
+     "n": "Learn mode",
+     "wh": [
+      65,
+      26
+     ]
+    },
+    {
+     "n": "Help mode",
+     "wh": [
+      58,
+      26
+     ]
+    },
+    {
+     "n": "Wire Guide mode",
+     "wh": [
+      95,
+      26
+     ]
+    },
+    {
+     "n": "Textbook mode",
+     "wh": [
+      84,
+      26
+     ]
+    },
+    {
+     "n": "Pricing mode",
+     "wh": [
+      73,
+      26
+     ]
+    },
+    {
+     "n": "Arcade mode",
+     "wh": [
+      73,
+      26
+     ]
+    },
+    {
+     "n": "Classroom mode",
+     "wh": [
+      103,
+      29
+     ]
+    },
+    {
+     "n": "Community mode",
+     "wh": [
+      98,
+      26
+     ]
+    },
+    {
+     "n": "Gallery mode",
+     "wh": [
+      73,
+      26
+     ]
+    },
+    {
+     "n": "Account mode",
+     "wh": [
+      80,
+      26
+     ]
+    },
+    {
+     "n": "Settings",
+     "wh": [
+      28,
+      26
+     ]
+    },
+    {
+     "n": "Switch to dark mode",
+     "wh": [
+      39,
+      26
+     ]
+    },
+    {
+     "n": "Copy Code",
+     "wh": [
+      97,
+      28
+     ]
+    }
+   ],
+   "middle": [],
+   "scroll": {
+    "w": false,
+    "h": false
+   }
+  },
+  {
+   "id": "mode-community",
+   "file": "15-mode-community.png",
+   "url": "http://127.0.0.1:4173/#/app",
+   "offscreen": [
+    {
+     "n": "Close cinematic panel",
+     "r": [
+      981,
+      787,
+      1006,
+      810
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Orbit Sweep preset",
+     "r": [
+      360,
+      850,
+      516,
+      907
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Atom Dive preset",
+     "r": [
+      524,
+      850,
+      679,
+      907
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Lattice Drift preset",
+     "r": [
+      687,
+      850,
+      843,
+      907
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Component Focus preset",
+     "r": [
+      851,
+      850,
+      1006,
+      907
+     ],
+     "whole": true
+    },
+    {
+     "n": "+ Add Waypoint",
+     "r": [
+      360,
+      990,
+      470,
+      1018
+     ],
+     "whole": true
+    },
+    {
+     "n": "📷 Capture Frame",
+     "r": [
+      360,
+      1032,
+      485,
+      1060
+     ],
+     "whole": true
+    },
+    {
+     "n": "⏺ Start Recording",
+     "r": [
+      493,
+      1032,
+      612,
+      1060
+     ],
+     "whole": true
+    }
+   ],
+   "covered": [],
+   "small": [
+    {
+     "n": "Build mode",
+     "wh": [
+      62,
+      26
+     ]
+    },
+    {
+     "n": "Practice mode",
+     "wh": [
+      79,
+      26
+     ]
+    },
+    {
+     "n": "Troubleshoot mode",
+     "wh": [
+      108,
+      26
+     ]
+    },
+    {
+     "n": "Learn mode",
+     "wh": [
+      65,
+      26
+     ]
+    },
+    {
+     "n": "Help mode",
+     "wh": [
+      58,
+      26
+     ]
+    },
+    {
+     "n": "Wire Guide mode",
+     "wh": [
+      95,
+      26
+     ]
+    },
+    {
+     "n": "Textbook mode",
+     "wh": [
+      84,
+      26
+     ]
+    },
+    {
+     "n": "Pricing mode",
+     "wh": [
+      73,
+      26
+     ]
+    },
+    {
+     "n": "Arcade mode",
+     "wh": [
+      73,
+      26
+     ]
+    },
+    {
+     "n": "Classroom mode",
+     "wh": [
+      94,
+      26
+     ]
+    },
+    {
+     "n": "Community mode",
+     "wh": [
+      108,
+      29
+     ]
+    },
+    {
+     "n": "Gallery mode",
+     "wh": [
+      73,
+      26
+     ]
+    },
+    {
+     "n": "Account mode",
+     "wh": [
+      80,
+      26
+     ]
+    },
+    {
+     "n": "Settings",
+     "wh": [
+      28,
+      26
+     ]
+    },
+    {
+     "n": "Switch to dark mode",
+     "wh": [
+      39,
+      26
+     ]
+    }
+   ],
+   "middle": [],
+   "scroll": {
+    "w": false,
+    "h": false
+   }
+  },
+  {
+   "id": "mode-gallery",
+   "file": "16-mode-gallery.png",
+   "url": "http://127.0.0.1:4173/#/gallery",
+   "offscreen": [
+    {
+     "n": "Privacy Policy",
+     "r": [
+      260,
+      825,
+      348,
+      845
+     ],
+     "whole": true
+    },
+    {
+     "n": "Data Safety",
+     "r": [
+      367,
+      825,
+      442,
+      845
+     ],
+     "whole": true
+    },
+    {
+     "n": "Settings",
+     "r": [
+      461,
+      825,
+      516,
+      845
+     ],
+     "whole": true
+    },
+    {
+     "n": "Get the App",
+     "r": [
+      535,
+      825,
+      613,
+      845
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Store Compliance",
+     "r": [
+      632,
+      825,
+      770,
+      845
+     ],
+     "whole": true
+    },
+    {
+     "n": "Delete Account",
+     "r": [
+      789,
+      825,
+      885,
+      845
+     ],
+     "whole": true
+    },
+    {
+     "n": "Partnerships",
+     "r": [
+      904,
+      825,
+      985,
+      845
+     ],
+     "whole": true
+    },
+    {
+     "n": "Terms of Service",
+     "r": [
+      1004,
+      825,
+      1107,
+      845
+     ],
+     "whole": true
+    }
+   ],
+   "covered": [],
+   "small": [
+    {
+     "n": "Build mode",
+     "wh": [
+      62,
+      26
+     ]
+    },
+    {
+     "n": "Practice mode",
+     "wh": [
+      79,
+      26
+     ]
+    },
+    {
+     "n": "Troubleshoot mode",
+     "wh": [
+      108,
+      26
+     ]
+    },
+    {
+     "n": "Learn mode",
+     "wh": [
+      65,
+      26
+     ]
+    },
+    {
+     "n": "Help mode",
+     "wh": [
+      58,
+      26
+     ]
+    },
+    {
+     "n": "Wire Guide mode",
+     "wh": [
+      95,
+      26
+     ]
+    },
+    {
+     "n": "Textbook mode",
+     "wh": [
+      84,
+      26
+     ]
+    },
+    {
+     "n": "Pricing mode",
+     "wh": [
+      73,
+      26
+     ]
+    },
+    {
+     "n": "Arcade mode",
+     "wh": [
+      73,
+      26
+     ]
+    },
+    {
+     "n": "Classroom mode",
+     "wh": [
+      94,
+      26
+     ]
+    },
+    {
+     "n": "Community mode",
+     "wh": [
+      98,
+      26
+     ]
+    },
+    {
+     "n": "Gallery mode",
+     "wh": [
+      80,
+      29
+     ]
+    },
+    {
+     "n": "Account mode",
+     "wh": [
+      80,
+      26
+     ]
+    },
+    {
+     "n": "Settings",
+     "wh": [
+      28,
+      26
+     ]
+    },
+    {
+     "n": "Switch to dark mode",
+     "wh": [
+      39,
+      26
+     ]
+    }
+   ],
+   "middle": [],
+   "scroll": {
+    "w": false,
+    "h": true
+   }
+  },
+  {
+   "id": "mode-account",
+   "file": "17-mode-account.png",
+   "url": "http://127.0.0.1:4173/#/app",
+   "offscreen": [
+    {
+     "n": "Close cinematic panel",
+     "r": [
+      981,
+      787,
+      1006,
+      810
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Orbit Sweep preset",
+     "r": [
+      360,
+      850,
+      516,
+      907
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Atom Dive preset",
+     "r": [
+      524,
+      850,
+      679,
+      907
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Lattice Drift preset",
+     "r": [
+      687,
+      850,
+      843,
+      907
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Component Focus preset",
+     "r": [
+      851,
+      850,
+      1006,
+      907
+     ],
+     "whole": true
+    },
+    {
+     "n": "+ Add Waypoint",
+     "r": [
+      360,
+      990,
+      470,
+      1018
+     ],
+     "whole": true
+    },
+    {
+     "n": "📷 Capture Frame",
+     "r": [
+      360,
+      1032,
+      485,
+      1060
+     ],
+     "whole": true
+    },
+    {
+     "n": "⏺ Start Recording",
+     "r": [
+      493,
+      1032,
+      612,
+      1060
+     ],
+     "whole": true
+    }
+   ],
+   "covered": [],
+   "small": [
+    {
+     "n": "Build mode",
+     "wh": [
+      62,
+      26
+     ]
+    },
+    {
+     "n": "Practice mode",
+     "wh": [
+      79,
+      26
+     ]
+    },
+    {
+     "n": "Troubleshoot mode",
+     "wh": [
+      108,
+      26
+     ]
+    },
+    {
+     "n": "Learn mode",
+     "wh": [
+      65,
+      26
+     ]
+    },
+    {
+     "n": "Help mode",
+     "wh": [
+      58,
+      26
+     ]
+    },
+    {
+     "n": "Wire Guide mode",
+     "wh": [
+      95,
+      26
+     ]
+    },
+    {
+     "n": "Textbook mode",
+     "wh": [
+      84,
+      26
+     ]
+    },
+    {
+     "n": "Pricing mode",
+     "wh": [
+      73,
+      26
+     ]
+    },
+    {
+     "n": "Arcade mode",
+     "wh": [
+      73,
+      26
+     ]
+    },
+    {
+     "n": "Classroom mode",
+     "wh": [
+      94,
+      26
+     ]
+    },
+    {
+     "n": "Community mode",
+     "wh": [
+      98,
+      26
+     ]
+    },
+    {
+     "n": "Gallery mode",
+     "wh": [
+      73,
+      26
+     ]
+    },
+    {
+     "n": "Account mode",
+     "wh": [
+      88,
+      29
+     ]
+    },
+    {
+     "n": "Settings",
+     "wh": [
+      28,
+      26
+     ]
+    },
+    {
+     "n": "Switch to dark mode",
+     "wh": [
+      39,
+      26
+     ]
+    }
+   ],
+   "middle": [],
+   "scroll": {
+    "w": false,
+    "h": false
+   }
+  },
+  {
+   "id": "mode-settings",
+   "file": "18-mode-settings.png",
+   "url": "http://127.0.0.1:4173/#/app",
+   "offscreen": [
+    {
+     "n": "Close cinematic panel",
+     "r": [
+      981,
+      787,
+      1006,
+      810
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Orbit Sweep preset",
+     "r": [
+      360,
+      850,
+      516,
+      907
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Atom Dive preset",
+     "r": [
+      524,
+      850,
+      679,
+      907
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Lattice Drift preset",
+     "r": [
+      687,
+      850,
+      843,
+      907
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Component Focus preset",
+     "r": [
+      851,
+      850,
+      1006,
+      907
+     ],
+     "whole": true
+    },
+    {
+     "n": "+ Add Waypoint",
+     "r": [
+      360,
+      990,
+      470,
+      1018
+     ],
+     "whole": true
+    },
+    {
+     "n": "📷 Capture Frame",
+     "r": [
+      360,
+      1032,
+      485,
+      1060
+     ],
+     "whole": true
+    },
+    {
+     "n": "⏺ Start Recording",
+     "r": [
+      493,
+      1032,
+      612,
+      1060
+     ],
+     "whole": true
+    }
+   ],
+   "covered": [],
+   "small": [
+    {
+     "n": "Build mode",
+     "wh": [
+      62,
+      26
+     ]
+    },
+    {
+     "n": "Practice mode",
+     "wh": [
+      79,
+      26
+     ]
+    },
+    {
+     "n": "Troubleshoot mode",
+     "wh": [
+      108,
+      26
+     ]
+    },
+    {
+     "n": "Learn mode",
+     "wh": [
+      65,
+      26
+     ]
+    },
+    {
+     "n": "Help mode",
+     "wh": [
+      58,
+      26
+     ]
+    },
+    {
+     "n": "Wire Guide mode",
+     "wh": [
+      95,
+      26
+     ]
+    },
+    {
+     "n": "Textbook mode",
+     "wh": [
+      84,
+      26
+     ]
+    },
+    {
+     "n": "Pricing mode",
+     "wh": [
+      73,
+      26
+     ]
+    },
+    {
+     "n": "Arcade mode",
+     "wh": [
+      73,
+      26
+     ]
+    },
+    {
+     "n": "Classroom mode",
+     "wh": [
+      94,
+      26
+     ]
+    },
+    {
+     "n": "Community mode",
+     "wh": [
+      98,
+      26
+     ]
+    },
+    {
+     "n": "Gallery mode",
+     "wh": [
+      73,
+      26
+     ]
+    },
+    {
+     "n": "Account mode",
+     "wh": [
+      80,
+      26
+     ]
+    },
+    {
+     "n": "Settings",
+     "wh": [
+      31,
+      29
+     ]
+    },
+    {
+     "n": "Switch to dark mode",
+     "wh": [
+      39,
+      26
+     ]
+    },
+    {
+     "n": "settings-switch is-on",
+     "wh": [
+      46,
+      26
+     ]
+    },
+    {
+     "n": "INPUT",
+     "wh": [
+      648,
+      16
+     ]
+    },
+    {
+     "n": "INPUT",
+     "wh": [
+      648,
+      16
+     ]
+    }
+   ],
+   "middle": [],
+   "scroll": {
+    "w": false,
+    "h": false
+   }
+  },
+  {
+   "id": "route-upgrade",
+   "file": "19-route-upgrade.png",
+   "url": "http://127.0.0.1:4173/#/upgrade",
+   "offscreen": [
+    {
+     "n": "English",
+     "r": [
+      531,
+      774,
+      606,
+      803
+     ],
+     "whole": true
+    },
+    {
+     "n": "Français",
+     "r": [
+      614,
+      774,
+      696,
+      803
+     ],
+     "whole": true
+    },
+    {
+     "n": "Español",
+     "r": [
+      704,
+      774,
+      783,
+      803
+     ],
+     "whole": true
+    },
+    {
+     "n": "Privacy Policy",
+     "r": [
+      260,
+      864,
+      348,
+      884
+     ],
+     "whole": true
+    },
+    {
+     "n": "Data Safety",
+     "r": [
+      367,
+      864,
+      442,
+      884
+     ],
+     "whole": true
+    },
+    {
+     "n": "Settings",
+     "r": [
+      461,
+      864,
+      516,
+      884
+     ],
+     "whole": true
+    },
+    {
+     "n": "Get the App",
+     "r": [
+      535,
+      864,
+      613,
+      884
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Store Compliance",
+     "r": [
+      632,
+      864,
+      770,
+      884
+     ],
+     "whole": true
+    },
+    {
+     "n": "Delete Account",
+     "r": [
+      789,
+      864,
+      885,
+      884
+     ],
+     "whole": true
+    },
+    {
+     "n": "Partnerships",
+     "r": [
+      904,
+      864,
+      985,
+      884
+     ],
+     "whole": true
+    },
+    {
+     "n": "Terms of Service",
+     "r": [
+      1004,
+      864,
+      1107,
+      884
+     ],
+     "whole": true
+    }
+   ],
+   "covered": [],
+   "small": [
+    {
+     "n": "Build mode",
+     "wh": [
+      62,
+      26
+     ]
+    },
+    {
+     "n": "Practice mode",
+     "wh": [
+      79,
+      26
+     ]
+    },
+    {
+     "n": "Troubleshoot mode",
+     "wh": [
+      108,
+      26
+     ]
+    },
+    {
+     "n": "Learn mode",
+     "wh": [
+      65,
+      26
+     ]
+    },
+    {
+     "n": "Help mode",
+     "wh": [
+      58,
+      26
+     ]
+    },
+    {
+     "n": "Wire Guide mode",
+     "wh": [
+      95,
+      26
+     ]
+    },
+    {
+     "n": "Textbook mode",
+     "wh": [
+      84,
+      26
+     ]
+    },
+    {
+     "n": "Pricing mode",
+     "wh": [
+      73,
+      26
+     ]
+    },
+    {
+     "n": "Arcade mode",
+     "wh": [
+      73,
+      26
+     ]
+    },
+    {
+     "n": "Classroom mode",
+     "wh": [
+      94,
+      26
+     ]
+    },
+    {
+     "n": "Community mode",
+     "wh": [
+      98,
+      26
+     ]
+    },
+    {
+     "n": "Gallery mode",
+     "wh": [
+      73,
+      26
+     ]
+    },
+    {
+     "n": "Account mode",
+     "wh": [
+      80,
+      26
+     ]
+    },
+    {
+     "n": "Settings",
+     "wh": [
+      31,
+      29
+     ]
+    },
+    {
+     "n": "Switch to dark mode",
+     "wh": [
+      39,
+      26
+     ]
+    }
+   ],
+   "middle": [],
+   "scroll": {
+    "w": false,
+    "h": true
+   }
+  },
+  {
+   "id": "route-pricing",
+   "file": "20-route-pricing.png",
+   "url": "http://127.0.0.1:4173/#/pricing",
+   "offscreen": [
+    {
+     "n": "Contact Sales",
+     "r": [
+      136,
+      1066,
+      446,
+      1111
+     ],
+     "whole": true
+    },
+    {
+     "n": "Contact Sales",
+     "r": [
+      528,
+      1066,
+      838,
+      1111
+     ],
+     "whole": true
+    },
+    {
+     "n": "Contact Sales",
+     "r": [
+      920,
+      1066,
+      1230,
+      1111
+     ],
+     "whole": true
+    },
+    {
+     "n": "View Placement Packages →",
+     "r": [
+      430,
+      1450,
+      1006,
+      1489
+     ],
+     "whole": true
+    },
+    {
+     "n": "View Education Plans →",
+     "r": [
+      430,
+      1825,
+      1006,
+      1870
+     ],
+     "whole": true
+    },
+    {
+     "n": "Contact our team",
+     "r": [
+      377,
+      1951,
+      497,
+      1969
+     ],
+     "whole": true
+    },
+    {
+     "n": "Contact our team",
+     "r": [
+      745,
+      1951,
+      865,
+      1969
+     ],
+     "whole": true
+    },
+    {
+     "n": "Start free sandbox",
+     "r": [
+      258,
+      3559,
+      675,
+      3609
+     ],
+     "whole": true
+    },
+    {
+     "n": "Book a planning call",
+     "r": [
+      691,
+      3559,
+      1108,
+      3609
+     ],
+     "whole": true
+    },
+    {
+     "n": "Privacy Policy",
+     "r": [
+      260,
+      3766,
+      348,
+      3786
+     ],
+     "whole": true
+    },
+    {
+     "n": "Data Safety",
+     "r": [
+      367,
+      3766,
+      442,
+      3786
+     ],
+     "whole": true
+    },
+    {
+     "n": "Settings",
+     "r": [
+      461,
+      3766,
+      516,
+      3786
+     ],
+     "whole": true
+    },
+    {
+     "n": "Get the App",
+     "r": [
+      535,
+      3766,
+      613,
+      3786
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Store Compliance",
+     "r": [
+      632,
+      3766,
+      770,
+      3786
+     ],
+     "whole": true
+    },
+    {
+     "n": "Delete Account",
+     "r": [
+      789,
+      3766,
+      885,
+      3786
+     ],
+     "whole": true
+    },
+    {
+     "n": "Partnerships",
+     "r": [
+      904,
+      3766,
+      985,
+      3786
+     ],
+     "whole": true
+    },
+    {
+     "n": "Terms of Service",
+     "r": [
+      1004,
+      3766,
+      1107,
+      3786
+     ],
+     "whole": true
+    }
+   ],
+   "covered": [],
+   "small": [
+    {
+     "n": "Build mode",
+     "wh": [
+      62,
+      26
+     ]
+    },
+    {
+     "n": "Practice mode",
+     "wh": [
+      79,
+      26
+     ]
+    },
+    {
+     "n": "Troubleshoot mode",
+     "wh": [
+      108,
+      26
+     ]
+    },
+    {
+     "n": "Learn mode",
+     "wh": [
+      65,
+      26
+     ]
+    },
+    {
+     "n": "Help mode",
+     "wh": [
+      58,
+      26
+     ]
+    },
+    {
+     "n": "Wire Guide mode",
+     "wh": [
+      95,
+      26
+     ]
+    },
+    {
+     "n": "Textbook mode",
+     "wh": [
+      84,
+      26
+     ]
+    },
+    {
+     "n": "Pricing mode",
+     "wh": [
+      73,
+      26
+     ]
+    },
+    {
+     "n": "Arcade mode",
+     "wh": [
+      73,
+      26
+     ]
+    },
+    {
+     "n": "Classroom mode",
+     "wh": [
+      94,
+      26
+     ]
+    },
+    {
+     "n": "Community mode",
+     "wh": [
+      98,
+      26
+     ]
+    },
+    {
+     "n": "Gallery mode",
+     "wh": [
+      73,
+      26
+     ]
+    },
+    {
+     "n": "Account mode",
+     "wh": [
+      80,
+      26
+     ]
+    },
+    {
+     "n": "Settings",
+     "wh": [
+      31,
+      29
+     ]
+    },
+    {
+     "n": "Switch to dark mode",
+     "wh": [
+      39,
+      26
+     ]
+    },
+    {
+     "n": "theprints3d.com",
+     "wh": [
+      121,
+      20
+     ]
+    },
+    {
+     "n": "automotive3d.ca",
+     "wh": [
+      121,
+      20
+     ]
+    },
+    {
+     "n": "3dlearningfamily.com",
+     "wh": [
+      151,
+      20
+     ]
+    }
+   ],
+   "middle": [],
+   "scroll": {
+    "w": false,
+    "h": true
+   }
+  },
+  {
+   "id": "route-settings",
+   "file": "21-route-settings.png",
+   "url": "http://127.0.0.1:4173/#/settings",
+   "offscreen": [
+    {
+     "n": "Privacy Policy",
+     "r": [
+      260,
+      903,
+      348,
+      923
+     ],
+     "whole": true
+    },
+    {
+     "n": "Data Safety",
+     "r": [
+      367,
+      903,
+      442,
+      923
+     ],
+     "whole": true
+    },
+    {
+     "n": "Settings",
+     "r": [
+      461,
+      903,
+      516,
+      923
+     ],
+     "whole": true
+    },
+    {
+     "n": "Get the App",
+     "r": [
+      535,
+      903,
+      613,
+      923
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Store Compliance",
+     "r": [
+      632,
+      903,
+      770,
+      923
+     ],
+     "whole": true
+    },
+    {
+     "n": "Delete Account",
+     "r": [
+      789,
+      903,
+      885,
+      923
+     ],
+     "whole": true
+    },
+    {
+     "n": "Partnerships",
+     "r": [
+      904,
+      903,
+      985,
+      923
+     ],
+     "whole": true
+    },
+    {
+     "n": "Terms of Service",
+     "r": [
+      1004,
+      903,
+      1107,
+      923
+     ],
+     "whole": true
+    }
+   ],
+   "covered": [],
+   "small": [
+    {
+     "n": "Build mode",
+     "wh": [
+      62,
+      26
+     ]
+    },
+    {
+     "n": "Practice mode",
+     "wh": [
+      79,
+      26
+     ]
+    },
+    {
+     "n": "Troubleshoot mode",
+     "wh": [
+      108,
+      26
+     ]
+    },
+    {
+     "n": "Learn mode",
+     "wh": [
+      65,
+      26
+     ]
+    },
+    {
+     "n": "Help mode",
+     "wh": [
+      58,
+      26
+     ]
+    },
+    {
+     "n": "Wire Guide mode",
+     "wh": [
+      95,
+      26
+     ]
+    },
+    {
+     "n": "Textbook mode",
+     "wh": [
+      84,
+      26
+     ]
+    },
+    {
+     "n": "Pricing mode",
+     "wh": [
+      73,
+      26
+     ]
+    },
+    {
+     "n": "Arcade mode",
+     "wh": [
+      73,
+      26
+     ]
+    },
+    {
+     "n": "Classroom mode",
+     "wh": [
+      94,
+      26
+     ]
+    },
+    {
+     "n": "Community mode",
+     "wh": [
+      98,
+      26
+     ]
+    },
+    {
+     "n": "Gallery mode",
+     "wh": [
+      73,
+      26
+     ]
+    },
+    {
+     "n": "Account mode",
+     "wh": [
+      80,
+      26
+     ]
+    },
+    {
+     "n": "Settings",
+     "wh": [
+      31,
+      29
+     ]
+    },
+    {
+     "n": "Switch to dark mode",
+     "wh": [
+      39,
+      26
+     ]
+    },
+    {
+     "n": "settings-switch is-on",
+     "wh": [
+      46,
+      26
+     ]
+    },
+    {
+     "n": "INPUT",
+     "wh": [
+      648,
+      16
+     ]
+    },
+    {
+     "n": "INPUT",
+     "wh": [
+      648,
+      16
+     ]
+    },
+    {
+     "n": "INPUT",
+     "wh": [
+      648,
+      16
+     ]
+    },
+    {
+     "n": "INPUT",
+     "wh": [
+      648,
+      16
+     ]
+    },
+    {
+     "n": "circuitry3d.app",
+     "wh": [
+      135,
+      31
+     ]
+    },
+    {
+     "n": "Google Play",
+     "wh": [
+      106,
+      31
+     ]
+    },
+    {
+     "n": "ThePrints3D.com",
+     "wh": [
+      98,
+      23
+     ]
+    },
+    {
+     "n": "AutoMotive3D.ca",
+     "wh": [
+      100,
+      23
+     ]
+    },
+    {
+     "n": "ElectriMotive3D",
+     "wh": [
+      94,
+      23
+     ]
+    },
+    {
+     "n": "AnyBody3D.com",
+     "wh": [
+      94,
+      23
+     ]
+    },
+    {
+     "n": "TheCell3D.com",
+     "wh": [
+      87,
+      23
+     ]
+    },
+    {
+     "n": "3DLearningFamily.com",
+     "wh": [
+      126,
+      23
+     ]
+    }
+   ],
+   "middle": [],
+   "scroll": {
+    "w": false,
+    "h": true
+   }
+  },
+  {
+   "id": "build-numbers",
+   "file": "22-build-numbers.png",
+   "url": "http://127.0.0.1:4173/#/app",
+   "offscreen": [
+    {
+     "n": "Close cinematic panel",
+     "r": [
+      981,
+      787,
+      1006,
+      810
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Orbit Sweep preset",
+     "r": [
+      360,
+      850,
+      516,
+      907
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Atom Dive preset",
+     "r": [
+      524,
+      850,
+      679,
+      907
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Lattice Drift preset",
+     "r": [
+      687,
+      850,
+      843,
+      907
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Component Focus preset",
+     "r": [
+      851,
+      850,
+      1006,
+      907
+     ],
+     "whole": true
+    },
+    {
+     "n": "+ Add Waypoint",
+     "r": [
+      360,
+      990,
+      470,
+      1018
+     ],
+     "whole": true
+    },
+    {
+     "n": "📷 Capture Frame",
+     "r": [
+      360,
+      1032,
+      485,
+      1060
+     ],
+     "whole": true
+    },
+    {
+     "n": "⏺ Start Recording",
+     "r": [
+      493,
+      1032,
+      612,
+      1060
+     ],
+     "whole": true
+    }
+   ],
+   "covered": [
+    {
+     "n": "CircuiTry3D – Home",
+     "by": "The numbers✕W1.31 WWattsI109 mACurrentR110.2 ΩResi <div.ws-sheet>",
+     "at": [
+      129,
+      28
+     ]
+    },
+    {
+     "n": "Build mode",
+     "by": "The numbers✕W1.31 WWattsI109 mACurrentR110.2 ΩResi <div.ws-sheet>",
+     "at": [
+      218,
+      28
+     ]
+    },
+    {
+     "n": "Practice mode",
+     "by": "The numbers✕W1.31 WWattsI109 mACurrentR110.2 ΩResi <div.ws-sheet>",
+     "at": [
+      288,
+      28
+     ]
+    },
+    {
+     "n": "Troubleshoot mode",
+     "by": "The numbers✕W1.31 WWattsI109 mACurrentR110.2 ΩResi <div.ws-sheet>",
+     "at": [
+      381,
+      28
+     ]
+    },
+    {
+     "n": "Learn mode",
+     "by": "The numbers✕W1.31 WWattsI109 mACurrentR110.2 ΩResi <div.ws-sheet>",
+     "at": [
+      468,
+      28
+     ]
+    },
+    {
+     "n": "Help mode",
+     "by": "The numbers✕W1.31 WWattsI109 mACurrentR110.2 ΩResi <div.ws-sheet>",
+     "at": [
+      529,
+      28
+     ]
+    },
+    {
+     "n": "Wire Guide mode",
+     "by": "The numbers✕W1.31 WWattsI109 mACurrentR110.2 ΩResi <div.ws-sheet>",
+     "at": [
+      606,
+      28
+     ]
+    },
+    {
+     "n": "Textbook mode",
+     "by": "The numbers✕W1.31 WWattsI109 mACurrentR110.2 ΩResi <div.ws-sheet>",
+     "at": [
+      695,
+      28
+     ]
+    },
+    {
+     "n": "Pricing mode",
+     "by": "The numbers✕W1.31 WWattsI109 mACurrentR110.2 ΩResi <div.ws-sheet>",
+     "at": [
+      774,
+      28
+     ]
+    },
+    {
+     "n": "Arcade mode",
+     "by": "The numbers✕W1.31 WWattsI109 mACurrentR110.2 ΩResi <div.ws-sheet>",
+     "at": [
+      847,
+      28
+     ]
+    },
+    {
+     "n": "Classroom mode",
+     "by": "The numbers✕W1.31 WWattsI109 mACurrentR110.2 ΩResi <div.ws-sheet>",
+     "at": [
+      930,
+      28
+     ]
+    },
+    {
+     "n": "Community mode",
+     "by": "The numbers✕W1.31 WWattsI109 mACurrentR110.2 ΩResi <div.ws-sheet>",
+     "at": [
+      1026,
+      28
+     ]
+    },
+    {
+     "n": "Gallery mode",
+     "by": "The numbers✕W1.31 WWattsI109 mACurrentR110.2 ΩResi <div.ws-sheet>",
+     "at": [
+      1111,
+      28
+     ]
+    },
+    {
+     "n": "Account mode",
+     "by": "The numbers✕W1.31 WWattsI109 mACurrentR110.2 ΩResi <div.ws-sheet>",
+     "at": [
+      1188,
+      28
+     ]
+    },
+    {
+     "n": "Settings",
+     "by": "The numbers✕W1.31 WWattsI109 mACurrentR110.2 ΩResi <div.ws-sheet>",
+     "at": [
+      1242,
+      28
+     ]
+    },
+    {
+     "n": "Switch to dark mode",
+     "by": "The numbers✕W1.31 WWattsI109 mACurrentR110.2 ΩResi <div.ws-sheet>",
+     "at": [
+      1275,
+      28
+     ]
+    },
+    {
+     "n": "Enter wire mode",
+     "by": "The numbers✕W1.31 WWattsI109 mACurrentR110.2 ΩResi <div.ws-sheet>",
+     "at": [
+      26,
+      426
+     ]
+    },
+    {
+     "n": "Toggle quick actions and tools",
+     "by": "The numbers✕W1.31 WWattsI109 mACurrentR110.2 ΩResi <div.ws-sheet>",
+     "at": [
+      26,
+      473
+     ]
+    },
+    {
+     "n": "Expand component library",
+     "by": "The numbers✕W1.31 WWattsI109 mACurrentR110.2 ΩResi <div.ws-sheet>",
+     "at": [
+      20,
+      184
+     ]
+    },
+    {
+     "n": "Watts: 1.31 W. Open the numbers.",
+     "by": "The numbers✕W1.31 WWattsI109 mACurrentR110.2 ΩResi <div.ws-sheet>",
+     "at": [
+      50,
+      78
+     ]
+    },
+    {
+     "n": "Current: 109 mA. Open the numbers.",
+     "by": "The numbers✕W1.31 WWattsI109 mACurrentR110.2 ΩResi <div.ws-sheet>",
+     "at": [
+      135,
+      78
+     ]
+    },
+    {
+     "n": "Resistance: 110.2 Ω. Open the numbers.",
+     "by": "The numbers✕W1.31 WWattsI109 mACurrentR110.2 ΩResi <div.ws-sheet>",
+     "at": [
+      220,
+      78
+     ]
+    },
+    {
+     "n": "Voltage: 12.0 V. Open the numbers.",
+     "by": "The numbers✕W1.31 WWattsI109 mACurrentR110.2 ΩResi <div.ws-sheet>",
+     "at": [
+      302,
+      78
+     ]
+    },
+    {
+     "n": "Temperature: 96.3°C, R1 +71.3 K · θ 60 °C/W · Σ 1.",
+     "by": "The numbers✕W1.31 WWattsI109 mACurrentR110.2 ΩResi <div.ws-sheet>",
+     "at": [
+      384,
+      78
+     ]
+    },
+    {
+     "n": "Open the Arena",
+     "by": "The numbers✕W1.31 WWattsI109 mACurrentR110.2 ΩResi <div.ws-sheet>",
+     "at": [
+      1341,
+      420
+     ]
+    },
+    {
+     "n": "Zoom in",
+     "by": "The numbers✕W1.31 WWattsI109 mACurrentR110.2 ΩResi <div.ws-sheet>",
+     "at": [
+      1341,
+      465
+     ]
+    },
+    {
+     "n": "Fit circuit to screen",
+     "by": "The numbers✕W1.31 WWattsI109 mACurrentR110.2 ΩResi <div.ws-sheet>",
+     "at": [
+      1341,
+      502
+     ]
+    },
+    {
+     "n": "Reset the view",
+     "by": "The numbers✕W1.31 WWattsI109 mACurrentR110.2 ΩResi <div.ws-sheet>",
+     "at": [
+      1341,
+      539
+     ]
+    },
+    {
+     "n": "Zoom out",
+     "by": "The numbers✕W1.31 WWattsI109 mACurrentR110.2 ΩResi <div.ws-sheet>",
+     "at": [
+      1341,
+      576
+     ]
+    },
+    {
+     "n": "Cycle component label detail (Names and values)",
+     "by": "The numbers✕W1.31 WWattsI109 mACurrentR110.2 ΩResi <div.ws-sheet>",
+     "at": [
+      1341,
+      613
+     ]
+    },
+    {
+     "n": "Open settings",
+     "by": "The numbers✕W1.31 WWattsI109 mACurrentR110.2 ΩResi <div.ws-sheet>",
+     "at": [
+      1341,
+      650
+     ]
+    },
+    {
+     "n": "3D Family",
+     "by": "The numbers✕W1.31 WWattsI109 mACurrentR110.2 ΩResi <div.ws-sheet>",
+     "at": [
+      1341,
+      687
+     ]
+    },
+    {
+     "n": "Explode",
+     "by": "The numbers✕W1.31 WWattsI109 mACurrentR110.2 ΩResi <div.ws-sheet>",
+     "at": [
+      1341,
+      724
+     ]
+    }
+   ],
+   "small": [
+    {
+     "n": "Build mode",
+     "wh": [
+      62,
+      26
+     ]
+    },
+    {
+     "n": "Practice mode",
+     "wh": [
+      79,
+      26
+     ]
+    },
+    {
+     "n": "Troubleshoot mode",
+     "wh": [
+      108,
+      26
+     ]
+    },
+    {
+     "n": "Learn mode",
+     "wh": [
+      65,
+      26
+     ]
+    },
+    {
+     "n": "Help mode",
+     "wh": [
+      58,
+      26
+     ]
+    },
+    {
+     "n": "Wire Guide mode",
+     "wh": [
+      95,
+      26
+     ]
+    },
+    {
+     "n": "Textbook mode",
+     "wh": [
+      84,
+      26
+     ]
+    },
+    {
+     "n": "Pricing mode",
+     "wh": [
+      73,
+      26
+     ]
+    },
+    {
+     "n": "Arcade mode",
+     "wh": [
+      73,
+      26
+     ]
+    },
+    {
+     "n": "Classroom mode",
+     "wh": [
+      94,
+      26
+     ]
+    },
+    {
+     "n": "Community mode",
+     "wh": [
+      98,
+      26
+     ]
+    },
+    {
+     "n": "Gallery mode",
+     "wh": [
+      73,
+      26
+     ]
+    },
+    {
+     "n": "Account mode",
+     "wh": [
+      80,
+      26
+     ]
+    },
+    {
+     "n": "Settings",
+     "wh": [
+      28,
+      26
+     ]
+    },
+    {
+     "n": "Switch to dark mode",
+     "wh": [
+      39,
+      26
+     ]
+    }
+   ],
+   "middle": [
+    "div.ws-sheet \"The numbers✕W1.31 WWattsI109 mACurrentR110.2 ΩResi\"",
+    "header.ws-sheet__head \"The numbers✕\"",
+    "div.insights-reel \"W1.31 WWattsI109 mACurrentR110.2 ΩResistanceE12.0 \"",
+    "span.insights-card-letter \"W\"",
+    "div.insights-card \"W1.31 WWatts\""
+   ],
+   "scroll": {
+    "w": false,
+    "h": false
+   }
+  },
+  {
+   "id": "build-drift-a",
+   "file": "23-build-drift-a.png",
+   "url": "http://127.0.0.1:4173/#/app",
+   "offscreen": [
+    {
+     "n": "Close cinematic panel",
+     "r": [
+      981,
+      787,
+      1006,
+      810
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Orbit Sweep preset",
+     "r": [
+      360,
+      850,
+      516,
+      907
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Atom Dive preset",
+     "r": [
+      524,
+      850,
+      679,
+      907
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Lattice Drift preset",
+     "r": [
+      687,
+      850,
+      843,
+      907
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Component Focus preset",
+     "r": [
+      851,
+      850,
+      1006,
+      907
+     ],
+     "whole": true
+    },
+    {
+     "n": "+ Add Waypoint",
+     "r": [
+      360,
+      990,
+      470,
+      1018
+     ],
+     "whole": true
+    },
+    {
+     "n": "📷 Capture Frame",
+     "r": [
+      360,
+      1032,
+      485,
+      1060
+     ],
+     "whole": true
+    },
+    {
+     "n": "⏺ Start Recording",
+     "r": [
+      493,
+      1032,
+      612,
+      1060
+     ],
+     "whole": true
+    }
+   ],
+   "covered": [],
+   "small": [
+    {
+     "n": "Build mode",
+     "wh": [
+      62,
+      26
+     ]
+    },
+    {
+     "n": "Practice mode",
+     "wh": [
+      79,
+      26
+     ]
+    },
+    {
+     "n": "Troubleshoot mode",
+     "wh": [
+      108,
+      26
+     ]
+    },
+    {
+     "n": "Learn mode",
+     "wh": [
+      65,
+      26
+     ]
+    },
+    {
+     "n": "Help mode",
+     "wh": [
+      58,
+      26
+     ]
+    },
+    {
+     "n": "Wire Guide mode",
+     "wh": [
+      95,
+      26
+     ]
+    },
+    {
+     "n": "Textbook mode",
+     "wh": [
+      84,
+      26
+     ]
+    },
+    {
+     "n": "Pricing mode",
+     "wh": [
+      73,
+      26
+     ]
+    },
+    {
+     "n": "Arcade mode",
+     "wh": [
+      73,
+      26
+     ]
+    },
+    {
+     "n": "Classroom mode",
+     "wh": [
+      94,
+      26
+     ]
+    },
+    {
+     "n": "Community mode",
+     "wh": [
+      98,
+      26
+     ]
+    },
+    {
+     "n": "Gallery mode",
+     "wh": [
+      73,
+      26
+     ]
+    },
+    {
+     "n": "Account mode",
+     "wh": [
+      80,
+      26
+     ]
+    },
+    {
+     "n": "Settings",
+     "wh": [
+      28,
+      26
+     ]
+    },
+    {
+     "n": "Switch to dark mode",
+     "wh": [
+      39,
+      26
+     ]
+    }
+   ],
+   "middle": [],
+   "scroll": {
+    "w": false,
+    "h": false
+   }
+  },
+  {
+   "id": "build-drift-b",
+   "file": "24-build-drift-b.png",
+   "url": "http://127.0.0.1:4173/#/app",
+   "offscreen": [
+    {
+     "n": "Close cinematic panel",
+     "r": [
+      981,
+      787,
+      1006,
+      810
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Orbit Sweep preset",
+     "r": [
+      360,
+      850,
+      516,
+      907
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Atom Dive preset",
+     "r": [
+      524,
+      850,
+      679,
+      907
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Lattice Drift preset",
+     "r": [
+      687,
+      850,
+      843,
+      907
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Component Focus preset",
+     "r": [
+      851,
+      850,
+      1006,
+      907
+     ],
+     "whole": true
+    },
+    {
+     "n": "+ Add Waypoint",
+     "r": [
+      360,
+      990,
+      470,
+      1018
+     ],
+     "whole": true
+    },
+    {
+     "n": "📷 Capture Frame",
+     "r": [
+      360,
+      1032,
+      485,
+      1060
+     ],
+     "whole": true
+    },
+    {
+     "n": "⏺ Start Recording",
+     "r": [
+      493,
+      1032,
+      612,
+      1060
+     ],
+     "whole": true
+    }
+   ],
+   "covered": [],
+   "small": [
+    {
+     "n": "Build mode",
+     "wh": [
+      62,
+      26
+     ]
+    },
+    {
+     "n": "Practice mode",
+     "wh": [
+      79,
+      26
+     ]
+    },
+    {
+     "n": "Troubleshoot mode",
+     "wh": [
+      108,
+      26
+     ]
+    },
+    {
+     "n": "Learn mode",
+     "wh": [
+      65,
+      26
+     ]
+    },
+    {
+     "n": "Help mode",
+     "wh": [
+      58,
+      26
+     ]
+    },
+    {
+     "n": "Wire Guide mode",
+     "wh": [
+      95,
+      26
+     ]
+    },
+    {
+     "n": "Textbook mode",
+     "wh": [
+      84,
+      26
+     ]
+    },
+    {
+     "n": "Pricing mode",
+     "wh": [
+      73,
+      26
+     ]
+    },
+    {
+     "n": "Arcade mode",
+     "wh": [
+      73,
+      26
+     ]
+    },
+    {
+     "n": "Classroom mode",
+     "wh": [
+      94,
+      26
+     ]
+    },
+    {
+     "n": "Community mode",
+     "wh": [
+      98,
+      26
+     ]
+    },
+    {
+     "n": "Gallery mode",
+     "wh": [
+      73,
+      26
+     ]
+    },
+    {
+     "n": "Account mode",
+     "wh": [
+      80,
+      26
+     ]
+    },
+    {
+     "n": "Settings",
+     "wh": [
+      28,
+      26
+     ]
+    },
+    {
+     "n": "Switch to dark mode",
+     "wh": [
+      39,
+      26
+     ]
+    }
+   ],
+   "middle": [],
+   "scroll": {
+    "w": false,
+    "h": false
+   }
+  },
+  {
+   "id": "build-drift-c",
+   "file": "25-build-drift-c.png",
+   "url": "http://127.0.0.1:4173/#/app",
+   "offscreen": [
+    {
+     "n": "Close cinematic panel",
+     "r": [
+      981,
+      787,
+      1006,
+      810
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Orbit Sweep preset",
+     "r": [
+      360,
+      850,
+      516,
+      907
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Atom Dive preset",
+     "r": [
+      524,
+      850,
+      679,
+      907
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Lattice Drift preset",
+     "r": [
+      687,
+      850,
+      843,
+      907
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Component Focus preset",
+     "r": [
+      851,
+      850,
+      1006,
+      907
+     ],
+     "whole": true
+    },
+    {
+     "n": "+ Add Waypoint",
+     "r": [
+      360,
+      990,
+      470,
+      1018
+     ],
+     "whole": true
+    },
+    {
+     "n": "📷 Capture Frame",
+     "r": [
+      360,
+      1032,
+      485,
+      1060
+     ],
+     "whole": true
+    },
+    {
+     "n": "⏺ Start Recording",
+     "r": [
+      493,
+      1032,
+      612,
+      1060
+     ],
+     "whole": true
+    }
+   ],
+   "covered": [],
+   "small": [
+    {
+     "n": "Build mode",
+     "wh": [
+      62,
+      26
+     ]
+    },
+    {
+     "n": "Practice mode",
+     "wh": [
+      79,
+      26
+     ]
+    },
+    {
+     "n": "Troubleshoot mode",
+     "wh": [
+      108,
+      26
+     ]
+    },
+    {
+     "n": "Learn mode",
+     "wh": [
+      65,
+      26
+     ]
+    },
+    {
+     "n": "Help mode",
+     "wh": [
+      58,
+      26
+     ]
+    },
+    {
+     "n": "Wire Guide mode",
+     "wh": [
+      95,
+      26
+     ]
+    },
+    {
+     "n": "Textbook mode",
+     "wh": [
+      84,
+      26
+     ]
+    },
+    {
+     "n": "Pricing mode",
+     "wh": [
+      73,
+      26
+     ]
+    },
+    {
+     "n": "Arcade mode",
+     "wh": [
+      73,
+      26
+     ]
+    },
+    {
+     "n": "Classroom mode",
+     "wh": [
+      94,
+      26
+     ]
+    },
+    {
+     "n": "Community mode",
+     "wh": [
+      98,
+      26
+     ]
+    },
+    {
+     "n": "Gallery mode",
+     "wh": [
+      73,
+      26
+     ]
+    },
+    {
+     "n": "Account mode",
+     "wh": [
+      80,
+      26
+     ]
+    },
+    {
+     "n": "Settings",
+     "wh": [
+      28,
+      26
+     ]
+    },
+    {
+     "n": "Switch to dark mode",
+     "wh": [
+      39,
+      26
+     ]
+    }
+   ],
+   "middle": [],
+   "scroll": {
+    "w": false,
+    "h": false
+   }
+  },
+  {
+   "id": "arena-solo",
+   "file": "26-arena-solo.png",
+   "url": "http://127.0.0.1:4173/#/app",
+   "offscreen": [
+    {
+     "n": "Close cinematic panel",
+     "r": [
+      981,
+      787,
+      1006,
+      810
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Orbit Sweep preset",
+     "r": [
+      360,
+      850,
+      516,
+      907
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Atom Dive preset",
+     "r": [
+      524,
+      850,
+      679,
+      907
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Lattice Drift preset",
+     "r": [
+      687,
+      850,
+      843,
+      907
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Component Focus preset",
+     "r": [
+      851,
+      850,
+      1006,
+      907
+     ],
+     "whole": true
+    },
+    {
+     "n": "+ Add Waypoint",
+     "r": [
+      360,
+      990,
+      470,
+      1018
+     ],
+     "whole": true
+    },
+    {
+     "n": "📷 Capture Frame",
+     "r": [
+      360,
+      1032,
+      485,
+      1060
+     ],
+     "whole": true
+    },
+    {
+     "n": "⏺ Start Recording",
+     "r": [
+      493,
+      1032,
+      612,
+      1060
+     ],
+     "whole": true
+    }
+   ],
+   "covered": [
+    {
+     "n": "Expand component library",
+     "by": "arena-scene__canvas <canvas.arena-scene__canvas>",
+     "at": [
+      20,
+      184
+     ]
+    },
+    {
+     "n": "Watts: 1.31 W. Open the numbers.",
+     "by": "470 Ω · ¼ W resistor <span.arena-quickbar__value>",
+     "at": [
+      50,
+      78
+     ]
+    },
+    {
+     "n": "Current: 109 mA. Open the numbers.",
+     "by": "470 Ω · ¼ W resistor <span.arena-quickbar__value>",
+     "at": [
+      135,
+      78
+     ]
+    },
+    {
+     "n": "Resistance: 110.2 Ω. Open the numbers.",
+     "by": "Parts470 Ω · ¼ W resistorRandom⚄Conditions🔬 Lab B <div.arena-quickbar__bar>",
+     "at": [
+      220,
+      78
+     ]
+    },
+    {
+     "n": "Voltage: 12.0 V. Open the numbers.",
+     "by": "Parts470 Ω · ¼ W resistorRandom⚄Conditions🔬 Lab B <div.arena-quickbar__bar>",
+     "at": [
+      302,
+      78
+     ]
+    },
+    {
+     "n": "Temperature: 96.3°C, R1 +71.3 K · θ 60 °C/W · Σ 1.",
+     "by": "⚄ <span.arena-quickbar__value>",
+     "at": [
+      384,
+      78
+     ]
+    }
+   ],
+   "small": [
+    {
+     "n": "Build mode",
+     "wh": [
+      62,
+      26
+     ]
+    },
+    {
+     "n": "Practice mode",
+     "wh": [
+      79,
+      26
+     ]
+    },
+    {
+     "n": "Troubleshoot mode",
+     "wh": [
+      108,
+      26
+     ]
+    },
+    {
+     "n": "Learn mode",
+     "wh": [
+      65,
+      26
+     ]
+    },
+    {
+     "n": "Help mode",
+     "wh": [
+      58,
+      26
+     ]
+    },
+    {
+     "n": "Wire Guide mode",
+     "wh": [
+      95,
+      26
+     ]
+    },
+    {
+     "n": "Textbook mode",
+     "wh": [
+      84,
+      26
+     ]
+    },
+    {
+     "n": "Pricing mode",
+     "wh": [
+      73,
+      26
+     ]
+    },
+    {
+     "n": "Arcade mode",
+     "wh": [
+      73,
+      26
+     ]
+    },
+    {
+     "n": "Classroom mode",
+     "wh": [
+      94,
+      26
+     ]
+    },
+    {
+     "n": "Community mode",
+     "wh": [
+      98,
+      26
+     ]
+    },
+    {
+     "n": "Gallery mode",
+     "wh": [
+      73,
+      26
+     ]
+    },
+    {
+     "n": "Account mode",
+     "wh": [
+      80,
+      26
+     ]
+    },
+    {
+     "n": "Settings",
+     "wh": [
+      28,
+      26
+     ]
+    },
+    {
+     "n": "Switch to dark mode",
+     "wh": [
+      39,
+      26
+     ]
+    },
+    {
+     "n": "Series resistance in the supply line",
+     "wh": [
+      1228,
+      24
+     ]
+    },
+    {
+     "n": "Ramp the load past the part's limit",
+     "wh": [
+      1352,
+      30
+     ]
+    }
+   ],
+   "middle": [],
+   "scroll": {
+    "w": false,
+    "h": false
+   }
+  },
+  {
+   "id": "arena-solo-parts",
+   "file": "27-arena-solo-parts.png",
+   "url": "http://127.0.0.1:4173/#/app",
+   "offscreen": [
+    {
+     "n": "Close cinematic panel",
+     "r": [
+      981,
+      787,
+      1006,
+      810
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Orbit Sweep preset",
+     "r": [
+      360,
+      850,
+      516,
+      907
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Atom Dive preset",
+     "r": [
+      524,
+      850,
+      679,
+      907
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Lattice Drift preset",
+     "r": [
+      687,
+      850,
+      843,
+      907
+     ],
+     "whole": true
+    },
+    {
+     "n": "Play Component Focus preset",
+     "r": [
+      851,
+      850,
+      1006,
+      907
+     ],
+     "whole": true
+    },
+    {
+     "n": "+ Add Waypoint",
+     "r": [
+      360,
+      990,
+      470,
+      1018
+     ],
+     "whole": true
+    },
+    {
+     "n": "📷 Capture Frame",
+     "r": [
+      360,
+      1032,
+      485,
+      1060
+     ],
+     "whole": true
+    },
+    {
+     "n": "⏺ Start Recording",
+     "r": [
+      493,
+      1032,
+      612,
+      1060
+     ],
+     "whole": true
+    }
+   ],
+   "covered": [
+    {
+     "n": "Expand component library",
+     "by": "3/6 on the benchAll─||─▣●BatteryAC SourceResistorC <div.arena-quickbar__sheet>",
+     "at": [
+      20,
+      184
+     ]
+    },
+    {
+     "n": "Watts: 1.31 W. Open the numbers.",
+     "by": "470 Ω · ¼ W resistor <span.arena-quickbar__value>",
+     "at": [
+      50,
+      78
+     ]
+    },
+    {
+     "n": "Current: 109 mA. Open the numbers.",
+     "by": "470 Ω · ¼ W resistor <span.arena-quickbar__value>",
+     "at": [
+      135,
+      78
+     ]
+    },
+    {
+     "n": "Resistance: 110.2 Ω. Open the numbers.",
+     "by": "Parts470 Ω · ¼ W resistorRandom⚄Conditions🔬 Lab B <div.arena-quickbar__bar>",
+     "at": [
+      220,
+      78
+     ]
+    },
+    {
+     "n": "Voltage: 12.0 V. Open the numbers.",
+     "by": "Parts470 Ω · ¼ W resistorRandom⚄Conditions🔬 Lab B <div.arena-quickbar__bar>",
+     "at": [
+      302,
+      78
+     ]
+    },
+    {
+     "n": "Temperature: 96.3°C, R1 +71.3 K · θ 60 °C/W · Σ 1.",
+     "by": "⚄ <span.arena-quickbar__value>",
+     "at": [
+      384,
+      78
+     ]
+    },
+    {
+     "n": "Add AC Source",
+     "by": "arena-scene__canvas <canvas.arena-scene__canvas>",
+     "at": [
+      683,
+      454
+     ]
+    },
+    {
+     "n": "Add Resistor",
+     "by": "W172 mWpowerI19.1 mAcurrentR470 ΩresistanceE9.00 V <div.arena-dash__displays>",
+     "at": [
+      683,
+      570
+     ]
+    },
+    {
+     "n": "Add Capacitor",
+     "by": "SoloBattlePart vs partSlowFast <div.rs-top>",
+     "at": [
+      683,
+      686
+     ]
+    },
+    {
+     "n": "Add Ceramic Capacitor",
+     "by": "Bench dashboard <section.arena-dash>",
+     "at": [
+      683,
+      767
+     ]
+    },
+    {
+     "n": "Pin Battery",
+     "by": "arena-scene__canvas <canvas.arena-scene__canvas>",
+     "at": [
+      1327,
+      530
+     ]
+    },
+    {
+     "n": "Bel Fuse source",
+     "by": "Nudge the load <div.rs-step>",
+     "at": [
+      186,
+      764
+     ]
+    },
+    {
+     "n": "Bourns source",
+     "by": "Bench dashboard <section.arena-dash>",
+     "at": [
+      408,
+      767
+     ]
+    },
+    {
+     "n": "Bourns source",
+     "by": "Run <button.rs-run>",
+     "at": [
+      628,
+      748
+     ]
+    },
+    {
+     "n": "Diodes Incorporated source",
+     "by": "Bench dashboard <section.arena-dash>",
+     "at": [
+      834,
+      767
+     ]
+    },
+    {
+     "n": "Eaton source",
+     "by": "Bench dashboard <section.arena-dash>",
+     "at": [
+      1071,
+      767
+     ]
+    },
+    {
+     "n": "Infineon source",
+     "by": "Run <button.rs-run>",
+     "at": [
+      1288,
+      763
+     ]
+    },
+    {
+     "n": "470 Ω · ¼ W resistor",
+     "by": "Thermal margin for 470 Ω · ¼ W resistor: 69% of it <button.arena-dash__margin>",
+     "at": [
+      96,
+      596
+     ]
+    },
+    {
+     "n": "Edit 470 Ω · ¼ W resistor's values and ratings",
+     "by": "Thermal margin for 470 Ω · ¼ W resistor: 69% of it <button.arena-dash__margin>",
+     "at": [
+      178,
+      596
+     ]
+    },
+    {
+     "n": "Remove 470 Ω · ¼ W resistor from the bench",
+     "by": "Thermal margin for 470 Ω · ¼ W resistor: 69% of it <button.arena-dash__margin>",
+     "at": [
+      201,
+      596
+     ]
+    },
+    {
+     "n": "470 µF · 25 V capacitor",
+     "by": "Thermal margin for 470 Ω · ¼ W resistor: 69% of it <button.arena-dash__margin>",
+     "at": [
+      298,
+      596
+     ]
+    },
+    {
+     "n": "Edit 470 µF · 25 V capacitor's values and ratings",
+     "by": "Thermal margin for 470 Ω · ¼ W resistor: 69% of it <button.arena-dash__margin>",
+     "at": [
+      386,
+      596
+     ]
+    },
+    {
+     "n": "Remove 470 µF · 25 V capacitor from the bench",
+     "by": "Thermal margin for 470 Ω · ¼ W resistor: 69% of it <button.arena-dash__margin>",
+     "at": [
+      409,
+      596
+     ]
+    },
+    {
+     "n": "5 mm LED · 20 mA",
+     "by": "Thermal margin for 470 Ω · ¼ W resistor: 69% of it <button.arena-dash__margin>",
+     "at": [
+      494,
+      596
+     ]
+    },
+    {
+     "n": "Edit 5 mm LED · 20 mA's values and ratings",
+     "by": "Thermal margin for 470 Ω · ¼ W resistor: 69% of it <button.arena-dash__margin>",
+     "at": [
+      570,
+      596
+     ]
+    },
+    {
+     "n": "Remove 5 mm LED · 20 mA from the bench",
+     "by": "Thermal margin for 470 Ω · ¼ W resistor: 69% of it <button.arena-dash__margin>",
+     "at": [
+      593,
+      596
+     ]
+    },
+    {
+     "n": "470 Ω · ¼ W resistorSafe34/100 risk",
+     "by": "Series resistance in the supply line <input.>",
+     "at": [
+      683,
+      645
+     ]
+    },
+    {
+     "n": "470 µF · 25 V capacitorCritical90/100 risk",
+     "by": "SoloBattlePart vs partSlowFast <div.rs-top>",
+     "at": [
+      683,
+      678
+     ]
+    },
+    {
+     "n": "5 mm LED · 20 mASafe2/100 risk",
+     "by": "Ramp the load past the part's limit <input.>",
+     "at": [
+      683,
+      711
+     ]
+    }
+   ],
+   "small": [
+    {
+     "n": "Build mode",
+     "wh": [
+      62,
+      26
+     ]
+    },
+    {
+     "n": "Practice mode",
+     "wh": [
+      79,
+      26
+     ]
+    },
+    {
+     "n": "Troubleshoot mode",
+     "wh": [
+      108,
+      26
+     ]
+    },
+    {
+     "n": "Learn mode",
+     "wh": [
+      65,
+      26
+     ]
+    },
+    {
+     "n": "Help mode",
+     "wh": [
+      58,
+      26
+     ]
+    },
+    {
+     "n": "Wire Guide mode",
+     "wh": [
+      95,
+      26
+     ]
+    },
+    {
+     "n": "Textbook mode",
+     "wh": [
+      84,
+      26
+     ]
+    },
+    {
+     "n": "Pricing mode",
+     "wh": [
+      73,
+      26
+     ]
+    },
+    {
+     "n": "Arcade mode",
+     "wh": [
+      73,
+      26
+     ]
+    },
+    {
+     "n": "Classroom mode",
+     "wh": [
+      94,
+      26
+     ]
+    },
+    {
+     "n": "Community mode",
+     "wh": [
+      98,
+      26
+     ]
+    },
+    {
+     "n": "Gallery mode",
+     "wh": [
+      73,
+      26
+     ]
+    },
+    {
+     "n": "Account mode",
+     "wh": [
+      80,
+      26
+     ]
+    },
+    {
+     "n": "Settings",
+     "wh": [
+      28,
+      26
+     ]
+    },
+    {
+     "n": "Switch to dark mode",
+     "wh": [
+      39,
+      26
+     ]
+    },
+    {
+     "n": "All",
+     "wh": [
+      31,
+      26
+     ]
+    },
+    {
+     "n": "scroller-tab",
+     "wh": [
+      34,
+      26
+     ]
+    },
+    {
+     "n": "─||─",
+     "wh": [
+      36,
+      26
+     ]
+    },
+    {
+     "n": "scroller-tab",
+     "wh": [
+      34,
+      26
+     ]
+    },
+    {
+     "n": "scroller-tab",
+     "wh": [
+      34,
+      26
+     ]
+    },
+    {
+     "n": "▣",
+     "wh": [
+      27,
+      26
+     ]
+    },
+    {
+     "n": "scroller-tab",
+     "wh": [
+      34,
+      26
+     ]
+    },
+    {
+     "n": "●",
+     "wh": [
+      27,
+      26
+     ]
+    },
+    {
+     "n": "Search components",
+     "wh": [
+      34,
+      26
+     ]
+    },
+    {
+     "n": "Pin Battery",
+     "wh": [
+      24,
+      24
+     ]
+    },
+    {
+     "n": "470 Ω · ¼ W resistor",
+     "wh": [
+      140,
+      24
+     ]
+    },
+    {
+     "n": "Edit 470 Ω · ¼ W resistor's values and ratings",
+     "wh": [
+      23,
+      24
+     ]
+    },
+    {
+     "n": "Remove 470 Ω · ¼ W resistor from the bench",
+     "wh": [
+      23,
+      24
+     ]
+    },
+    {
+     "n": "470 µF · 25 V capacitor",
+     "wh": [
+      155,
+      24
+     ]
+    },
+    {
+     "n": "Edit 470 µF · 25 V capacitor's values and ratings",
+     "wh": [
+      23,
+      24
+     ]
+    },
+    {
+     "n": "Remove 470 µF · 25 V capacitor from the bench",
+     "wh": [
+      23,
+      24
+     ]
+    },
+    {
+     "n": "5 mm LED · 20 mA",
+     "wh": [
+      129,
+      24
+     ]
+    },
+    {
+     "n": "Edit 5 mm LED · 20 mA's values and ratings",
+     "wh": [
+      23,
+      24
+     ]
+    },
+    {
+     "n": "Remove 5 mm LED · 20 mA from the bench",
+     "wh": [
+      23,
+      24
+     ]
+    },
+    {
+     "n": "470 Ω · ¼ W resistorSafe34/100 risk",
+     "wh": [
+      1316,
+      29
+     ]
+    },
+    {
+     "n": "470 µF · 25 V capacitorCritical90/100 risk",
+     "wh": [
+      1316,
+      29
+     ]
+    },
+    {
+     "n": "5 mm LED · 20 mASafe2/100 risk",
+     "wh": [
+      1316,
+      29
+     ]
+    },
+    {
+     "n": "Series resistance in the supply line",
+     "wh": [
+      1228,
+      24
+     ]
+    },
+    {
+     "n": "Ramp the load past the part's limit",
+     "wh": [
+      1352,
+      30
+     ]
+    }
+   ],
+   "middle": [
+    "div.film-reel \"BatteryAC SourceResistorCapacitorCeramic Capacitor\"",
+    "div.film-card-label \"Battery\""
+   ],
+   "scroll": {
+    "w": false,
+    "h": false
+   }
+  }
+ ],
+ "errors": [
+  "close Parts: TimeoutError: locator.click: Timeout 8000ms exceeded. | not found",
+  "sheet Conditions: TimeoutError: locator.click: Timeout 8000ms exceeded. | not found",
+  "sheet Results: TimeoutError: locator.click: Timeout 8000ms exceeded. | not found",
+  "run: TimeoutError: locator.click: Timeout 8000ms exceeded. | not found",
+  "mode Battle: TimeoutError: locator.click: Timeout 8000ms exceeded. | not found",
+  "mode Part vs part: TimeoutError: locator.click: Timeout 8000ms exceeded. | not found"
+ ]
+}
