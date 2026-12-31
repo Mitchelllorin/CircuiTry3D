@@ -243,3 +243,18 @@
 .workspace-mode-panel-content .arcade-hero {
   --arcade-accent: #7fe9ff;
 }
+
+/* The sheet is always dark glass, but the pages inside it (Settings, Arcade,
+   Classroom, Community, Account, Textbook, Pricing) take the page's ink and
+   card colours, and on the light theme those are dark ink and near-white cards:
+   dark text on dark glass in Settings, and white slabs elsewhere. Inside the
+   sheet they always get the dark theme's colours. */
+.workspace-mode-panel-content {
+  --bg-surface: rgba(14, 12, 40, 0.78);
+  --bg-overlay: rgba(12, 10, 36, 0.76);
+  --text-primary: #f3f8ff;
+  --text-secondary: #e2e8f0;
+  --text-muted: rgba(226, 232, 240, 0.7);
+  --border-subtle: rgba(136, 204, 255, 0.22);
+  color: var(--text-primary);
+}
