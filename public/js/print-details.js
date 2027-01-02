@@ -44,7 +44,9 @@
   const padBox = (b, p) => ({ min: b.min.map((v) => v - p), max: b.max.map((v) => v + p) });
 
   function spotBox(p) {
-    return { min: [p[0] - SPOT_HALF, p[1] - 1, p[2] - SPOT_HALF], max: [p[0] + SPOT_HALF, p[1] + 2, p[2] + SPOT_HALF] };
+    // Tall on purpose: a tap can land on a part's hit area or nameplate well above
+    // the part itself, and the board is flat, so height says little about "near".
+    return { min: [p[0] - SPOT_HALF, p[1] - 3, p[2] - SPOT_HALF], max: [p[0] + SPOT_HALF, p[1] + 2, p[2] + SPOT_HALF] };
   }
 
   /** The parts that count as "the same" share a bubble: same type, same value. */
