@@ -183,9 +183,19 @@
       // A bubble past the side edge is drawn just inside it, so it can still be
       // tapped; a keynote number there is left off (it is still in the list).
       if (s.behind || (!keepWhole && (s.x < rect.left + 12 || s.x > rect.right - 12))) { m.el.style.visibility = "hidden"; return; }
-      const x = Math.min(rect.right - 18, Math.max(rect.left + 18, s.x));
-      let y = s.y;
-      for (let t = 0; t < 6 && placed.some(([px, py]) => Math.hypot(px - x, py - y) < minPx); t++) y -= stepPx;
+      const x0 = Math.min(rect.right - 18, Math.max(rect.left + 18, s.x));
+      // Taken: the nearest clear spot round it, up first, then the sides, then below.
+      const top = keepWhole ? rect.top + rect.height * 0.14 : rect.top;
+      const free = (px, py) => px >= rect.left + 18 && px <= rect.right - 18 && py >= top && py <= rect.bottom - 18
+        && !placed.some(([qx, qy]) => Math.hypot(qx - px, qy - py) < minPx);
+      let x = x0, y = s.y;
+      if (!free(x, y)) {
+        search: for (let r = 1; r <= 5; r++) {
+          for (const [ox, oy] of [[0, -1], [1, 0], [-1, 0], [1, -1], [-1, -1], [0, 1], [1, 1], [-1, 1]]) {
+            if (free(x0 + ox * r * stepPx, s.y + oy * r * stepPx)) { x = x0 + ox * r * stepPx; y = s.y + oy * r * stepPx; break search; }
+          }
+        }
+      }
       placed.push([x, y]);
       m.el.style.visibility = "";
       m.el.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
