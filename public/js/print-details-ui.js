@@ -176,11 +176,13 @@
 
   // Nothing on top of anything: a mark that would land on one already placed is
   // lifted a step at a time until it is clear, and kept whole at the side edges.
-  function place(list, rect, minPx, stepPx) {
+  function place(list, rect, minPx, stepPx, keepWhole) {
     const placed = [];
     list.forEach((m) => {
       const s = project(m.p, rect);
-      if (s.behind) { m.el.style.visibility = "hidden"; return; }
+      // A bubble past the side edge is drawn just inside it, so it can still be
+      // tapped; a keynote number there is left off (it is still in the list).
+      if (s.behind || (!keepWhole && (s.x < rect.left + 12 || s.x > rect.right - 12))) { m.el.style.visibility = "hidden"; return; }
       const x = Math.min(rect.right - 18, Math.max(rect.left + 18, s.x));
       let y = s.y;
       for (let t = 0; t < 6 && placed.some(([px, py]) => Math.hypot(px - x, py - y) < minPx); t++) y -= stepPx;
@@ -223,8 +225,8 @@
   function frame() {
     if (!state.on || !renderer) return;
     const rect = renderer.domElement.getBoundingClientRect();
-    if (state.open) place(state.keynoteMarks, rect, 22, 22);
-    else place(state.marks, rect, 44, 46);
+    if (state.open) place(state.keynoteMarks, rect, 22, 22, false);
+    else place(state.marks, rect, 44, 46, true);
   }
 
   // ── Opening and closing a detail ──────────────────────────────────────────
