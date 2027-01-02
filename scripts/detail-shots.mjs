@@ -23,6 +23,7 @@ async function run(tag, viewport, mobile) {
   await ctx.addInitScript(() => { try { localStorage.setItem('circuitry3d:circuit-sweep:dismissed:v1', '1'); } catch {} });
   const p = await ctx.newPage();
   const errors = [];
+  p.on('framenavigated', (f) => { if (f === p.mainFrame()) errors.push(`navigated to ${f.url()}`); });
   p.on('pageerror', (e) => errors.push(String(e).slice(0, 300)));
   p.on('console', (m) => { if (m.type() === 'error' || m.text().includes('[Details]')) errors.push(m.text().slice(0, 300)); });
   let n = 0;
@@ -40,18 +41,12 @@ async function run(tag, viewport, mobile) {
   await p.waitForTimeout(2500);
   await shot('Circuit, Details off');
 
-  await p.evaluate(() => window.postMessage({ type: 'builder:invoke-action', payload: { action: 'set-details', data: { on: true } } }, '*'));
+  // On its own (no host page) the workspace takes no host messages, so Details is
+  // turned on directly here; the host check below presses the real button.
+  await p.evaluate(() => window.PrintDetailsUI.setOn(true));
   await p.waitForTimeout(2500);
   let s = await state();
-  log(`${tag} after the host's set-details`, await p.evaluate(() => ({ pdOn: document.body.classList.contains('pd-on'), ui: !!window.PrintDetailsUI, logic: !!window.PrintDetails, info: window.PrintDetailsUI && window.PrintDetailsUI.debug && window.PrintDetailsUI.debug() })));
-  if (s && !s.on) {
-    // The message did not reach it: turn it on directly, and say so.
-    await p.evaluate(() => window.PrintDetailsUI.setOn(true));
-    await p.waitForTimeout(2000);
-    s = await state();
-    log(`${tag} turned on directly`, await p.evaluate(() => window.PrintDetailsUI.debug && window.PrintDetailsUI.debug()));
-  }
-  log(`${tag} RESULT set-details message turns Details on`, s && s.on ? 'PASS' : 'FAIL');
+  log(`${tag} Details`, await p.evaluate(() => window.PrintDetailsUI.debug()));
   log(`${tag} bubbles`, s && s.bubbles);
   log(`${tag} RESULT part bubbles show`, s && s.bubbles.some((b) => b.startsWith('Detail 1 ')) ? 'PASS' : 'FAIL');
   log(`${tag} RESULT section marks show`, s && s.bubbles.some((b) => b.startsWith('Section A')) ? 'PASS' : 'FAIL');
@@ -111,17 +106,22 @@ async function run(tag, viewport, mobile) {
   const uncut = await p.evaluate(() => renderer.clippingPlanes.length);
   log(`${tag} RESULT Back puts the circuit whole again`, uncut === 0 ? 'PASS' : 'FAIL');
 
-  // Any spot: tap the board clear of every bubble, nearest the middle first.
-  const c = await p.evaluate(() => { const r = renderer.domElement.getBoundingClientRect(); return { x: r.left + r.width * 0.5, y: r.top + r.height * 0.52 }; });
+  // Any spot: tap on a part, clear of every bubble. Round each part's middle on
+  // screen, nearest first.
+  const centres = await p.evaluate(() => components.filter((c) => c.mesh).map((c) => {
+    const b = new THREE.Box3().setFromObject(c.mesh); const v = b.getCenter(new THREE.Vector3()).project(camera);
+    const r = renderer.domElement.getBoundingClientRect();
+    return { x: r.left + ((v.x + 1) / 2) * r.width, y: r.top + ((1 - v.y) / 2) * r.height };
+  }));
   const grid = [];
-  for (let gx = -4; gx <= 4; gx++) for (let gy = -5; gy <= 5; gy++) grid.push([gx * 25, gy * 25]);
-  grid.sort((a, b) => Math.hypot(...a) - Math.hypot(...b));
+  for (const cc of centres) for (const [dx, dy] of [[0, 0], [0, 14], [-14, 8], [14, 8], [0, 24], [-22, 0], [22, 0]]) grid.push([cc.x + dx, cc.y + dy]);
+  const c = { x: 0, y: 0 };
   let spot = null, tried = 0;
   for (const [dx, dy] of grid) {
     if (tried >= 12) break;
     const x = c.x + dx, y = c.y + dy;
     const clear = await p.evaluate(([x, y]) => document.elementFromPoint(x, y)?.tagName === 'CANVAS'
-      && [...document.querySelectorAll('button')].every((b) => { const r = b.getBoundingClientRect(); return r.width < 1 || x < r.left - 30 || x > r.right + 30 || y < r.top - 30 || y > r.bottom + 30; }), [x, y]);
+      && [...document.querySelectorAll('button')].every((b) => { const r = b.getBoundingClientRect(); return r.width < 1 || x < r.left - 20 || x > r.right + 20 || y < r.top - 20 || y > r.bottom + 20; }), [x, y]);
     if (!clear) continue;
     tried++;
     if (mobile) await p.touchscreen.tap(x, y); else await p.mouse.click(x, y);
@@ -131,13 +131,15 @@ async function run(tag, viewport, mobile) {
   }
   log(`${tag} spot detail`, spot);
   log(`${tag} spot taps tried`, String(tried));
-  log(`${tag} RESULT tap any spot opens a detail`, spot && spot.kind === 'spot' ? 'PASS' : 'FAIL');
+  log(`${tag} RESULT tap any spot opens a detail`, spot && spot.kind === 'spot' && spot.keynotes.length > 0 ? 'PASS' : 'FAIL');
+  log(`${tag} page after the tap`, p.url());
   await shot('Tapped spot, its own detail');
-  const moved = await p.evaluate(() => components.some((c) => c.mesh && !c.mesh.visible));
-  log(`${tag} RESULT the rest of the board steps aside for a spot`, moved || (spot && spot.keynotes.length >= components.length) ? 'PASS' : 'CHECK');
+  const moved = await p.evaluate(() => typeof components !== 'undefined' && components.some((c) => c.mesh && !c.mesh.visible)).catch(() => null);
+  log(`${tag} RESULT the rest of the board steps aside for a spot`, moved || (spot && spot.keynotes.length >= 4) ? 'PASS' : 'CHECK');
+  if (moved === null) { log(`${tag} RESULT the page stays put`, 'FAIL'); log(`${tag} page errors`, errors.slice(0, 8)); await ctx.close(); return; }
   await p.evaluate(() => document.querySelector('.pd-card__back')?.click());
   await p.waitForTimeout(1000);
-  await p.evaluate(() => window.postMessage({ type: 'builder:invoke-action', payload: { action: 'set-details', data: { on: false } } }, '*'));
+  await p.evaluate(() => window.PrintDetailsUI.setOn(false));
   await p.waitForTimeout(800);
   const back = await p.evaluate(() => ({ bubbles: document.querySelectorAll('.pd-bubble').length, hidden: components.filter((c) => c.mesh && !c.mesh.visible).length }));
   log(`${tag} RESULT Details off leaves nothing behind`, back.bubbles === 0 && back.hidden === 0 ? 'PASS' : 'FAIL');

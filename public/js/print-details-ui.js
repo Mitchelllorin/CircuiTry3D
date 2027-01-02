@@ -408,6 +408,8 @@
     const hit = rc.intersectObjects(meshes, true).find((h) => h.object.visible);
     let p = hit ? hit.point : (typeof screenToWorld === "function" ? screenToWorld(e.clientX, e.clientY) : null);
     if (!p) return;
+    // A tap on bare board, away from every part, has nothing to show.
+    if (!PD.partsIn(PD.spotBox([p.x, p.y, p.z]), state.parts).length) return;
     const c = PD.spotCallout([p.x, p.y, p.z], state.callouts.length + state.spots.length + 1, state.parts);
     state.spots = state.spots.filter((s) => s.id !== c.id).concat([c]).slice(-24);
     openDetail(c);
