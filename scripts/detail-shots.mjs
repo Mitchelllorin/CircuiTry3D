@@ -107,22 +107,34 @@ async function run(tag, viewport, mobile) {
   const uncut = await p.evaluate(() => renderer.clippingPlanes.length);
   log(`${tag} RESULT Back puts the circuit whole again`, uncut === 0 ? 'PASS' : 'FAIL');
 
-  // Any spot: tap on a part, clear of every bubble. Round each part's middle on
-  // screen, nearest first.
-  const centres = await p.evaluate(() => components.filter((c) => c.mesh).map((c) => {
-    const b = new THREE.Box3().setFromObject(c.mesh); const v = b.getCenter(new THREE.Vector3()).project(camera);
+  // Any spot: tap on a part, clear of every bubble. Points on a 5 x 5 grid over
+  // each part's outline on screen, the middle of each part first.
+  const rects = await p.evaluate(() => components.filter((c) => c.mesh).map((c) => {
+    const b = new THREE.Box3().setFromObject(c.mesh);
     const r = renderer.domElement.getBoundingClientRect();
-    return { x: r.left + ((v.x + 1) / 2) * r.width, y: r.top + ((1 - v.y) / 2) * r.height };
+    const xs = [], ys = [];
+    for (let i = 0; i < 8; i++) {
+      const v = new THREE.Vector3(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).project(camera);
+      xs.push(r.left + ((v.x + 1) / 2) * r.width); ys.push(r.top + ((1 - v.y) / 2) * r.height);
+    }
+    return { l: Math.min(...xs), r: Math.max(...xs), t: Math.min(...ys), b: Math.max(...ys) };
   }));
   const grid = [];
-  for (const cc of centres) for (const [dx, dy] of [[0, 0], [0, 14], [-14, 8], [14, 8], [0, 24], [-22, 0], [22, 0]]) grid.push([cc.x + dx, cc.y + dy]);
+  for (const q of rects) {
+    const pts = [];
+    for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) pts.push([q.l + (q.r - q.l) * (0.1 + 0.2 * i), q.t + (q.b - q.t) * (0.1 + 0.2 * j)]);
+    const mx = (q.l + q.r) / 2, my = (q.t + q.b) / 2;
+    pts.sort((u, v) => Math.hypot(u[0] - mx, u[1] - my) - Math.hypot(v[0] - mx, v[1] - my));
+    grid.push(...pts);
+  }
+  const clearPx = mobile ? 20 : 4;
   const c = { x: 0, y: 0 };
   let spot = null, tried = 0;
   for (const [dx, dy] of grid) {
-    if (tried >= 12) break;
+    if (tried >= 16) break;
     const x = c.x + dx, y = c.y + dy;
-    const clear = await p.evaluate(([x, y]) => document.elementFromPoint(x, y)?.tagName === 'CANVAS'
-      && [...document.querySelectorAll('button')].every((b) => { const r = b.getBoundingClientRect(); return r.width < 1 || x < r.left - 20 || x > r.right + 20 || y < r.top - 20 || y > r.bottom + 20; }), [x, y]);
+    const clear = await p.evaluate(([x, y, m]) => document.elementFromPoint(x, y)?.tagName === 'CANVAS'
+      && [...document.querySelectorAll('button')].every((b) => { const r = b.getBoundingClientRect(); return r.width < 1 || x < r.left - m || x > r.right + m || y < r.top - m || y > r.bottom + m; }), [x, y, clearPx]);
     if (!clear) continue;
     tried++;
     if (mobile) await p.touchscreen.tap(x, y); else await p.mouse.click(x, y);
