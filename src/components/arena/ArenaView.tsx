@@ -60,6 +60,7 @@ import type {
 } from "./types";
 import { useArenaBattle } from "./useArenaBattle";
 import ArenaBenchView from "./ArenaBenchView";
+import FamilyIcon from "../FamilyIcon";
 
 const ENTER_TRANSITION_MS = 1800;
 
@@ -717,7 +718,7 @@ export default function ArenaView({
         {status === "complete" && winner ? (
           <div className="arena-result arena-result--workspace" role="status">
             <span className="arena-result__trophy" aria-hidden>
-              🏆
+              <FamilyIcon name="trophy" />
             </span>
             {/* The verdict was the one thing a run never actually said. It
                 reported "most robust" in the same weight as everything else,
@@ -876,7 +877,7 @@ export default function ArenaView({
                 : "Next 6: six new random parts and new conditions. Press Run to start."
             }
           >
-            {arenaMode === "parts" ? "⚄ Next matchup" : "⚄ Next 6"}
+            {arenaMode === "parts" ? <><FamilyIcon name="dice" /> Next matchup</> : <><FamilyIcon name="dice" /> Next 6</>}
           </button>
         ) : null}
         {/* The params panel that sat here is gone — see ArenaBenchView for why,

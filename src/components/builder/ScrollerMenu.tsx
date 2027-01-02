@@ -11,6 +11,7 @@ import type { ComponentCategory } from "./types";
 import { getSchematicSymbol, type ComponentSymbol } from "../circuit/SchematicSymbols";
 import { useComponent3DThumbnail } from "./toolbars/useComponent3DThumbnail";
 import { IS_DEMO_MODE, DEMO_COMPONENT_IDS } from "../../utils/demoMode";
+import FamilyIcon from "../FamilyIcon";
 
 // ---------------------------------------------------------------------------
 // Film-reel constants
@@ -614,7 +615,7 @@ export function ScrollerMenu({
           rel="noopener noreferrer"
           className="scroller-demo-lock"
         >
-          🔒 More in full version
+          <FamilyIcon name="lock" /> More in full version
           <span className="scroller-demo-lock-sub"> · Play Store →</span>
         </a>
       )}

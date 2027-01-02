@@ -6,6 +6,7 @@ import {
 } from "../../services/aiHelperService";
 import type { LegacyCircuitState } from "../builder/types";
 import "../../styles/ai-helper.css";
+import FamilyIcon from "../FamilyIcon";
 
 interface Message {
   id: number;
@@ -146,7 +147,7 @@ export function AIHelperPanel({
         {/* Header */}
         <div className="ai-helper-panel__header">
           <span className="ai-helper-panel__header-icon" aria-hidden="true">
-            ⚡
+            <FamilyIcon name="bolt" />
           </span>
           <div>
             <div className="ai-helper-panel__header-title">Circuit AI</div>
@@ -194,7 +195,7 @@ export function AIHelperPanel({
               className={`ai-msg ai-msg--${msg.role}`}
             >
               {msg.role === "assistant" && (
-                <div className="ai-msg__avatar">⚡ Circuit AI</div>
+                <div className="ai-msg__avatar"><FamilyIcon name="bolt" /> Circuit AI</div>
               )}
               {msg.text}
             </div>
@@ -219,7 +220,7 @@ export function AIHelperPanel({
                 className="ai-suggestion-chip ai-suggestion-chip--explain"
                 onClick={onExplainCircuit}
               >
-                ⚡ Explain this circuit
+                <FamilyIcon name="bolt" /> Explain this circuit
               </button>
             )}
             {SUGGESTED_QUESTIONS.map((q) => (

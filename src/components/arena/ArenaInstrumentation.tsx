@@ -11,6 +11,7 @@ import type {
   ArenaTestPhase,
 } from "./types";
 import { formatSI } from "./formatSI";
+import FamilyIcon from "../FamilyIcon";
 
 const PHASE_LABEL: Record<ArenaTestPhase, string> = {
   nominal: "NOMINAL",
@@ -248,7 +249,7 @@ export function ArenaPodium({
     <section className="arena-podium" aria-label="Results">
       <header className="arena-podium__head">
         <span className="arena-podium__trophy" aria-hidden>
-          🏆
+          <FamilyIcon name="trophy" />
         </span>
         <div>
           <p className="arena-podium__eyebrow">
@@ -313,7 +314,7 @@ export function ArenaTestControls({
 }) {
   const isBattling = status === "battling";
   const isComplete = status === "complete";
-  const startLabel = solo ? "▶ TEST" : "⚔ BATTLE";
+  const startLabel = solo ? "▶ TEST" : <><FamilyIcon name="arena" /> BATTLE</>;
 
   return (
     <div className="arena-test-console">
@@ -367,7 +368,7 @@ export function ArenaTestLog({
       <div className="arena-log-panel__header">
         <h2>{heading}</h2>
         {winnerName ? (
-          <span className="arena-status-pill">🏆 {winnerName}</span>
+          <span className="arena-status-pill"><FamilyIcon name="trophy" /> {winnerName}</span>
         ) : null}
       </div>
       <ol className="arena-log-panel__list">

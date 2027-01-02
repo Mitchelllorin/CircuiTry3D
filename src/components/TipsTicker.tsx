@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import CIRCUIT_TIPS_FACTS from "../data/circuitTipsFacts";
 import { AskAboutTip } from "./AskAboutTip";
+import FamilyIcon from "./FamilyIcon";
 
 const ROTATION_INTERVAL_MS = 45000;
 const STARTUP_DELAY_MS = 90000;
@@ -147,7 +148,7 @@ export function TipsTicker() {
           className={`tips-ticker__badge tips-ticker__badge--${entry.kind}`}
           aria-label={entry.kind === "tip" ? "Tip" : entry.kind === "trick" ? "Trick" : "Did you know"}
         >
-          {entry.kind === "tip" ? "💡 Tip" : entry.kind === "trick" ? "🔧 Trick" : "⚡ Fact"}
+          {entry.kind === "tip" ? <><FamilyIcon name="bulb" /> Tip</> : entry.kind === "trick" ? <><FamilyIcon name="wrench" /> Trick</> : <><FamilyIcon name="bolt" /> Fact</>}
         </span>
         <span className={`tips-ticker__text${visible ? " tips-ticker__text--visible" : ""}`}>
           {entry.text}
@@ -160,7 +161,7 @@ export function TipsTicker() {
             aria-label="Ask about this topic"
             title="Ask me about this"
           >
-            💬
+            <FamilyIcon name="chat" />
           </button>
           <button
             type="button"
