@@ -4297,6 +4297,9 @@ body.android-optimized .zoom-btn {
                             case 'set-explode':
                                 setExplodeAmount(data.amount);
                                 break;
+                            case 'set-details':
+                                if (window.PrintDetailsUI) window.PrintDetailsUI.setOn(Boolean(data.on));
+                                break;
                             case 'set-view-insets': {
                                 // "Center in available space": React measures the
                                 // occluding UI and sends CSS-px insets so the camera
@@ -4637,7 +4640,12 @@ body.android-optimized .zoom-btn {
         // isPayoffCircuit, so Clear, the build-along hand-off and Practice all
         // hand back an editable board. Owned here rather than by the host's
         // lock message, which lost a startup race and left the showcase live.
-        function isEditLocked() { return isCircuitEditLocked || isPayoffCircuit; }
+        // Details (js/print-details-ui.js) makes the board read-only while it is on:
+        // orbit and zoom still work, and a tap opens a detail instead of a part.
+        function isEditLocked() {
+            return isCircuitEditLocked || isPayoffCircuit
+                || !!(window.PrintDetailsUI && window.PrintDetailsUI.active());
+        }
         
         let practiceQuestions = {
             series_basic: {
@@ -9967,6 +9975,8 @@ body.android-optimized .zoom-btn {
             // the DOM write for a plate that has not moved, so a still board writes
             // nothing at all.
             updateComponentLabels();
+            // Detail bubbles and keynote numbers follow the parts the same way.
+            if (window.PrintDetailsUI) window.PrintDetailsUI.frame();
 
             if (renderer) {
                 renderer.render(scene, camera);
@@ -10733,6 +10743,7 @@ body.android-optimized .zoom-btn {
             let reason = null;
             if (_hostUiBusy) reason = 'host-ui-busy (React panel, modal, tour or build-along open)';
             else if (typeof _cinematicCtrl !== 'undefined' && _cinematicCtrl && _cinematicCtrl.isPlaying) reason = 'cinematic-playing';
+            else if (window.PrintDetailsUI && window.PrintDetailsUI.active()) reason = 'details on (the board holds still to be read)';
             else if (isDragging || isRotating || isPanning) reason = 'user-manipulating-camera-or-part';
             else if (activeComponent) reason = 'activeComponent set (a part is carried/selected)';
             else if (selectedComponent) reason = 'selectedComponent set';
@@ -25453,5 +25464,14 @@ Need more detail? Open the Table Method Guide in the Builder sidebar for printab
             }
         })(120); // allow up to ~120 frames (~2 s) before forcing init
     </script>
+    <!-- DETAILS, like a set of prints. What each part is made of comes from the
+         composition library. That file hands itself to the failure engine when the
+         engine is already loaded, and the workspace's F.U.S.E. must not change just
+         because Details is here, so the engine is held back while it loads. -->
+    <script>window.__ct3dHoldFailureEngine = window.FailureEngine; window.FailureEngine = undefined;</script>
+    <script src="js/component-compositions.js?v=1"></script>
+    <script>window.FailureEngine = window.__ct3dHoldFailureEngine; delete window.__ct3dHoldFailureEngine;</script>
+    <script src="js/print-details.js?v=1"></script>
+    <script src="js/print-details-ui.js?v=1"></script>
 </body>
 </html>

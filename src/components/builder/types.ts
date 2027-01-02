@@ -46,6 +46,7 @@ export type BuilderInvokeAction =
   | "set-environment"
   | "set-view-insets"
   | "set-explode"
+  | "set-details"
   | "set-part-thermals"
   | "set-ui-busy"
   | "load-payoff"
