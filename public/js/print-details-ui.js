@@ -398,8 +398,9 @@
     downs.delete(e.pointerId);
     const wasMulti = multi;
     if (downs.size === 0) multi = false;
-    if (!state.on || state.open || !d || wasMulti) return;
-    if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 8 || e.timeStamp - d.t > 450) return;
+    const why = (r) => { state.lastTap = r; };
+    if (!state.on || state.open || !d || wasMulti) return why(!d ? "no press seen" : "not now");
+    if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 8 || e.timeStamp - d.t > 450) return why("a drag, not a tap");
     const rect = renderer.domElement.getBoundingClientRect();
     const ndc = new THREE.Vector2(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
     const rc = new THREE.Raycaster();
@@ -407,9 +408,10 @@
     const meshes = components.map((c) => c.mesh).filter(Boolean);
     const hit = rc.intersectObjects(meshes, true).find((h) => h.object.visible);
     let p = hit ? hit.point : (typeof screenToWorld === "function" ? screenToWorld(e.clientX, e.clientY) : null);
-    if (!p) return;
+    if (!p) return why("missed the board");
     // A tap on bare board, away from every part, has nothing to show.
-    if (!PD.partsIn(PD.spotBox([p.x, p.y, p.z]), state.parts).length) return;
+    if (!PD.partsIn(PD.spotBox([p.x, p.y, p.z]), state.parts).length) return why(`bare board at ${p.x.toFixed(1)},${p.y.toFixed(1)},${p.z.toFixed(1)}${hit ? " (on " + hit.object.type + ")" : ""}`);
+    why("opened");
     const c = PD.spotCallout([p.x, p.y, p.z], state.callouts.length + state.spots.length + 1, state.parts);
     state.spots = state.spots.filter((s) => s.id !== c.id).concat([c]).slice(-24);
     openDetail(c);
@@ -440,6 +442,7 @@
     }),
     close: closeDetail,
     debug: () => ({ on: state.on, parts: state.parts.length, callouts: state.callouts.length, sections: state.sections.length, marks: state.marks.length,
-      components: typeof components !== "undefined" ? components.length : -1 }),
+      components: typeof components !== "undefined" ? components.length : -1, lastTap: state.lastTap || null,
+      partBoxes: state.parts.map((q) => `${q.tag} ${q.box.min.map((v) => v.toFixed(1))}..${q.box.max.map((v) => v.toFixed(1))}`) }),
   };
 }());

@@ -47,6 +47,7 @@ async function run(tag, viewport, mobile) {
   await p.waitForTimeout(2500);
   let s = await state();
   log(`${tag} Details`, await p.evaluate(() => window.PrintDetailsUI.debug()));
+  log(`${tag} part centres on screen`, await p.evaluate(() => components.map((c) => c.getComponentIdentifier && c.getComponentIdentifier())));
   log(`${tag} bubbles`, s && s.bubbles);
   log(`${tag} RESULT part bubbles show`, s && s.bubbles.some((b) => b.startsWith('Detail 1 ')) ? 'PASS' : 'FAIL');
   log(`${tag} RESULT section marks show`, s && s.bubbles.some((b) => b.startsWith('Section A')) ? 'PASS' : 'FAIL');
@@ -127,6 +128,7 @@ async function run(tag, viewport, mobile) {
     if (mobile) await p.touchscreen.tap(x, y); else await p.mouse.click(x, y);
     await p.waitForTimeout(1500);
     spot = (await state())?.detail;
+    log(`${tag} tap at ${Math.round(x)},${Math.round(y)}`, await p.evaluate(() => window.PrintDetailsUI.debug().lastTap));
     if (spot) break;
   }
   log(`${tag} spot detail`, spot);
