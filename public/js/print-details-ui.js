@@ -365,6 +365,7 @@
 
   function setOn(on) {
     on = !!on;
+    try { console.info("[Details] set", on); } catch (e) { /* no console */ }
     if (on === state.on) return;
     state.on = on;
     document.body.classList.toggle("pd-on", on);
@@ -436,5 +437,7 @@
         count: state.open.count, keynotes: state.open.keynotes.map((k) => `${k.n} ${k.text}`) } : null,
     }),
     close: closeDetail,
+    debug: () => ({ on: state.on, parts: state.parts.length, callouts: state.callouts.length, sections: state.sections.length, marks: state.marks.length,
+      components: typeof components !== "undefined" ? components.length : -1 }),
   };
 }());

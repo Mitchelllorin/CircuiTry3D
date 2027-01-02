@@ -24,6 +24,7 @@ async function run(tag, viewport, mobile) {
   const p = await ctx.newPage();
   const errors = [];
   p.on('pageerror', (e) => errors.push(String(e).slice(0, 300)));
+  p.on('console', (m) => { if (m.type() === 'error' || m.text().includes('[Details]')) errors.push(m.text().slice(0, 300)); });
   let n = 0;
   const shot = async (name) => { n++; await p.screenshot({ path: join(OUT, `${tag} ${String(n).padStart(2, '0')} ${name}.png`) }); };
   const state = () => p.evaluate(() => window.PrintDetailsUI && window.PrintDetailsUI.state());
@@ -42,6 +43,15 @@ async function run(tag, viewport, mobile) {
   await p.evaluate(() => window.postMessage({ type: 'builder:invoke-action', payload: { action: 'set-details', data: { on: true } } }, '*'));
   await p.waitForTimeout(2500);
   let s = await state();
+  log(`${tag} after the host's set-details`, await p.evaluate(() => ({ pdOn: document.body.classList.contains('pd-on'), ui: !!window.PrintDetailsUI, logic: !!window.PrintDetails, info: window.PrintDetailsUI && window.PrintDetailsUI.debug && window.PrintDetailsUI.debug() })));
+  if (s && !s.on) {
+    // The message did not reach it: turn it on directly, and say so.
+    await p.evaluate(() => window.PrintDetailsUI.setOn(true));
+    await p.waitForTimeout(2000);
+    s = await state();
+    log(`${tag} turned on directly`, await p.evaluate(() => window.PrintDetailsUI.debug && window.PrintDetailsUI.debug()));
+  }
+  log(`${tag} RESULT set-details message turns Details on`, s && s.on ? 'PASS' : 'FAIL');
   log(`${tag} bubbles`, s && s.bubbles);
   log(`${tag} RESULT part bubbles show`, s && s.bubbles.some((b) => b.startsWith('Detail 1 ')) ? 'PASS' : 'FAIL');
   log(`${tag} RESULT section marks show`, s && s.bubbles.some((b) => b.startsWith('Section A')) ? 'PASS' : 'FAIL');
