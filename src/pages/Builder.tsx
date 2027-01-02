@@ -1273,6 +1273,10 @@ export default function Builder() {
   // only goes back to zero when the user takes it there.
   const [explodeAmount, setExplodeAmount] = useState(0);
   const [isExplodeOpen, setExplodeOpen] = useState(false);
+  // Details, like a set of prints (public/js/print-details-ui.js): bubbles on the
+  // parts, section lines A and B, and a detail at any spot tapped. A view, like
+  // explode, so it lives here and survives the frame reloading.
+  const [isDetailsOn, setDetailsOn] = useState(false);
   // The W.I.R.E. readout is the control now; this is what it opens.
   const [isAnalysisOpen, setAnalysisOpen] = useState(false);
   const [isCinematicOpen, setIsCinematicOpen] = useState(false);
@@ -1289,6 +1293,11 @@ export default function Builder() {
     if (!isFrameReady) return;
     triggerBuilderAction("set-explode", { amount: explodeAmount });
   }, [isFrameReady, explodeAmount, triggerBuilderAction]);
+
+  useEffect(() => {
+    if (!isFrameReady) return;
+    triggerBuilderAction("set-details", { on: isDetailsOn });
+  }, [isFrameReady, isDetailsOn, triggerBuilderAction]);
 
   // Reaching for the model puts the explode slider away. The canvas is inside the
   // iframe, so the scene reports the press (legacy:canvas-press).
@@ -3546,6 +3555,23 @@ export default function Builder() {
             title="3D Family"
           >
             <FamilyGlyph />
+          </button>
+          {/* Details — a detail bubble: the number over its sheet, with the leader
+              line a set of prints draws to the part. */}
+          <button
+            type="button"
+            className={`circuit-zoom-btn${isDetailsOn ? " circuit-zoom-btn--active" : ""}`}
+            onClick={() => setDetailsOn((on) => !on)}
+            disabled={controlsDisabled}
+            aria-pressed={isDetailsOn}
+            aria-label={isDetailsOn ? "Hide the detail bubbles and section lines" : "Show detail bubbles and section lines, like a set of prints"}
+            title="Details"
+          >
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <circle cx="14" cy="10" r="6.5" />
+              <path d="M8.2 10h11.6" />
+              <path d="M9.4 14.6 3.5 20.5" />
+            </svg>
           </button>
           {/* Explode — foot of the right edge, the same place ThePrints3D keeps
               it, and the nearest spot in this column to the thumb. */}

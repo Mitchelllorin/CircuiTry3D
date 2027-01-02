@@ -1,0 +1,66 @@
+name: Detail callout checks
+
+# Builds the app, runs the tests, and takes the Details pictures on a phone and a
+# computer, all on a GitHub runner. The pictures go to the detail-callout-shots
+# branch. Runs only on the Details branches; nothing here touches main or Play.
+
+on:
+  push:
+    branches: ['detail-callouts/**']
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: detail-shots-${{ github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20.19.0'
+          cache: npm
+      - name: Install
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - name: Build
+        run: npm run build
+      - name: Tests
+        run: |
+          set -o pipefail
+          npx vitest run 2>&1 | tail -60
+      - name: Detail tests, in full
+        if: always()
+        run: npx vitest run tests/printDetails.test.ts
+      - name: Type check
+        if: always()
+        run: npx tsc --noEmit -p tsconfig.json 2>&1 | tail -30
+      - name: Serve the build
+        run: |
+          npx vite preview --port 4173 --strictPort --host 127.0.0.1 > preview.log 2>&1 &
+          for i in $(seq 60); do curl -sf http://127.0.0.1:4173/legacy.html > /dev/null && exit 0; sleep 1; done
+          cat preview.log; exit 1
+      - name: Pictures
+        run: |
+          node scripts/detail-shots.mjs --url http://127.0.0.1:4173/ --out shots
+          ! grep -q "RESULT.*: FAIL" shots/results.txt
+      - name: Post the pictures
+        if: always()
+        run: |
+          mkdir -p /tmp/post && cp -r shots/. /tmp/post/ 2>/dev/null || true
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan detail-callout-shots
+          git rm -rq --cached . 2>/dev/null || true
+          find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          cp -r /tmp/post/. .
+          git add -A
+          git commit -qm "Detail callout shots ${GITHUB_SHA::7} [skip ci]" || exit 0
+          git push -qf origin detail-callout-shots
