@@ -1,0 +1,51 @@
+Phone RESULT workspace comes up with parts: PASS
+Phone Details: {"on":true,"parts":4,"callouts":4,"sections":2,"marks":8,"components":4,"lastTap":null,"partBoxes":["B1 -6.4,-0.4,-1.6..-5.6,0.7,1.6","R1 -1.6,-0.2,3.8..1.6,0.2,4.2","SW1 5.7,-0.1,-1.6..6.3,0.8,1.6","LA1 -1.6,-0.3,-4.4..1.6,0.9,-3.6"]}
+Phone part centres on screen: ["B1","R1","SW1","LA1"]
+Phone bubbles: ["Section A, sheet S1: cut the circuit here","Section A, sheet S1: cut the circuit here","Section B, sheet S1: cut the circuit here","Section B, sheet S1: cut the circuit here","Detail 1 on sheet D1: Battery 12V","Detail 2 on sheet D1: Resistor 100Ω","Detail 3 on sheet D1: Switch ON","Detail 4 on sheet D1: Lamp 10Ω"]
+Phone RESULT part bubbles show: PASS
+Phone RESULT section marks show: PASS
+Phone RESULT nameplates give way to the bubbles: PASS
+Phone largest bubble overlap px2: 0
+Phone RESULT bubbles clear of each other: PASS
+Phone detail 1: {"kind":"part","mark":"1","sheet":"D1","title":"Battery 12V","count":1,"keynotes":["1 Steel Outer Casing","2 Zinc Anode (×6 cells)","3 MnO₂ Cathode (×6 cells)","4 NH₄Cl Electrolyte","5 Carbon Rod Collector","6 Paper Separator","7 Plastic Top Cap"]}
+Phone RESULT part detail lists what it is made of: PASS
+Phone card: edge
+Phone RESULT detail card stays at the edge: PASS
+Phone section A: {"kind":"section","mark":"A","sheet":"S1","title":"Section A","keynotes":["1 LA1 Lamp","2 R1 Resistor"]}
+Phone RESULT section A cuts the circuit: PASS
+Phone RESULT Back puts the circuit whole again: PASS
+Phone tap at 76,304: opened
+Phone spot detail: {"kind":"spot","mark":"5","sheet":"D1","title":"At R1","count":1,"keynotes":["1 R1 Resistor"]}
+Phone spot taps tried: 1
+Phone RESULT tap any spot opens a detail: PASS
+Phone page after the tap: http://127.0.0.1:4173/legacy.html?embed=1
+Phone RESULT the rest of the board steps aside for a spot: CHECK
+Phone RESULT Details off leaves nothing behind: PASS
+Phone page errors: ["navigated to http://127.0.0.1:4173/legacy.html?embed=1","[Details] set true","[Details] set false"]
+Computer RESULT workspace comes up with parts: PASS
+Computer Details: {"on":true,"parts":4,"callouts":4,"sections":2,"marks":8,"components":4,"lastTap":null,"partBoxes":["B1 -6.4,-0.4,-1.6..-5.6,0.7,1.6","R1 -1.6,-0.2,3.8..1.6,0.2,4.2","SW1 5.7,-0.1,-1.6..6.3,0.8,1.6","LA1 -1.6,-0.3,-4.4..1.6,0.9,-3.6"]}
+Computer part centres on screen: ["B1","R1","SW1","LA1"]
+Computer bubbles: ["Section A, sheet S1: cut the circuit here","Section A, sheet S1: cut the circuit here","Section B, sheet S1: cut the circuit here","Section B, sheet S1: cut the circuit here","Detail 1 on sheet D1: Battery 12V","Detail 2 on sheet D1: Resistor 100Ω","Detail 3 on sheet D1: Switch ON","Detail 4 on sheet D1: Lamp 10Ω"]
+Computer RESULT part bubbles show: PASS
+Computer RESULT section marks show: PASS
+Computer RESULT nameplates give way to the bubbles: PASS
+Computer largest bubble overlap px2: 0
+Computer RESULT bubbles clear of each other: PASS
+Computer detail 1: {"kind":"part","mark":"1","sheet":"D1","title":"Battery 12V","count":1,"keynotes":["1 Steel Outer Casing","2 Zinc Anode (×6 cells)","3 MnO₂ Cathode (×6 cells)","4 NH₄Cl Electrolyte","5 Carbon Rod Collector","6 Paper Separator","7 Plastic Top Cap"]}
+Computer RESULT part detail lists what it is made of: PASS
+Computer card: edge
+Computer RESULT detail card stays at the edge: PASS
+Computer section A: {"kind":"section","mark":"A","sheet":"S1","title":"Section A","keynotes":["1 LA1 Lamp","2 R1 Resistor"]}
+Computer RESULT section A cuts the circuit: PASS
+Computer RESULT Back puts the circuit whole again: PASS
+Computer tap at 526,356: opened
+Computer spot detail: {"kind":"spot","mark":"5","sheet":"D1","title":"At B1","count":1,"keynotes":["1 B1 Battery"]}
+Computer spot taps tried: 1
+Computer RESULT tap any spot opens a detail: PASS
+Computer page after the tap: http://127.0.0.1:4173/legacy.html?embed=1
+Computer RESULT the rest of the board steps aside for a spot: CHECK
+Computer RESULT Details off leaves nothing behind: PASS
+Computer page errors: ["navigated to http://127.0.0.1:4173/legacy.html?embed=1","[Details] set true","[Details] set false"]
+Host RESULT Details button in the right-edge column: PASS
+Host RESULT Details button overlaps no other control: PASS
+Host RESULT the button turns Details on in the workspace: PASS
